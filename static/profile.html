@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>个人中心 - Offer指南针</title>
+<script src="https://modao.cc/agent-py/static/source/js/tailwindcss.3.4.3.js"></script>
+<script src="https://modao.cc/agent-py/static/source/js/iconify-icon.min.1.0.7.js"></script>
+<script src="https://modao.cc/agent-py/static/source/js/echarts.min.5.4.3.js"></script>
+<style>
+        body { font-family: 'Inter', 'PingFang SC', sans-serif; background-color: #F7F8FA; color: #1D2129; }
+        .card { background-color: white; border: 1px solid #E5E6EB; border-radius: 12px; }
+    </style>
+</head>
+<body class="min-h-screen">
+<!-- 顶部导航 -->
+<nav class="bg-white border-b border-gray-200">
+<div class="max-w-[1440px] mx-auto h-16 flex items-center">
+<div class="flex items-center gap-2 px-8">
+<a class="w-8 h-8 bg-[#165DFF] flex items-center justify-center rounded-sm" href="index.html">
+<iconify-icon class="text-white text-xl" icon="mdi:compass-outline"></iconify-icon>
+</a>
+<span class="text-lg font-bold tracking-tight">求职驾驶舱</span>
+</div>
+<div class="flex-1 overflow-x-auto whitespace-nowrap" style="scrollbar-width: none; -ms-overflow-style: none;">
+<div class="flex items-center gap-8 text-sm font-medium px-4">
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="index.html">首页</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="diagnose.html">诊断</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="roadmap.html">路径规划</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="interview-practice.html">结构化练习</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="skills.html">训练营</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="ai-interview.html">AI面试</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="interview-history.html">面试记录</a>
+<a class="text-[#165DFF] border-b-2 border-[#165DFF] py-5 whitespace-nowrap" href="profile.html">个人中心</a>
+</div>
+</div>
+<div class="flex items-center gap-4 px-8">
+<iconify-icon class="text-gray-400 text-xl" icon="mdi:bell-outline"></iconify-icon>
+<div class="w-8 h-8 rounded-full bg-gray-200 overflow-hidden border border-gray-100">
+<img alt="Avatar" src="https://modao.cc/agent-py/media/generated_images/2026-04-12/f9fadfe8dcf14eaabab5d1ecbc3df215.jpg"/>
+</div>
+</div>
+</div>
+</nav>
+<main class="max-w-[1440px] mx-auto px-8 py-8 grid grid-cols-12 gap-8">
+<!-- 左侧：个人摘要与能力图 -->
+<div class="col-span-4 space-y-6">
+<div class="card p-8">
+<div class="flex flex-col items-center text-center">
+<div class="w-24 h-24 rounded-full border-4 border-blue-50 p-1 mb-4">
+<img alt="Profile" class="w-full h-full rounded-full object-cover" src="https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg"/>
+</div>
+<h2 class="text-xl font-bold">张小明</h2>
+<p class="text-xs text-gray-400 mt-1 uppercase tracking-widest font-mono">985-SE-2026</p>
+<div class="mt-4 flex gap-2">
+<span class="px-2 py-0.5 bg-blue-50 text-[#165DFF] text-[10px] rounded font-bold border border-blue-100">后端开发</span>
+<span class="px-2 py-0.5 bg-gray-50 text-gray-400 text-[10px] rounded border border-gray-100">分布式系统</span>
+</div>
+</div>
+<div class="mt-10 pt-10 border-t border-gray-50">
+<h4 class="text-sm font-bold mb-6">核心能力雷达</h4>
+<div class="w-full h-64" id="profileRadar"></div>
+</div>
+<div class="mt-8 space-y-4">
+<div class="flex justify-between items-center text-xs">
+<span class="text-gray-500">已学习知识点</span>
+<span class="font-bold">142 / 380</span>
+</div>
+<div class="w-full h-1 bg-gray-100 rounded overflow-hidden">
+<div class="w-[37%] h-full bg-[#165DFF]"></div>
+</div>
+</div>
+</div>
+<!-- 设置按钮 -->
+<div class="card p-4 space-y-1">
+<button class="w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+<iconify-icon icon="mdi:cog-outline"></iconify-icon> 账户与隐私设置
+                </button>
+<button class="w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+<iconify-icon icon="mdi:shield-outline"></iconify-icon> 测评数据管理
+                </button>
+<button class="w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 text-sm text-red-500 hover:bg-red-50 transition-colors mt-2">
+<iconify-icon icon="mdi:logout-variant"></iconify-icon> 退出登录
+                </button>
+</div>
+</div>
+<!-- 右侧：活动记录与成长曲线 -->
+<div class="col-span-8 space-y-6">
+<!-- 数据统计概览 -->
+<div class="grid grid-cols-4 gap-6">
+<div class="card p-6">
+<div class="text-[10px] text-gray-400 uppercase mb-2">综合竞争力</div>
+<div class="text-2xl font-bold text-primary">82.4</div>
+<div class="text-[10px] text-green-500 mt-1 flex items-center gap-1">
+<iconify-icon icon="mdi:trending-up"></iconify-icon> +2.1% (vs Last Week)
+                    </div>
+</div>
+<div class="card p-6">
+<div class="text-[10px] text-gray-400 uppercase mb-2">简历迭代版本</div>
+<div class="text-2xl font-bold">V 4.2</div>
+<div class="text-[10px] text-gray-400 mt-1">STAR原则覆盖率 100%</div>
+</div>
+<div class="card p-6">
+<div class="text-[10px] text-gray-400 uppercase mb-2">累计面试次数</div>
+<div class="text-2xl font-bold">28</div>
+<div class="text-[10px] text-gray-400 mt-1">AI 模拟 12 次</div>
+</div>
+<div class="card p-6">
+<div class="text-[10px] text-gray-400 uppercase mb-2">当前排位</div>
+<div class="text-2xl font-bold text-amber-500">TOP 15%</div>
+<div class="text-[10px] text-gray-400 mt-1">针对 985/211 后端赛道</div>
+</div>
+</div>
+<!-- 成长曲线 -->
+<div class="card p-6">
+<div class="flex justify-between items-center mb-6">
+<h4 class="text-sm font-bold">能力值成长趋势 (最近30天)</h4>
+<select class="text-xs bg-gray-50 border-none rounded px-2 py-1 outline-none">
+<option>后端开发</option>
+<option>算法</option>
+</select>
+</div>
+<div class="w-full h-64" id="longGrowthChart"></div>
+</div>
+<!-- 最近活动记录 -->
+<div class="card overflow-hidden">
+<div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+<h4 class="text-sm font-bold">求职记录流水</h4>
+<button class="text-xs text-primary font-medium">查看全部</button>
+</div>
+<div class="divide-y divide-gray-50">
+<div class="p-6 flex items-center justify-between group hover:bg-gray-50/50 transition-colors">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 bg-blue-50 rounded flex items-center justify-center text-primary">
+<iconify-icon class="text-xl" icon="mdi:file-certificate-outline"></iconify-icon>
+</div>
+<div>
+<div class="text-sm font-bold">完成《分布式事务》专项测评</div>
+<div class="text-[10px] text-gray-400 mt-1">得分：92/100 | 超越 95% 同学</div>
+</div>
+</div>
+<span class="text-xs text-gray-300">昨天 14:20</span>
+</div>
+<div class="p-6 flex items-center justify-between group hover:bg-gray-50/50 transition-colors">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 bg-green-50 rounded flex items-center justify-center text-green-600">
+<iconify-icon class="text-xl" icon="mdi:robot"></iconify-icon>
+</div>
+<div>
+<div class="text-sm font-bold">AI 模拟面试：字节跳动三面模拟</div>
+<div class="text-[10px] text-gray-400 mt-1">评分：8.2/10 | 核心缺陷：表达颗粒度不足</div>
+</div>
+</div>
+<span class="text-xs text-gray-300">2026-04-10</span>
+</div>
+<div class="p-6 flex items-center justify-between group hover:bg-gray-50/50 transition-colors">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 bg-amber-50 rounded flex items-center justify-center text-amber-600">
+<iconify-icon class="text-xl" icon="mdi:file-document-edit-outline"></iconify-icon>
+</div>
+<div>
+<div class="text-sm font-bold">简历 V4.2 版本生成</div>
+<div class="text-[10px] text-gray-400 mt-1">系统已同步更新至求职驾驶舱</div>
+</div>
+</div>
+<span class="text-xs text-gray-300">2026-04-09</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+<script>
+        // 雷达图
+        const radarChart = echarts.init(document.getElementById('profileRadar'));
+        radarChart.setOption({
+            radar: {
+                indicator: [
+                    { name: '硬核广度', max: 100 },
+                    { name: '底层深度', max: 100 },
+                    { name: '工程实战', max: 100 },
+                    { name: '算法能力', max: 100 },
+                    { name: '逻辑表达', max: 100 }
+                ],
+                shape: 'circle',
+                splitNumber: 4,
+                axisName: { color: '#86909C', fontSize: 10 },
+                splitLine: { lineStyle: { color: '#F2F3F5' } },
+                splitArea: { show: false }
+            },
+            series: [{
+                type: 'radar',
+                data: [{
+                    value: [85, 78, 92, 88, 70],
+                    itemStyle: { color: '#165DFF' },
+                    areaStyle: { opacity: 0.1 }
+                }]
+            }]
+        });
+
+        // 趋势图
+        const trendChart = echarts.init(document.getElementById('longGrowthChart'));
+        trendChart.setOption({
+            grid: { top: 10, bottom: 40, left: 40, right: 10 },
+            xAxis: {
+                type: 'category',
+                data: ['03/12', '03/18', '03/24', '03/30', '04/05', '04/12'],
+                axisLine: { show: false },
+                axisTick: { show: false },
+                axisLabel: { color: '#86909C', fontSize: 10 }
+            },
+            yAxis: {
+                type: 'value',
+                splitLine: { lineStyle: { type: 'dashed', color: '#E5E6EB' } },
+                axisLabel: { color: '#86909C', fontSize: 10 }
+            },
+            series: [{
+                data: [62, 65, 71, 75, 79, 82],
+                type: 'line',
+                smooth: true,
+                symbolSize: 8,
+                itemStyle: { color: '#165DFF' },
+                lineStyle: { width: 3 },
+                areaStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: 'rgba(22, 93, 255, 0.1)' },
+                        { offset: 1, color: 'rgba(22, 93, 255, 0)' }
+                    ])
+                }
+            }]
+        });
+
+        window.addEventListener('resize', () => {
+            radarChart.resize();
+            trendChart.resize();
+        });
+    </script>
+</body>
+</html>

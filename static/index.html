@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Offer指南针 - 985/211软件工程专属求职助手</title>
+<script src="https://modao.cc/agent-py/static/source/js/tailwindcss.3.4.3.js"></script>
+<script src="https://modao.cc/agent-py/static/source/js/iconify-icon.min.1.0.7.js"></script>
+<script src="https://modao.cc/agent-py/static/source/js/echarts.min.5.4.3.js"></script>
+<style>
+        body { font-family: 'Inter', 'PingFang SC', sans-serif; background-color: #F7F8FA; color: #1D2129; }
+        .text-primary { color: #165DFF; }
+        .bg-primary { background-color: #165DFF; }
+        .border-primary { border-color: #165DFF; }
+        .hover-shadow { transition: all 0.3s ease; }
+        .hover-shadow:hover { transform: translateY(-4px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body class="min-h-screen">
+<!-- 顶部导航 -->
+<nav class="sticky top-0 z-50 bg-white border-b border-gray-200">
+<div class="max-w-[1440px] mx-auto h-16 flex items-center">
+<div class="flex items-center gap-2 px-8">
+<div class="w-8 h-8 bg-primary flex items-center justify-center rounded-sm">
+<iconify-icon class="text-white text-xl" icon="mdi:compass-outline"></iconify-icon>
+</div>
+<span class="text-lg font-bold tracking-tight">Offer指南针 <span class="text-xs font-normal text-gray-400 ml-2">985/211 SE Edition</span></span>
+</div>
+<div class="flex-1 overflow-x-auto whitespace-nowrap" style="scrollbar-width: none; -ms-overflow-style: none;">
+<div class="flex items-center gap-8 text-sm font-medium px-4">
+<a class="text-primary border-b-2 border-primary py-5 whitespace-nowrap" href="index.html">首页</a>
+<a class="text-gray-500 hover:text-primary py-5 whitespace-nowrap" href="diagnose.html">诊断</a>
+<a class="text-gray-500 hover:text-primary py-5 whitespace-nowrap" href="roadmap.html">路径规划</a>
+<a class="text-gray-500 hover:text-primary py-5 whitespace-nowrap" href="interview-practice.html">结构化练习</a>
+<a class="text-gray-500 hover:text-primary py-5 whitespace-nowrap" href="skills.html">训练营</a>
+<a class="text-gray-500 hover:text-primary py-5 whitespace-nowrap" href="ai-interview.html">AI面试</a>
+<a class="text-gray-500 hover:text-primary py-5 whitespace-nowrap" href="interview-history.html">面试记录</a>
+<a class="text-gray-500 hover:text-primary py-5 whitespace-nowrap" href="profile.html">个人中心</a>
+</div>
+</div>
+<div class="flex items-center gap-4 px-8">
+<a class="flex items-center gap-2 text-sm text-gray-600 border border-gray-200 px-3 py-1.5 rounded hover:bg-gray-50 transition-colors" href="profile.html">
+<iconify-icon icon="mdi:account-circle-outline"></iconify-icon>
+<span>个人中心</span>
+</a>
+</div>
+</div>
+</nav>
+<!-- 首屏 Banner -->
+<section class="bg-white pt-20 pb-24 overflow-hidden border-b border-gray-100">
+<div class="max-w-[1440px] mx-auto px-8 grid grid-cols-2 items-center gap-12">
+<div>
+<div class="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-primary text-xs font-bold rounded mb-6 uppercase tracking-wider">
+<iconify-icon icon="mdi:shield-check"></iconify-icon>
+                    针对2026届软工毕业生优化
+                </div>
+<h1 class="text-5xl font-extrabold leading-tight mb-6">
+                    用工科思维，<br/>拿最有<span class="text-primary text-shadow-sm">确定性</span>的Offer
+                </h1>
+<p class="text-gray-500 text-lg mb-10 max-w-lg leading-relaxed">
+                    拒绝海投，拒绝鸡汤。基于 985/211 软件工程评价模型，通过数据驱动的差距分析、结构化面试训练和 AI 模拟测试，为你提供一条路径清晰的求职算法。
+                </p>
+<div class="flex items-center gap-4">
+<a class="bg-primary text-white px-8 py-3.5 rounded font-bold hover:bg-blue-700 transition-all flex items-center gap-2 shadow-lg shadow-blue-200" href="diagnose.html">
+                        立即开始诊断
+                        <iconify-icon icon="mdi:arrow-right"></iconify-icon>
+</a>
+<div class="flex -space-x-2">
+<img alt="User 1" class="w-8 h-8 rounded-full border-2 border-white" src="https://modao.cc/agent-py/media/generated_images/2026-04-12/731a10e527eb4a89ada9bb88ef6aa644.jpg"/>
+<img alt="User 2" class="w-8 h-8 rounded-full border-2 border-white" src="https://modao.cc/agent-py/media/generated_images/2026-04-12/73e70fbfaad845cbbc3c5c42d54d55ef.jpg"/>
+<img alt="User 3" class="w-8 h-8 rounded-full border-2 border-white" src="https://modao.cc/agent-py/media/generated_images/2026-04-12/7bc49f1a54ce4db7b42e96d8b734feed.jpg"/>
+<div class="w-8 h-8 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-[10px] font-bold">+2.4k</div>
+</div>
+<span class="text-sm text-gray-400">名同学已通过系统获得核心Offer</span>
+</div>
+</div>
+<div class="relative">
+<div class="bg-gray-50 rounded-2xl p-8 border border-gray-200 relative z-10">
+<div class="flex justify-between items-center mb-6">
+<span class="text-sm font-bold flex items-center gap-1"><iconify-icon icon="mdi:chart-timeline-variant"></iconify-icon> 本周求职趋势</span>
+<span class="text-xs text-gray-400">更新日期: 2026-04-12</span>
+</div>
+<div class="w-full h-64" id="heroChart"></div>
+</div>
+<!-- 装饰性元素 -->
+<div class="absolute -top-4 -right-4 w-24 h-24 bg-blue-50 rounded-full blur-3xl opacity-60"></div>
+<div class="absolute -bottom-8 -left-8 w-40 h-40 bg-blue-100 rounded-full blur-3xl opacity-40"></div>
+</div>
+</div>
+</section>
+<!-- 核心功能大按钮 -->
+<section class="max-w-[1440px] mx-auto px-8 -mt-12 mb-20">
+<div class="grid grid-cols-4 gap-6">
+<a class="bg-white p-8 rounded-xl border border-gray-100 shadow-sm hover-shadow flex flex-col items-center text-center" href="diagnose.html">
+<div class="w-14 h-14 bg-blue-50 rounded-lg flex items-center justify-center mb-6">
+<iconify-icon class="text-3xl text-primary" icon="mdi:target-variant"></iconify-icon>
+</div>
+<h3 class="font-bold text-lg mb-2">岗位门槛测评</h3>
+<p class="text-xs text-gray-400 leading-relaxed">对标大厂J.D.，量化你的入围概率与硬核技能差距</p>
+</a>
+<a class="bg-white p-8 rounded-xl border border-gray-100 shadow-sm hover-shadow flex flex-col items-center text-center" href="roadmap.html">
+<div class="w-14 h-14 bg-green-50 rounded-lg flex items-center justify-center mb-6">
+<iconify-icon class="text-3xl text-green-600" icon="mdi:map-marker-path"></iconify-icon>
+</div>
+<h3 class="font-bold text-lg mb-2">求职路径规划</h3>
+<p class="text-xs text-gray-400 leading-relaxed">动态生成冲刺计划，优化各时间节点的投递策略</p>
+</a>
+<a class="bg-white p-8 rounded-xl border border-gray-100 shadow-sm hover-shadow flex flex-col items-center text-center" href="interview-practice.html">
+<div class="w-14 h-14 bg-purple-50 rounded-lg flex items-center justify-center mb-6">
+<iconify-icon class="text-3xl text-purple-600" icon="mdi:brain"></iconify-icon>
+</div>
+<h3 class="font-bold text-lg mb-2">面试结构化训练</h3>
+<p class="text-xs text-gray-400 leading-relaxed">深挖底层原理，基于STAR法则打磨颗粒度级的话术</p>
+</a>
+<a class="bg-white p-8 rounded-xl border border-gray-100 shadow-sm hover-shadow flex flex-col items-center text-center" href="ai-interview.html">
+<div class="w-14 h-14 bg-amber-50 rounded-lg flex items-center justify-center mb-6">
+<iconify-icon class="text-3xl text-amber-600" icon="mdi:robot-happy-outline"></iconify-icon>
+</div>
+<h3 class="font-bold text-lg mb-2">AI模拟面试</h3>
+<p class="text-xs text-gray-400 leading-relaxed">多岗位、全流程真题对抗，毫秒级反馈优化建议</p>
+</a>
+</div>
+</section>
+<!-- 价值点卡片 -->
+<section class="max-w-[1440px] mx-auto px-8 mb-24">
+<div class="flex items-center justify-between mb-12">
+<div>
+<h2 class="text-3xl font-bold mb-2">为什么选择 Offer指南针？</h2>
+<p class="text-gray-400">只做针对性最强的软工求职，不做泛泛而谈的就业指导</p>
+</div>
+<div class="h-px flex-1 mx-12 bg-gray-200"></div>
+</div>
+<div class="grid grid-cols-2 gap-12">
+<div class="flex gap-6">
+<div class="shrink-0 w-12 h-12 bg-gray-100 rounded flex items-center justify-center font-bold text-gray-400">01</div>
+<div>
+<h4 class="font-bold text-lg mb-3">专属 985/211 评价模型</h4>
+<p class="text-gray-500 text-sm leading-relaxed">不同于普通的“简历包装”，我们基于C9/E9名校毕业生的真实录取轨迹，构建了硬核技能（OS、网络、底层原理）与软素质的对比基准。</p>
+</div>
+</div>
+<div class="flex gap-6">
+<div class="shrink-0 w-12 h-12 bg-gray-100 rounded flex items-center justify-center font-bold text-gray-400">02</div>
+<div>
+<h4 class="font-bold text-lg mb-3">无冗余的工科极简设计</h4>
+<p class="text-gray-500 text-sm leading-relaxed">每一个像素都为功能服务。没有天花乱坠的动效，只有结构化的图表、清晰的进度条和严密的逻辑推导。我们更懂程序员的交互偏好。</p>
+</div>
+</div>
+<div class="flex gap-6">
+<div class="shrink-0 w-12 h-12 bg-gray-100 rounded flex items-center justify-center font-bold text-gray-400">03</div>
+<div>
+<h4 class="font-bold text-lg mb-3">STAR 颗粒度深度优化</h4>
+<p class="text-gray-500 text-sm leading-relaxed">系统会强制要求你在描述项目时遵循 Situation-Task-Action-Result 逻辑，并实时检测“量化数据”是否缺失，帮你根治“描述虚浮”的通病。</p>
+</div>
+</div>
+<div class="flex gap-6">
+<div class="shrink-0 w-12 h-12 bg-gray-100 rounded flex items-center justify-center font-bold text-gray-400">04</div>
+<div>
+<h4 class="font-bold text-lg mb-3">实时岗位动态追踪</h4>
+<p class="text-gray-500 text-sm leading-relaxed">后台全天候监控 200+ 核心科技企业的秋招/春招、日常实习开放情况，一旦你的匹配度超过 85%，系统将立即在面板顶端触发警报。</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 版权页脚 -->
+<footer class="bg-white border-t border-gray-200 pt-16 pb-8">
+<div class="max-w-[1440px] mx-auto px-8">
+<div class="grid grid-cols-4 gap-12 mb-16">
+<div class="col-span-1">
+<div class="flex items-center gap-2 mb-6">
+<div class="w-6 h-6 bg-primary flex items-center justify-center rounded-sm">
+<iconify-icon class="text-white text-sm" icon="mdi:compass-outline"></iconify-icon>
+</div>
+<span class="font-bold tracking-tight">Offer指南针</span>
+</div>
+<p class="text-sm text-gray-400 leading-relaxed mb-6">
+                        用数据驱动求职，做软工同学最稳健的导航塔。2026年 4月 12日 更新。
+                    </p>
+<div class="flex gap-4">
+<iconify-icon class="text-2xl text-gray-300 hover:text-green-600 cursor-pointer" icon="mdi:wechat"></iconify-icon>
+<iconify-icon class="text-2xl text-gray-300 hover:text-gray-900 cursor-pointer" icon="mdi:github"></iconify-icon>
+<iconify-icon class="text-2xl text-gray-300 hover:text-primary cursor-pointer" icon="mdi:email-outline"></iconify-icon>
+</div>
+</div>
+<div>
+<h5 class="font-bold text-sm mb-6">核心功能</h5>
+<ul class="space-y-4 text-sm text-gray-500">
+<li><a class="hover:text-primary" href="diagnose.html">门槛测评系统</a></li>
+<li><a class="hover:text-primary" href="roadmap.html">智能路径算法</a></li>
+<li><a class="hover:text-primary" href="skills.html">技能雷达分析</a></li>
+<li><a class="hover:text-primary" href="ai-interview.html">AI结构化面试</a></li>
+</ul>
+</div>
+<div>
+<h5 class="font-bold text-sm mb-6">求职资源</h5>
+<ul class="space-y-4 text-sm text-gray-500">
+<li><a class="hover:text-primary" href="#">2026大厂J.D.库</a></li>
+<li><a class="hover:text-primary" href="#">面经深度拆解</a></li>
+<li><a class="hover:text-primary" href="#">内推链接汇总</a></li>
+<li><a class="hover:text-primary" href="#">简历模版库</a></li>
+</ul>
+</div>
+<div>
+<h5 class="font-bold text-sm mb-6">关于我们</h5>
+<ul class="space-y-4 text-sm text-gray-500">
+<li><a class="hover:text-primary" href="#">团队背景</a></li>
+<li><a class="hover:text-primary" href="#">算法说明</a></li>
+<li><a class="hover:text-primary" href="#">用户隐私协议</a></li>
+<li><a class="hover:text-primary" href="#">联系技术支持</a></li>
+</ul>
+</div>
+</div>
+<div class="pt-8 border-t border-gray-100 text-center text-xs text-gray-400">
+                © 2026 Offer Compass. All Rights Reserved. 沪ICP备20260412号-1
+            </div>
+</div>
+</footer>
+<script>
+        // Hero 图表初始化
+        const chartDom = document.getElementById('heroChart');
+        const myChart = echarts.init(chartDom);
+        const option = {
+            grid: { top: 10, bottom: 20, left: 30, right: 10 },
+            xAxis: {
+                type: 'category',
+                data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                axisLine: { show: false },
+                axisTick: { show: false },
+                axisLabel: { color: '#86909C', fontSize: 10 }
+            },
+            yAxis: {
+                type: 'value',
+                splitLine: { lineStyle: { type: 'dashed', color: '#E5E6EB' } },
+                axisLabel: { color: '#86909C', fontSize: 10 }
+            },
+            series: [{
+                data: [120, 200, 150, 80, 70, 110, 130],
+                type: 'bar',
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#165DFF' },
+                        { offset: 1, color: '#94BFFF' }
+                    ]),
+                    borderRadius: [4, 4, 0, 0]
+                },
+                barWidth: '40%'
+            }]
+        };
+        myChart.setOption(option);
+        window.addEventListener('resize', () => myChart.resize());
+    </script>
+</body>
+</html>

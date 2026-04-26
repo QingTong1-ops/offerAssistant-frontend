@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>求职路径规划 - Offer指南针</title>
+<script src="https://modao.cc/agent-py/static/source/js/tailwindcss.3.4.3.js"></script>
+<script src="https://modao.cc/agent-py/static/source/js/iconify-icon.min.1.0.7.js"></script>
+<style>
+        body { font-family: 'Inter', 'PingFang SC', sans-serif; background-color: #F7F8FA; color: #1D2129; }
+        .timeline-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background-color: #E5E6EB; margin-left: 12px; }
+        .timeline-dot { width: 25px; height: 25px; border: 2px solid white; box-shadow: 0 0 0 2px #165DFF; background-color: #165DFF; z-index: 10; border-radius: 50%; }
+        .timeline-dot-past { box-shadow: 0 0 0 2px #E5E6EB; background-color: #E5E6EB; }
+    </style>
+</head>
+<body class="min-h-screen pb-20">
+<!-- 顶部导航 -->
+<nav class="bg-white border-b border-gray-200 mb-8">
+<div class="max-w-[1440px] mx-auto h-16 flex items-center">
+<div class="flex items-center gap-2 px-8">
+<a class="w-8 h-8 bg-[#165DFF] flex items-center justify-center rounded-sm" href="index.html">
+<iconify-icon class="text-white text-xl" icon="mdi:compass-outline"></iconify-icon>
+</a>
+<span class="text-lg font-bold tracking-tight">路径规划 <span class="text-xs font-normal text-gray-400 ml-2">动态生成的冲刺计划表</span></span>
+</div>
+<div class="flex-1 overflow-x-auto whitespace-nowrap" style="scrollbar-width: none; -ms-overflow-style: none;">
+<div class="flex items-center gap-8 text-sm font-medium px-4">
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="index.html">首页</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="diagnose.html">诊断</a>
+<a class="text-[#165DFF] border-b-2 border-[#165DFF] py-5 whitespace-nowrap" href="roadmap.html">路径规划</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="interview-practice.html">结构化练习</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="skills.html">训练营</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="ai-interview.html">AI面试</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="interview-history.html">面试记录</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="profile.html">个人中心</a>
+</div>
+</div>
+<div class="flex items-center gap-4 px-8">
+<button class="text-gray-500 text-xl"><iconify-icon icon="mdi:star-outline"></iconify-icon></button>
+<button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold flex items-center gap-1">
+<iconify-icon icon="mdi:download"></iconify-icon> 导出计划
+                </button>
+</div>
+</div>
+</nav>
+<main class="max-w-[1440px] mx-auto px-8 grid grid-cols-12 gap-8">
+<!-- 主路径 -->
+<div class="col-span-8 space-y-8">
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+<div class="p-6 bg-gradient-to-r from-[#165DFF] to-[#3B82F6] text-white flex justify-between items-center">
+<div>
+<h2 class="text-xl font-bold mb-1 flex items-center gap-2">
+<iconify-icon icon="mdi:run-fast"></iconify-icon>
+                            当前主路径：顶级互联网大厂冲刺计划
+                        </h2>
+<p class="text-white/70 text-xs">预计投入周期：12周 | 当前进度：Week 3 | 预估Offer成功率：72%</p>
+</div>
+<div class="text-right">
+<div class="text-3xl font-mono font-bold">W3</div>
+<div class="text-[10px] opacity-70">CURRENT PHASE</div>
+</div>
+</div>
+<div class="p-8">
+<div class="space-y-12">
+<!-- Step 1 -->
+<div class="relative pl-12 timeline-item pb-4">
+<div class="absolute left-0 top-0 timeline-dot-past timeline-dot"></div>
+<div class="flex justify-between items-start">
+<div>
+<h4 class="font-bold text-gray-400">Week 1-2：地基加固 [已完成]</h4>
+<p class="text-sm text-gray-400 mt-2 max-w-lg">重点复习数据结构与算法基础（双指针、滑动窗口、DFS/BFS），重构简历中的底层架构描述。</p>
+</div>
+<iconify-icon class="text-green-500 text-xl" icon="mdi:check-circle"></iconify-icon>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="relative pl-12 timeline-item pb-4">
+<div class="absolute left-0 top-0 timeline-dot"></div>
+<div class="flex justify-between items-start">
+<div>
+<h4 class="font-bold text-gray-900">Week 3-5：底层原理专项 (进行中)</h4>
+<p class="text-sm text-gray-500 mt-2 max-w-lg">针对诊断报告中的弱项进行突击。重点：MySQL隔离级别实现机制、Redis持久化与哨兵架构、操作系统IO多路复用。</p>
+<div class="mt-4 flex gap-2">
+<span class="bg-blue-50 text-[#165DFF] text-[10px] px-2 py-0.5 rounded border border-blue-100">MySQL内核</span>
+<span class="bg-blue-50 text-[#165DFF] text-[10px] px-2 py-0.5 rounded border border-blue-100">分布式共识</span>
+</div>
+</div>
+<span class="bg-amber-100 text-amber-700 text-[10px] px-2 py-1 rounded font-bold">当前节点</span>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="relative pl-12 timeline-item">
+<div class="absolute left-0 top-0 w-[25px] h-[25px] rounded-full border-2 border-gray-200 bg-white z-10"></div>
+<div class="flex justify-between items-start opacity-60">
+<div>
+<h4 class="font-bold text-gray-700">Week 6-8：项目颗粒度打磨</h4>
+<p class="text-sm text-gray-500 mt-2 max-w-lg">使用 STAR 法则重新编排 2 个核心项目。量化 QPS 提升、时延优化等核心数据。准备 5 个典型场景的 BQ（行为面试）话术。</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 免费资源库 -->
+<div class="bg-white p-6 rounded-xl border border-gray-200">
+<h3 class="font-bold text-sm mb-6 flex items-center gap-2">
+<iconify-icon class="text-primary text-lg" icon="mdi:folder-zip-outline"></iconify-icon>
+                    推荐配套资源 (基于你的路径)
+                </h3>
+<div class="grid grid-cols-2 gap-4">
+<div class="border border-gray-100 p-4 rounded-lg flex items-center justify-between group hover:border-primary transition-colors cursor-pointer">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-gray-50 rounded flex items-center justify-center text-red-500">
+<iconify-icon class="text-2xl" icon="mdi:file-pdf-box"></iconify-icon>
+</div>
+<div>
+<div class="text-sm font-bold">2026后端面试题精选.pdf</div>
+<div class="text-[10px] text-gray-400">12.4MB | 含字节/腾讯最新面经</div>
+</div>
+</div>
+<iconify-icon class="text-gray-300 group-hover:text-primary" icon="mdi:download-outline"></iconify-icon>
+</div>
+<div class="border border-gray-100 p-4 rounded-lg flex items-center justify-between group hover:border-primary transition-colors cursor-pointer">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 bg-gray-50 rounded flex items-center justify-center text-blue-500">
+<iconify-icon class="text-2xl" icon="mdi:table-large"></iconify-icon>
+</div>
+<div>
+<div class="text-sm font-bold">冲刺进度管理表模板.xlsx</div>
+<div class="text-[10px] text-gray-400">1.2MB | 自动化甘特图版</div>
+</div>
+</div>
+<iconify-icon class="text-gray-300 group-hover:text-primary" icon="mdi:download-outline"></iconify-icon>
+</div>
+</div>
+</div>
+</div>
+<!-- 备选路径 -->
+<div class="col-span-4 space-y-6">
+<h3 class="text-sm font-bold text-gray-400 uppercase tracking-widest px-2">备选备胎路径</h3>
+<div class="bg-white p-6 rounded-xl border border-gray-200 hover:border-blue-300 transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-4">
+<div class="px-2 py-1 bg-green-50 text-green-600 text-[10px] font-bold rounded">高稳健性</div>
+<span class="text-xs text-gray-400">投入: 6周</span>
+</div>
+<h4 class="font-bold text-gray-900 group-hover:text-primary transition-colors">外企/外服研发路径</h4>
+<p class="text-xs text-gray-500 mt-2 leading-relaxed">注重英语能力与算法中等难度，避开大厂底层原理死磕。适合追求 WLB 的同学。</p>
+<div class="mt-4 pt-4 border-t border-gray-50 flex justify-between items-center">
+<span class="text-xs font-bold">成功率: 88%</span>
+<iconify-icon class="text-gray-300 group-hover:text-primary" icon="mdi:chevron-right"></iconify-icon>
+</div>
+</div>
+<div class="bg-white p-6 rounded-xl border border-gray-200 hover:border-blue-300 transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-4">
+<div class="px-2 py-1 bg-purple-50 text-purple-600 text-[10px] font-bold rounded">跨赛道</div>
+<span class="text-xs text-gray-400">投入: 4周</span>
+</div>
+<h4 class="font-bold text-gray-900 group-hover:text-primary transition-colors">银行科技岗/国企路径</h4>
+<p class="text-xs text-gray-500 mt-2 leading-relaxed">侧重基础综合知识与行测，笔试为重。对 985/211 学历背景有极高认可度。</p>
+<div class="mt-4 pt-4 border-t border-gray-50 flex justify-between items-center">
+<span class="text-xs font-bold">成功率: 92%</span>
+<iconify-icon class="text-gray-300 group-hover:text-primary" icon="mdi:chevron-right"></iconify-icon>
+</div>
+</div>
+<!-- 数据洞察 -->
+<div class="bg-blue-50 rounded-xl p-6 border border-blue-100">
+<h4 class="text-sm font-bold text-blue-800 mb-4 flex items-center gap-2">
+<iconify-icon icon="mdi:lightbulb-on"></iconify-icon> 路径小贴士
+                </h4>
+<p class="text-xs text-blue-700 leading-relaxed mb-4">
+                    根据 2026 年春招大数据，软工同学平均在第 45 次投递时获得第一个意向书。请保持主路径的专注，切勿频繁切换。
+                </p>
+<div class="w-full h-1 bg-blue-200 rounded overflow-hidden">
+<div class="w-[45%] h-full bg-[#165DFF]"></div>
+</div>
+<div class="mt-2 text-[10px] text-blue-600 flex justify-between">
+<span>信心度：中等偏上</span>
+<span>45%</span>
+</div>
+</div>
+</div>
+</main>
+</body>
+</html>

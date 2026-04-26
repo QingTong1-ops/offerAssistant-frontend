@@ -1,0 +1,61 @@
+<template>
+  <nav class="bg-white border-b border-gray-200 sticky top-0 z-50">
+    <div class="max-w-[1440px] mx-auto h-16 flex items-center">
+      <div class="flex items-center gap-2 px-8">
+        <router-link to="/" class="w-8 h-8 bg-[#165DFF] flex items-center justify-center rounded-sm">
+          <iconify-icon class="text-white text-xl" icon="mdi:compass-outline"></iconify-icon>
+        </router-link>
+        <span class="text-lg font-bold tracking-tight">Offer指南针 <span class="text-xs font-normal text-gray-400 ml-2">985/211 SE Edition</span></span>
+      </div>
+      <div class="flex-1 overflow-x-auto whitespace-nowrap" style="scrollbar-width: none; -ms-overflow-style: none;">
+        <div class="flex items-center gap-8 text-sm font-medium px-4">
+          <router-link
+            v-for="item in navItems"
+            :key="item.path"
+            :to="item.path"
+            class="py-5 whitespace-nowrap"
+            :class="isActiveRoute(item.path) ? 'text-[#165DFF] border-b-2 border-[#165DFF]' : 'text-gray-500 hover:text-[#165DFF]'"
+          >
+            {{ item.name }}
+          </router-link>
+        </div>
+      </div>
+      <div class="flex items-center gap-4 px-8">
+        <slot name="actions">
+          <router-link class="flex items-center gap-2 text-sm text-gray-600 border border-gray-200 px-3 py-1.5 rounded hover:bg-gray-50 transition-colors" to="/profile">
+            <iconify-icon icon="mdi:account-circle-outline"></iconify-icon>
+            <span>个人中心</span>
+          </router-link>
+        </slot>
+      </div>
+    </div>
+  </nav>
+</template>
+
+<script setup>
+import { useRoute } from 'vue-router'
+
+const props = defineProps({
+  title: {
+    type: String,
+    default: ''
+  }
+})
+
+const route = useRoute()
+
+const navItems = [
+  { path: '/', name: '首页' },
+  { path: '/diagnose', name: '诊断' },
+  { path: '/roadmap', name: '路径规划' },
+  { path: '/interview-practice', name: '结构化练习' },
+  { path: '/skills', name: '训练营' },
+  { path: '/ai-interview', name: 'AI面试' },
+  { path: '/interview-history', name: '面试记录' },
+  { path: '/profile', name: '个人中心' }
+]
+
+const isActiveRoute = (path) => {
+  return route.path === path
+}
+</script>

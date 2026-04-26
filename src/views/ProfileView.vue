@@ -1,0 +1,307 @@
+<template>
+  <div class="min-h-screen bg-gray-50 flex flex-col">
+    <NavBar title="个人中心">
+      <template #actions>
+        <button class="bg-white border border-gray-200 px-4 py-1.5 rounded text-xs font-bold hover:bg-gray-50">
+          编辑资料
+        </button>
+        <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold shadow-lg shadow-blue-100 ml-2">
+          设置
+        </button>
+      </template>
+    </NavBar>
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- 左侧个人信息 -->
+        <div class="lg:col-span-1">
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+            <div class="flex flex-col items-center">
+              <img :src="user.avatar" alt="用户头像" class="w-24 h-24 rounded-full mb-4">
+              <h2 class="text-xl font-bold">{{ user.name }}</h2>
+              <p class="text-sm text-gray-500 mb-4">{{ user.code }}</p>
+              <div class="flex items-center gap-2 mb-6">
+                <span class="bg-blue-100 text-[#165DFF] text-xs px-2 py-0.5 rounded-full">后端开发</span>
+                <span class="bg-green-100 text-green-600 text-xs px-2 py-0.5 rounded-full">2年经验</span>
+              </div>
+              <div class="w-full space-y-3">
+                <div class="flex justify-between items-center">
+                  <span class="text-sm font-medium">竞争力指数</span>
+                  <span class="text-lg font-bold text-[#165DFF]">{{ stats.competitiveness }}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                  <div class="bg-[#165DFF] h-2 rounded-full" style="width: 82%"></div>
+                </div>
+                <div class="flex justify-between text-xs text-gray-500">
+                  <span>竞争力变化</span>
+                  <span :class="stats.competitivenessChange >= 0 ? 'text-green-600' : 'text-red-600'">
+                    {{ stats.competitivenessChange >= 0 ? '+' : '' }}{{ stats.competitivenessChange }}%
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mt-6">
+            <h2 class="text-lg font-bold mb-4">个人数据</h2>
+            <div class="space-y-3">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-medium">简历版本</span>
+                <span class="text-sm font-bold">{{ stats.resumeVersion }}</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-medium">模拟面试</span>
+                <span class="text-sm font-bold">{{ stats.interviews }}次</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-medium">AI面试</span>
+                <span class="text-sm font-bold">{{ stats.aiInterviews }}次</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-medium">技能排名</span>
+                <span class="text-sm font-bold text-[#165DFF]">{{ stats.rank }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mt-6">
+            <h2 class="text-lg font-bold mb-4">学习轨迹</h2>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">学习时长</span>
+                <span class="text-sm font-bold">45小时</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">完成练习</span>
+                <span class="text-sm font-bold">120题</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">获得徽章</span>
+                <span class="text-sm font-bold">8个</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-medium">连续学习</span>
+                <span class="text-sm font-bold text-green-600">7天</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧内容 -->
+        <div class="lg:col-span-2">
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-xl font-bold">能力分析</h2>
+              <div class="flex items-center gap-2">
+                <button 
+                  v-for="track in tracks" 
+                  :key="track"
+                  :class="['px-3 py-1 rounded-full text-xs font-medium transition-colors', 
+                    selectedTrack === track ? 'bg-[#165DFF] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200']"
+                  @click="selectedTrack = track"
+                >
+                  {{ track }}
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <h3 class="text-sm font-bold mb-4">能力雷达图</h3>
+                <div class="w-full h-64" ref="radarChartRef"></div>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold mb-4">能力成长趋势</h3>
+                <div class="w-full h-64" ref="growthChartRef"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mt-6">
+            <h2 class="text-xl font-bold mb-6">最近活动</h2>
+            <div class="space-y-4">
+              <div v-for="activity in activities" :key="activity.id" class="flex items-center justify-between p-3 border-b border-gray-100 last:border-b-0">
+                <div class="flex items-center gap-4">
+                  <div :class="['w-10 h-10 rounded flex items-center justify-center', activity.iconBg]">
+                    <iconify-icon :class="['text-xl', activity.iconColor]" :icon="activity.icon"></iconify-icon>
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold">{{ activity.title }}</div>
+                    <div class="text-[10px] text-gray-400 mt-1">{{ activity.description }}</div>
+                  </div>
+                </div>
+                <span class="text-xs text-gray-300">{{ activity.time }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mt-6">
+            <h2 class="text-xl font-bold mb-6">推荐课程</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="border border-gray-200 rounded-lg p-4 hover:border-[#165DFF] transition-colors">
+                <h3 class="text-sm font-medium mb-2">分布式系统设计实战</h3>
+                <p class="text-xs text-gray-600 mb-3">深入学习分布式系统的设计原理和实践技巧，包括一致性协议、分布式事务等核心概念</p>
+                <div class="flex justify-between items-center">
+                  <span class="text-xs text-gray-500">12小时课程</span>
+                  <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">
+                    开始学习
+                  </button>
+                </div>
+              </div>
+              <div class="border border-gray-200 rounded-lg p-4 hover:border-[#165DFF] transition-colors">
+                <h3 class="text-sm font-medium mb-2">高并发系统优化</h3>
+                <p class="text-xs text-gray-600 mb-3">学习高并发系统的设计和优化技巧，包括缓存策略、负载均衡、数据库优化等</p>
+                <div class="flex justify-between items-center">
+                  <span class="text-xs text-gray-500">10小时课程</span>
+                  <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">
+                    开始学习
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted, onUnmounted } from 'vue'
+import * as echarts from 'echarts'
+import NavBar from '@/components/NavBar.vue'
+
+const user = ref({
+  name: '张小明',
+  code: '985-SE-2026',
+  avatar: 'https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg'
+})
+
+const stats = ref({
+  competitiveness: 82.4,
+  competitivenessChange: 2.1,
+  resumeVersion: '4.2',
+  interviews: 28,
+  aiInterviews: 12,
+  rank: 'TOP 15%'
+})
+
+const selectedTrack = ref('后端开发')
+const radarChartRef = ref(null)
+const growthChartRef = ref(null)
+let radarChart = null
+let growthChart = null
+
+const tracks = ['后端开发', '前端开发', '算法工程师', '产品经理']
+
+const activities = ref([
+  {
+    id: 1,
+    icon: 'mdi:file-certificate-outline',
+    iconBg: 'bg-blue-50',
+    iconColor: 'text-[#165DFF]',
+    title: '完成《分布式事务》专项测评',
+    description: '得分：92/100 | 超越 95% 同学',
+    time: '昨天 14:20'
+  },
+  {
+    id: 2,
+    icon: 'mdi:robot',
+    iconBg: 'bg-green-50',
+    iconColor: 'text-green-600',
+    title: 'AI 模拟面试：字节跳动三面模拟',
+    description: '评分：8.2/10 | 核心缺陷：表达颗粒度不足',
+    time: '2026-04-10'
+  },
+  {
+    id: 3,
+    icon: 'mdi:file-document-edit-outline',
+    iconBg: 'bg-amber-50',
+    iconColor: 'text-amber-600',
+    title: '简历 V4.2 版本生成',
+    description: '系统已同步更新至求职驾驶舱',
+    time: '2026-04-09'
+  }
+])
+
+const initRadarChart = () => {
+  if (!radarChartRef.value) return
+
+  radarChart = echarts.init(radarChartRef.value)
+  radarChart.setOption({
+    radar: {
+      indicator: [
+        { name: '硬核广度', max: 100 },
+        { name: '底层深度', max: 100 },
+        { name: '工程实战', max: 100 },
+        { name: '算法能力', max: 100 },
+        { name: '逻辑表达', max: 100 }
+      ],
+      shape: 'circle',
+      splitNumber: 4,
+      axisName: { color: '#86909C', fontSize: 10 },
+      splitLine: { lineStyle: { color: '#F2F3F5' } },
+      splitArea: { show: false }
+    },
+    series: [{
+      type: 'radar',
+      data: [{
+        value: [85, 78, 92, 88, 70],
+        itemStyle: { color: '#165DFF' },
+        areaStyle: { opacity: 0.1 }
+      }]
+    }]
+  })
+}
+
+const initGrowthChart = () => {
+  if (!growthChartRef.value) return
+
+  growthChart = echarts.init(growthChartRef.value)
+  growthChart.setOption({
+    grid: { top: 10, bottom: 40, left: 40, right: 10 },
+    xAxis: {
+      type: 'category',
+      data: ['03/12', '03/18', '03/24', '03/30', '04/05', '04/12'],
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: '#86909C', fontSize: 10 }
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { type: 'dashed', color: '#E5E6EB' } },
+      axisLabel: { color: '#86909C', fontSize: 10 }
+    },
+    series: [{
+      data: [62, 65, 71, 75, 79, 82],
+      type: 'line',
+      smooth: true,
+      symbolSize: 8,
+      itemStyle: { color: '#165DFF' },
+      lineStyle: { width: 3 },
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(22, 93, 255, 0.1)' },
+          { offset: 1, color: 'rgba(22, 93, 255, 0)' }
+        ])
+      }
+    }]
+  })
+}
+
+const handleResize = () => {
+  radarChart?.resize()
+  growthChart?.resize()
+}
+
+onMounted(() => {
+  initRadarChart()
+  initGrowthChart()
+  window.addEventListener('resize', handleResize)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+  radarChart?.dispose()
+  growthChart?.dispose()
+})
+</script>

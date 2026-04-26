@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>面试历史记录 - Offer指南针</title>
+<script src="https://modao.cc/agent-py/static/source/js/tailwindcss.3.4.3.js"></script>
+<script src="https://modao.cc/agent-py/static/source/js/iconify-icon.min.1.0.7.js"></script>
+<script src="https://modao.cc/agent-py/static/source/js/echarts.min.5.4.3.js"></script>
+<style>
+        body { font-family: 'Inter', 'PingFang SC', sans-serif; background-color: #F7F8FA; color: #1D2129; }
+        .interview-card { transition: all 0.3s ease; }
+        .interview-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+        .score-high { color: #00B42A; }
+        .score-medium { color: #FF7D00; }
+        .score-low { color: #F53F3F; }
+    </style>
+</head>
+<body class="min-h-screen">
+<!-- 顶部导航 -->
+<nav class="bg-white border-b border-gray-200">
+<div class="max-w-[1440px] mx-auto h-16 flex items-center">
+<div class="flex items-center gap-2 px-8">
+<a class="w-8 h-8 bg-[#165DFF] flex items-center justify-center rounded-sm" href="index.html">
+<iconify-icon class="text-white text-xl" icon="mdi:compass-outline"></iconify-icon>
+</a>
+<span class="text-lg font-bold tracking-tight">面试历史记录</span>
+</div>
+<div class="flex-1 overflow-x-auto whitespace-nowrap" style="scrollbar-width: none; -ms-overflow-style: none;">
+<div class="flex items-center gap-8 text-sm font-medium px-4">
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="index.html">首页</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="diagnose.html">诊断</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="roadmap.html">路径规划</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="interview-practice.html">结构化练习</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="skills.html">训练营</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="ai-interview.html">AI面试</a>
+<a class="text-[#165DFF] border-b-2 border-[#165DFF] py-5 whitespace-nowrap" href="interview-history.html">面试记录</a>
+<a class="text-gray-500 hover:text-[#165DFF] py-5 whitespace-nowrap" href="profile.html">个人中心</a>
+</div>
+</div>
+<div class="flex items-center gap-4 px-8">
+<a class="flex items-center gap-2 text-sm text-gray-600 border border-gray-200 px-3 py-1.5 rounded hover:bg-gray-50 transition-colors" href="profile.html">
+<iconify-icon icon="mdi:account-circle-outline"></iconify-icon>
+<span>个人中心</span>
+</a>
+</div>
+</div>
+</nav>
+
+<main class="max-w-[1440px] mx-auto px-8 py-10">
+<div class="space-y-6">
+<!-- 页面标题 -->
+<div class="flex items-center justify-between">
+<h1 class="text-2xl font-bold">面试历史记录</h1>
+<div class="flex items-center gap-4">
+<div class="relative">
+<input class="bg-white border border-gray-200 rounded-lg px-4 py-2 pr-10 text-sm focus:outline-none focus:ring-1 focus:ring-[#165DFF]" placeholder="搜索面试记录..."/>
+<iconify-icon class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400" icon="mdi:magnify"></iconify-icon>
+</div>
+<select class="bg-white border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#165DFF]">
+<option>全部岗位</option>
+<option>后端开发</option>
+<option>前端开发</option>
+<option>算法工程师</option>
+<option>全栈开发</option>
+</select>
+</div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="grid grid-cols-4 gap-6">
+<div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<span class="text-sm text-gray-500">总面试次数</span>
+<iconify-icon class="text-[#165DFF]" icon="mdi:history"></iconify-icon>
+</div>
+<div class="text-3xl font-bold">12</div>
+<div class="text-xs text-gray-400 mt-1">近30天: 3次</div>
+</div>
+<div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<span class="text-sm text-gray-500">平均得分</span>
+<iconify-icon class="text-[#165DFF]" icon="mdi:star"></iconify-icon>
+</div>
+<div class="text-3xl font-bold">82.5</div>
+<div class="text-xs text-gray-400 mt-1">较上次: +3.2</div>
+</div>
+<div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<span class="text-sm text-gray-500">最长时长</span>
+<iconify-icon class="text-[#165DFF]" icon="mdi:clock"></iconify-icon>
+</div>
+<div class="text-3xl font-bold">42:35</div>
+<div class="text-xs text-gray-400 mt-1">分钟:秒</div>
+</div>
+<div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+<div class="flex items-center justify-between mb-4">
+<span class="text-sm text-gray-500">最高得分</span>
+<iconify-icon class="text-[#165DFF]" icon="mdi:trophy"></iconify-icon>
+</div>
+<div class="text-3xl font-bold">95.0</div>
+<div class="text-xs text-gray-400 mt-1">后端开发岗</div>
+</div>
+</div>
+
+<!-- 历史记录列表 -->
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+<div class="px-6 py-4 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<span class="text-sm font-bold">面试记录列表</span>
+<span class="text-xs text-gray-400">共12条记录</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="text-xs text-gray-500 hover:text-[#165DFF] flex items-center gap-1">
+<iconify-icon icon="mdi:sort"></iconify-icon> 时间排序
+</button>
+<button class="text-xs text-gray-500 hover:text-[#165DFF] flex items-center gap-1">
+<iconify-icon icon="mdi:filter"></iconify-icon> 筛选
+</button>
+</div>
+</div>
+<div class="divide-y divide-gray-100">
+<!-- 记录1 -->
+<div class="interview-card p-6 cursor-pointer hover:bg-gray-50">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+<iconify-icon class="text-2xl text-[#165DFF]" icon="mdi:account-tie"></iconify-icon>
+</div>
+<div>
+<h3 class="font-bold">后端开发工程师 - 阿里巴巴</h3>
+<div class="text-xs text-gray-500">2026年4月12日 14:30-15:15</div>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex-1">
+<div class="flex items-center justify-between mb-2">
+<span class="text-sm text-gray-500">面试得分</span>
+<span class="text-lg font-bold score-high">92.5</span>
+</div>
+<div class="w-full bg-gray-200 rounded-full h-2">
+<div class="bg-green-500 h-2 rounded-full" style="width: 92.5%"></div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-center">
+<div class="text-sm font-bold">25</div>
+<div class="text-xs text-gray-400">问题数</div>
+</div>
+<div class="text-center">
+<div class="text-sm font-bold">45:20</div>
+<div class="text-xs text-gray-400">时长</div>
+</div>
+<div class="text-center">
+<div class="text-sm font-bold score-high">优秀</div>
+<div class="text-xs text-gray-400">评级</div>
+</div>
+<button class="px-4 py-2 bg-[#165DFF] text-white rounded text-sm font-bold hover:bg-blue-700 transition-colors flex items-center gap-1">
+<iconify-icon icon="mdi:eye"></iconify-icon> 查看详情
+</button>
+</div>
+</div>
+
+<!-- 记录2 -->
+<div class="interview-card p-6 cursor-pointer hover:bg-gray-50">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+<iconify-icon class="text-2xl text-green-600" icon="mdi:code-braces"></iconify-icon>
+</div>
+<div>
+<h3 class="font-bold">前端开发工程师 - 字节跳动</h3>
+<div class="text-xs text-gray-500">2026年4月10日 10:00-10:35</div>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex-1">
+<div class="flex items-center justify-between mb-2">
+<span class="text-sm text-gray-500">面试得分</span>
+<span class="text-lg font-bold score-medium">78.0</span>
+</div>
+<div class="w-full bg-gray-200 rounded-full h-2">
+<div class="bg-amber-500 h-2 rounded-full" style="width: 78%"></div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-center">
+<div class="text-sm font-bold">18</div>
+<div class="text-xs text-gray-400">问题数</div>
+</div>
+<div class="text-center">
+<div class="text-sm font-bold">35:10</div>
+<div class="text-xs text-gray-400">时长</div>
+</div>
+<div class="text-center">
+<div class="text-sm font-bold score-medium">良好</div>
+<div class="text-xs text-gray-400">评级</div>
+</div>
+<button class="px-4 py-2 bg-[#165DFF] text-white rounded text-sm font-bold hover:bg-blue-700 transition-colors flex items-center gap-1">
+<iconify-icon icon="mdi:eye"></iconify-icon> 查看详情
+</button>
+</div>
+</div>
+
+<!-- 记录3 -->
+<div class="interview-card p-6 cursor-pointer hover:bg-gray-50">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+<iconify-icon class="text-2xl text-purple-600" icon="mdi:brain"></iconify-icon>
+</div>
+<div>
+<h3 class="font-bold">算法工程师 - 腾讯</h3>
+<div class="text-xs text-gray-500">2026年4月8日 16:00-16:45</div>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex-1">
+<div class="flex items-center justify-between mb-2">
+<span class="text-sm text-gray-500">面试得分</span>
+<span class="text-lg font-bold score-low">65.5</span>
+</div>
+<div class="w-full bg-gray-200 rounded-full h-2">
+<div class="bg-red-500 h-2 rounded-full" style="width: 65.5%"></div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-center">
+<div class="text-sm font-bold">22</div>
+<div class="text-xs text-gray-400">问题数</div>
+</div>
+<div class="text-center">
+<div class="text-sm font-bold">45:30</div>
+<div class="text-xs text-gray-400">时长</div>
+</div>
+<div class="text-center">
+<div class="text-sm font-bold score-low">待提升</div>
+<div class="text-xs text-gray-400">评级</div>
+</div>
+<button class="px-4 py-2 bg-[#165DFF] text-white rounded text-sm font-bold hover:bg-blue-700 transition-colors flex items-center gap-1">
+<iconify-icon icon="mdi:eye"></iconify-icon> 查看详情
+</button>
+</div>
+</div>
+
+<!-- 记录4 -->
+<div class="interview-card p-6 cursor-pointer hover:bg-gray-50">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
+<iconify-icon class="text-2xl text-amber-600" icon="mdi:web"></iconify-icon>
+</div>
+<div>
+<h3 class="font-bold">全栈开发工程师 - 美团</h3>
+<div class="text-xs text-gray-500">2026年4月5日 09:30-10:15</div>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex-1">
+<div class="flex items-center justify-between mb-2">
+<span class="text-sm text-gray-500">面试得分</span>
+<span class="text-lg font-bold score-medium">85.0</span>
+</div>
+<div class="w-full bg-gray-200 rounded-full h-2">
+<div class="bg-green-500 h-2 rounded-full" style="width: 85%"></div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-center">
+<div class="text-sm font-bold">20</div>
+<div class="text-xs text-gray-400">问题数</div>
+</div>
+<div class="text-center">
+<div class="text-sm font-bold">42:15</div>
+<div class="text-xs text-gray-400">时长</div>
+</div>
+<div class="text-center">
+<div class="text-sm font-bold score-high">优秀</div>
+<div class="text-xs text-gray-400">评级</div>
+</div>
+<button class="px-4 py-2 bg-[#165DFF] text-white rounded text-sm font-bold hover:bg-blue-700 transition-colors flex items-center gap-1">
+<iconify-icon icon="mdi:eye"></iconify-icon> 查看详情
+</button>
+</div>
+</div>
+
+<!-- 记录5 -->
+<div class="interview-card p-6 cursor-pointer hover:bg-gray-50">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+<iconify-icon class="text-2xl text-red-600" icon="mdi:database"></iconify-icon>
+</div>
+<div>
+<h3 class="font-bold">后端开发工程师 - 百度</h3>
+<div class="text-xs text-gray-500">2026年4月1日 15:00-15:40</div>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex-1">
+<div class="flex items-center justify-between mb-2">
+<span class="text-sm text-gray-500">面试得分</span>
+<span class="text-lg font-bold score-medium">82.5</span>
+</div>
+<div class="w-full bg-gray-200 rounded-full h-2">
+<div class="bg-green-500 h-2 rounded-full" style="width: 82.5%"></div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-center">
+<div class="text-sm font-bold">23</div>
+<div class="text-xs text-gray-400">问题数</div>
+</div>
+<div class="text-center">
+<div class="text-sm font-bold">40:25</div>
+<div class="text-xs text-gray-400">时长</div>
+</div>
+<div class="text-center">
+<div class="text-sm font-bold score-high">优秀</div>
+<div class="text-xs text-gray-400">评级</div>
+</div>
+<button class="px-4 py-2 bg-[#165DFF] text-white rounded text-sm font-bold hover:bg-blue-700 transition-colors flex items-center gap-1">
+<iconify-icon icon="mdi:eye"></iconify-icon> 查看详情
+</button>
+</div>
+</div>
+</div>
+
+<!-- 分页 -->
+<div class="px-6 py-4 border-t border-gray-100 flex items-center justify-between">
+<div class="text-xs text-gray-500">显示 1-5 条，共 12 条</div>
+<div class="flex items-center gap-2">
+<button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-400 disabled:opacity-50" disabled="">
+<iconify-icon icon="mdi:chevron-left"></iconify-icon>
+</button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-[#165DFF] bg-[#165DFF] text-white">1</button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">2</button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">3</button>
+<button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">
+<iconify-icon icon="mdi:chevron-right"></iconify-icon>
+</button>
+</div>
+</div>
+</div>
+
+<!-- 面试趋势分析 -->
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+<div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+<h3 class="font-bold flex items-center gap-2">
+<iconify-icon class="text-[#165DFF]" icon="mdi:chart-line"></iconify-icon>
+面试趋势分析
+</h3>
+</div>
+<div class="p-6">
+<div class="w-full h-64" id="trendChart"></div>
+</div>
+</div>
+</div>
+</main>
+
+<script>
+        // 初始化趋势图表
+        function initTrendChart() {
+            const chartDom = document.getElementById('trendChart');
+            if (!chartDom) return;
+            
+            const myChart = echarts.init(chartDom);
+            const option = {
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['面试得分', '问题数量'], bottom: 0 },
+                grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: ['4/1', '4/5', '4/8', '4/10', '4/12']
+                },
+                yAxis: [
+                    {
+                        type: 'value',
+                        name: '得分',
+                        min: 60,
+                        max: 100
+                    },
+                    {
+                        type: 'value',
+                        name: '问题数',
+                        min: 15,
+                        max: 30
+                    }
+                ],
+                series: [
+                    {
+                        name: '面试得分',
+                        type: 'line',
+                        data: [82.5, 85.0, 65.5, 78.0, 92.5],
+                        itemStyle: { color: '#165DFF' },
+                        smooth: true
+                    },
+                    {
+                        name: '问题数量',
+                        type: 'bar',
+                        yAxisIndex: 1,
+                        data: [23, 20, 22, 18, 25],
+                        itemStyle: { color: '#94BFFF' }
+                    }
+                ]
+            };
+            myChart.setOption(option);
+        }
+
+        // 页面加载时初始化
+        window.addEventListener('load', () => {
+            initTrendChart();
+        });
+
+        // 窗口大小改变时重新渲染图表
+        window.addEventListener('resize', () => {
+            echarts.getInstanceByDom(document.getElementById('trendChart'))?.resize();
+        });
+    </script>
+</body>
+</html>
