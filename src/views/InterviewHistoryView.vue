@@ -186,44 +186,71 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import NavBar from '@/components/NavBar.vue'
+import { getRecords, deleteRecord as deleteRecordApi } from '@/api/interview'
 
 const searchQuery = ref('')
 const expandedId = ref(null)
 const interviews = ref([])
 
-// 从 localStorage 加载记录
-const loadRecords = () => {
+// 从后端 API + localStorage 合并加载记录
+const loadRecords = async () => {
+  // 并行加载后端和本地记录
+  const localRecords = loadLocalRecords()
+
+  try {
+    const backendRecords = await getRecords()
+    // 合并去重：后端记录优先，localStorage 记录作为补充
+    interviews.value = mergeRecords(backendRecords, localRecords)
+  } catch {
+    // 后端不可用时降级为 localStorage
+    interviews.value = localRecords
+  }
+}
+
+const loadLocalRecords = () => {
   try {
     const raw = localStorage.getItem('interview_records')
-    interviews.value = raw ? JSON.parse(raw) : []
+    return raw ? JSON.parse(raw) : []
   } catch {
-    interviews.value = []
+    return []
   }
+}
+
+// 合并后端与本地记录（按 id 去重）
+const mergeRecords = (backend, local) => {
+  const seen = new Set(backend.map(r => r.id))
+  const result = [...backend]
+  for (const r of local) {
+    if (!seen.has(r.id)) {
+      result.push(r)
+      seen.add(r.id)
+    }
+  }
+  // 按日期降序
+  result.sort((a, b) => {
+    const da = a.created_at || a.date || ''
+    const db = b.created_at || b.date || ''
+    return db.localeCompare(da)
+  })
+  return result
 }
 
 onMounted(loadRecords)
 
-// 统计数据
+// 统计数据（兼容后端和本地字段）
 const stats = computed(() => {
   const total = interviews.value.length
-  const now = Date.now()
-  const recent = interviews.value.filter(r => now - r.id < 7 * 24 * 3600 * 1000).length
-  const scores = interviews.value.map(r => r.score).filter(Boolean)
+  const now = new Date()
+  const sevenDaysAgo = new Date(now - 7 * 24 * 3600 * 1000)
+  const recent = interviews.value.filter(r => {
+    const dateVal = r.created_at ? new Date(r.created_at) : new Date(r.id)
+    return dateVal >= sevenDaysAgo
+  }).length
+  const scores = interviews.value.map(r => r.overall_score ?? r.score ?? 0).filter(s => s > 0)
   const avgScore = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '—'
   const maxScore = scores.length ? Math.max(...scores) : '—'
-  const totalQuestions = interviews.value.reduce((sum, r) => sum + (r.questionCount || 0), 0)
+  const totalQuestions = interviews.value.reduce((sum, r) => sum + (r.questionCount || r.report?.questionCount || 0), 0)
   return { total, recent, avgScore, maxScore, totalQuestions }
-})
-
-// 搜索过滤
-const filteredInterviews = computed(() => {
-  if (!searchQuery.value) return interviews.value
-  const q = searchQuery.value.toLowerCase()
-  return interviews.value.filter(r =>
-    (r.resumeFile || '').toLowerCase().includes(q) ||
-    (r.rating || '').includes(q) ||
-    (r.date || '').includes(q)
-  )
 })
 
 // 展开/折叠
@@ -231,20 +258,73 @@ const toggleDetail = (id) => {
   expandedId.value = expandedId.value === id ? null : id
 }
 
-// 删除单条
-const deleteRecord = (id) => {
+// 删除单条（后端 + 本地同步）
+const deleteRecord = async (id) => {
+  // 先调后端 API
+  try {
+    await deleteRecordApi(id)
+  } catch {
+    // 后端删除失败也继续清理本地（可能记录仅存在于本地）
+  }
+  // 清理本地
   interviews.value = interviews.value.filter(r => r.id !== id)
-  localStorage.setItem('interview_records', JSON.stringify(interviews.value))
+  syncLocalStorage()
   expandedId.value = null
 }
 
 // 清空全部
-const confirmClear = () => {
-  if (window.confirm('确定要清空所有面试记录吗？此操作不可恢复。')) {
-    interviews.value = []
-    localStorage.removeItem('interview_records')
+const confirmClear = async () => {
+  if (!window.confirm('确定要清空所有面试记录吗？此操作不可恢复。')) return
+  // 逐条调后端删除
+  for (const r of interviews.value) {
+    try { await deleteRecordApi(r.id) } catch {}
+  }
+  interviews.value = []
+  localStorage.removeItem('interview_records')
+}
+
+// 同步当前列表回 localStorage（过滤掉后端记录，仅保留纯本地记录）
+const syncLocalStorage = () => {
+  try {
+    const existing = JSON.parse(localStorage.getItem('interview_records') || '[]')
+    const keep = existing.filter(r => interviews.value.some(i => i.id === r.id))
+    localStorage.setItem('interview_records', JSON.stringify(keep))
+  } catch {}
+}
+
+// 记录格式化（兼容后端字段和本地字段）
+const formatRecord = (r) => {
+  const dateStr = r.created_at
+    ? new Date(r.created_at).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })
+    : r.date || ''
+  const timeStr = r.created_at
+    ? new Date(r.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    : r.time || ''
+  return {
+    ...r,
+    score: r.overall_score ?? r.score ?? 0,
+    date: dateStr,
+    time: timeStr,
+    rating: r.rating || '待提升',
+    questionCount: r.questionCount || (r.report?.questionCount ?? 0),
+    resumeFile: r.resume_file_name || r.resumeFile || null,
+    report: r.report_json ? (typeof r.report_json === 'string' ? JSON.parse(r.report_json) : r.report_json) : r.report || null,
+    messages: r.messages || null,
   }
 }
+
+// 过滤后的记录（应用搜索 + 格式化）
+const filteredInterviews = computed(() => {
+  const raw = searchQuery.value
+    ? interviews.value.filter(r => {
+        const q = searchQuery.value.toLowerCase()
+        const file = r.resume_file_name || r.resumeFile || ''
+        const rating = r.rating || ''
+        return file.toLowerCase().includes(q) || rating.includes(q) || (r.created_at || '').includes(q)
+      })
+    : interviews.value
+  return raw.map(formatRecord)
+})
 
 // 样式辅助
 const getScoreTextClass = (score) => {

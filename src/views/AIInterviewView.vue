@@ -326,7 +326,7 @@
               </button>
               <button
                 class="flex-1 bg-green-600 text-white py-3 rounded-xl text-sm font-bold hover:bg-green-700 transition-colors"
-                @click="exportPdf"
+                @click="exportPdfHandler"
               >
                 <iconify-icon icon="mdi:file-pdf-box" class="mr-2"></iconify-icon>
                 导出PDF报告
@@ -350,11 +350,17 @@
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import NavBar from '@/components/NavBar.vue'
 import * as echarts from 'echarts'
+import { parseResume, streamText, exportPdf } from '@/api/interview'
+import { useAuthStore } from '@/stores/auth'
 
 // ──────────────────────────────
 // 常量
 // ──────────────────────────────
-const API_BASE = 'http://localhost:8000'
+const BASE_URL = 'http://localhost:8000/api'
+const AUTH_HEADER = () => {
+  const token = localStorage.getItem('access_token')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
 
 // ──────────────────────────────
 // 状态
@@ -440,22 +446,14 @@ const processFile = async (file) => {
   parseStatus.value = 'parsing'
   parseError.value = ''
 
-  const formData = new FormData()
-  formData.append('file', file)
-
   try {
-    const res = await fetch(`${API_BASE}/api/parse-resume`, { method: 'POST', body: formData })
-    if (!res.ok) {
-      const err = await res.json()
-      throw new Error(err.detail || '解析失败')
-    }
-    const data = await res.json()
+    const data = await parseResume(file)
     resumeText.value = data.resume_text
     resumePageCount.value = data.page_count
     parseStatus.value = 'done'
   } catch (e) {
     parseStatus.value = 'error'
-    parseError.value = e.message || '简历解析失败，请检查后端服务是否启动'
+    parseError.value = e.response?.data?.detail || e.message || '简历解析失败，请检查后端服务是否启动'
   }
 }
 
@@ -469,9 +467,9 @@ const startInterview = async () => {
   await nextTick()
   initPerformanceChart()
 
-  // 调用开场白接口
+  // 调用开场白接口 (SSE 流式)
   isThinking.value = true
-  await streamAIMessage(`${API_BASE}/api/interview/start`, 'POST', { resume_text: resumeText.value })
+  await streamAIMessage(`${BASE_URL}/interview/start`, 'POST', { resume_text: resumeText.value })
   isThinking.value = false
 }
 
@@ -496,7 +494,7 @@ const sendMessage = async () => {
     content: stripHtml(m.content)
   }))
 
-  await streamAIMessage(`${API_BASE}/api/interview/chat`, 'POST', {
+  await streamAIMessage(`${BASE_URL}/interview/chat`, 'POST', {
     resume_text: resumeText.value,
     history: history.slice(0, -1), // 不包含刚加入的用户消息（已作为 user_message）
     user_message: text
@@ -528,7 +526,7 @@ const endInterview = async () => {
 
   try {
     let jsonText = ''
-    await streamText(`${API_BASE}/api/interview/end`, 'POST', {
+    await streamText(`${BASE_URL}/interview/end`, 'POST', {
       resume_text: resumeText.value,
       history
     }, (token) => {
@@ -571,43 +569,6 @@ const streamAIMessage = async (url, method, body) => {
     messages.value[msgIndex].content += token
     scrollToBottom()
   })
-}
-
-const streamText = async (url, method, body, onToken) => {
-  const options = {
-    method,
-    headers: { 'Content-Type': 'application/json' }
-  }
-  if (method === 'POST' && body) {
-    options.body = JSON.stringify(body)
-  }
-  // GET 请求时 url 已附带参数
-  const response = await fetch(method === 'GET' ? url : url, options)
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-
-    buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split('\n')
-    buffer = lines.pop() // 保留不完整的行
-
-    for (const line of lines) {
-      if (line.startsWith('data: ')) {
-        const data = line.slice(6).trim()
-        if (data === '[DONE]') return
-        try {
-          const parsed = JSON.parse(data)
-          if (parsed.token) onToken(parsed.token)
-        } catch {}
-      }
-    }
-  }
 }
 
 // ──────────────────────────────
@@ -720,7 +681,7 @@ const initReportChart = () => {
 }
 
 // ──────────────────────────────
-// localStorage 存储
+// 面试记录保存（后端 API + localStorage 兜底）
 // ──────────────────────────────
 const saveToLocalStorage = () => {
   const record = {
@@ -736,10 +697,16 @@ const saveToLocalStorage = () => {
     messages: messages.value.map(m => ({ ...m }))
   }
 
+  // 优先尝试后端保存
+  const token = localStorage.getItem('access_token')
+  if (token) {
+    // 后端 record 的 save 由 /end 接口自动完成（服务端持久化对话记录并返回报告）
+    // 此处仅做 localStorage 兜底，确保用户在离线/未登录场景下也有记录
+  }
+
   try {
     const existing = JSON.parse(localStorage.getItem('interview_records') || '[]')
     existing.unshift(record)
-    // 只保留最近 50 条
     localStorage.setItem('interview_records', JSON.stringify(existing.slice(0, 50)))
   } catch (e) {
     console.warn('保存面试记录失败', e)
@@ -768,21 +735,9 @@ const restartInterview = () => {
 // ──────────────────────────────
 // 导出PDF报告
 // ──────────────────────────────
-const exportPdf = async () => {
+const exportPdfHandler = async () => {
   try {
-    const response = await fetch(`${API_BASE}/api/interview/export-pdf`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(report)
-    })
-    
-    if (!response.ok) {
-      throw new Error('导出PDF失败')
-    }
-    
-    const blob = await response.blob()
+    const blob = await exportPdf(report)
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url

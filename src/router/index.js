@@ -4,53 +4,103 @@ const routes = [
   {
     path: '/',
     name: 'home',
-    component: () => import('@/views/HomeView.vue')
+    component: () => import('@/views/HomeView.vue'),
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/LoginView.vue'),
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/views/RegisterView.vue'),
   },
   {
     path: '/diagnose',
     name: 'diagnose',
-    component: () => import('@/views/DiagnoseView.vue')
+    component: () => import('@/views/DiagnoseView.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/ai-interview',
     name: 'ai-interview',
-    component: () => import('@/views/AIInterviewView.vue')
+    component: () => import('@/views/AIInterviewView.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/interview-practice',
     name: 'interview-practice',
-    component: () => import('@/views/InterviewPracticeView.vue')
+    component: () => import('@/views/InterviewPracticeView.vue'),
   },
   {
     path: '/interview-history',
     name: 'interview-history',
-    component: () => import('@/views/InterviewHistoryView.vue')
+    component: () => import('@/views/InterviewHistoryView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/mock-answer',
+    name: 'mock-answer',
+    component: () => import('@/views/MockAnswerView.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/profile',
     name: 'profile',
-    component: () => import('@/views/ProfileView.vue')
+    component: () => import('@/views/ProfileView.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/resume',
     name: 'resume',
-    component: () => import('@/views/ResumeView.vue')
+    component: () => import('@/views/ResumeView.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/roadmap',
     name: 'roadmap',
-    component: () => import('@/views/RoadmapView.vue')
+    component: () => import('@/views/RoadmapView.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/skills',
     name: 'skills',
-    component: () => import('@/views/SkillsView.vue')
-  }
+    component: () => import('@/views/SkillsView.vue'),
+  },
+  {
+    path: '/questions',
+    name: 'questions',
+    component: () => import('@/views/QuestionsView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/wrong-book',
+    name: 'wrong-book',
+    component: () => import('@/views/WrongBookView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/dashboard',
+    name: 'dashboard',
+    component: () => import('@/views/DashboardView.vue'),
+    meta: { requiresAuth: true },
+  },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+})
+
+// 导航守卫：需要登录的页面自动跳转登录
+router.beforeEach((to, from, next) => {
+  const token = localStorage.getItem('access_token')
+  if (to.meta.requiresAuth && !token) {
+    next({ name: 'login', query: { redirect: to.fullPath } })
+  } else {
+    next()
+  }
 })
 
 export default router
