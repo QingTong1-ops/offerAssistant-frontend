@@ -24,3 +24,7 @@ export function refreshToken() {
 export function getProfile() {
   return client.get('/user/profile')
 }
+
+export function updateProfile(data) {
+  return client.put('/user/profile', data)
+}

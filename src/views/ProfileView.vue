@@ -2,12 +2,21 @@
   <div class="min-h-screen bg-gray-50 flex flex-col">
     <NavBar title="个人中心">
       <template #actions>
-        <button class="bg-white border border-gray-200 px-4 py-1.5 rounded text-xs font-bold hover:bg-gray-50">
-          编辑资料
-        </button>
-        <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold shadow-lg shadow-blue-100 ml-2">
-          设置
-        </button>
+        <button
+          v-if="!editing"
+          class="bg-white border border-gray-200 px-4 py-1.5 rounded text-xs font-bold hover:bg-gray-50"
+          @click="startEdit"
+        >编辑资料</button>
+        <button
+          v-else
+          class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold shadow-lg shadow-blue-100"
+          @click="saveProfile"
+        >保存</button>
+        <button
+          v-if="editing"
+          class="bg-gray-100 text-gray-600 px-4 py-1.5 rounded text-xs font-bold ml-2"
+          @click="cancelEdit"
+        >取消</button>
       </template>
     </NavBar>
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -17,12 +26,46 @@
           <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
             <div class="flex flex-col items-center">
               <img :src="user.avatar" alt="用户头像" class="w-24 h-24 rounded-full mb-4">
-              <h2 class="text-xl font-bold">{{ user.name }}</h2>
-              <p class="text-sm text-gray-500 mb-4">{{ user.code }}</p>
-              <div class="flex items-center gap-2 mb-6">
-                <span class="bg-blue-100 text-[#165DFF] text-xs px-2 py-0.5 rounded-full">后端开发</span>
-                <span class="bg-green-100 text-green-600 text-xs px-2 py-0.5 rounded-full">2年经验</span>
+              <h2 v-if="!editing" class="text-xl font-bold">{{ displayName }}</h2>
+              <p v-if="!editing" class="text-sm text-gray-500 mb-4">{{ user.school || '暂无学校' }} · {{ user.degree || '暂无学历' }}</p>
+
+              <!-- 编辑表单 -->
+              <div v-if="editing" class="w-full space-y-3 mb-4">
+                <input v-model="form.name" placeholder="姓名" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#165DFF]">
+                <input v-model="form.school" placeholder="学校" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#165DFF]">
+                <select v-model="form.school_tier" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#165DFF]">
+                  <option value="">学校层次</option>
+                  <option value="985">985</option>
+                  <option value="211">211</option>
+                  <option value="双一流">双一流</option>
+                  <option value="QS前100">QS前100</option>
+                  <option value="其他">其他</option>
+                </select>
+                <select v-model="form.degree" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#165DFF]">
+                  <option value="">学历</option>
+                  <option value="本科">本科</option>
+                  <option value="硕士">硕士</option>
+                  <option value="博士">博士</option>
+                </select>
+                <input v-model="form.major" placeholder="专业" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#165DFF]">
+                <input v-model="form.graduation_year" placeholder="毕业年份（如 2027）" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#165DFF]">
+                <input v-model="form.target_position" placeholder="目标岗位" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#165DFF]">
+                <input v-model="form.target_city" placeholder="目标城市" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#165DFF]">
+                <select v-model="form.target_company_tier" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#165DFF]">
+                  <option value="">目标企业层次</option>
+                  <option value="大厂">大厂</option>
+                  <option value="中厂">中厂</option>
+                  <option value="小厂">小厂</option>
+                </select>
+                <input v-model.number="form.internship_count" type="number" min="0" placeholder="实习次数" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#165DFF]">
               </div>
+
+              <!-- 非编辑态标签 -->
+              <div v-if="!editing" class="flex items-center gap-2 mb-6">
+                <span class="bg-blue-100 text-[#165DFF] text-xs px-2 py-0.5 rounded-full">{{ user.target_position || '目标岗位未设置' }}</span>
+                <span class="bg-green-100 text-green-600 text-xs px-2 py-0.5 rounded-full">{{ user.degree || '学历' }}</span>
+              </div>
+
               <div class="w-full space-y-3">
                 <div class="flex justify-between items-center">
                   <span class="text-sm font-medium">竞争力指数</span>
@@ -38,6 +81,8 @@
                   </span>
                 </div>
               </div>
+
+              <p v-if="savingMsg" class="text-xs mt-4" :class="savingMsg.includes('成功') ? 'text-green-600' : 'text-red-500'">{{ savingMsg }}</p>
             </div>
           </div>
 
@@ -92,15 +137,13 @@
             <div class="flex justify-between items-center mb-6">
               <h2 class="text-xl font-bold">能力分析</h2>
               <div class="flex items-center gap-2">
-                <button 
-                  v-for="track in tracks" 
+                <button
+                  v-for="track in tracks"
                   :key="track"
-                  :class="['px-3 py-1 rounded-full text-xs font-medium transition-colors', 
+                  :class="['px-3 py-1 rounded-full text-xs font-medium transition-colors',
                     selectedTrack === track ? 'bg-[#165DFF] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200']"
                   @click="selectedTrack = track"
-                >
-                  {{ track }}
-                </button>
+                >{{ track }}</button>
               </div>
             </div>
 
@@ -142,9 +185,7 @@
                 <p class="text-xs text-gray-600 mb-3">深入学习分布式系统的设计原理和实践技巧，包括一致性协议、分布式事务等核心概念</p>
                 <div class="flex justify-between items-center">
                   <span class="text-xs text-gray-500">12小时课程</span>
-                  <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">
-                    开始学习
-                  </button>
+                  <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">开始学习</button>
                 </div>
               </div>
               <div class="border border-gray-200 rounded-lg p-4 hover:border-[#165DFF] transition-colors">
@@ -152,9 +193,7 @@
                 <p class="text-xs text-gray-600 mb-3">学习高并发系统的设计和优化技巧，包括缓存策略、负载均衡、数据库优化等</p>
                 <div class="flex justify-between items-center">
                   <span class="text-xs text-gray-500">10小时课程</span>
-                  <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">
-                    开始学习
-                  </button>
+                  <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">开始学习</button>
                 </div>
               </div>
             </div>
@@ -166,17 +205,51 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
+import { useAuthStore } from '@/stores/auth'
+import { getProfile, updateProfile } from '@/api/auth'
 
-const user = ref({
-  name: '张小明',
-  code: '985-SE-2026',
+const auth = useAuthStore()
+
+// ── 资料编辑状态 ──
+const editing = ref(false)
+const savingMsg = ref('')
+
+const user = reactive({
+  name: '',
+  phone: '',
+  email: '',
+  school: '',
+  school_tier: '',
+  degree: '',
+  major: '',
+  graduation_year: '',
+  target_position: '',
+  target_city: '',
+  target_company_tier: '',
+  internship_count: 0,
   avatar: 'https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg'
 })
 
-const stats = ref({
+const form = reactive({
+  name: '',
+  school: '',
+  school_tier: '',
+  degree: '',
+  major: '',
+  graduation_year: '',
+  target_position: '',
+  target_city: '',
+  target_company_tier: '',
+  internship_count: 0,
+})
+
+const displayName = computed(() => user.name || user.phone || user.email || '用户')
+
+// ── 统计数据（部分暂用占位） ──
+const stats = reactive({
   competitiveness: 82.4,
   competitivenessChange: 2.1,
   resumeVersion: '4.2',
@@ -185,6 +258,61 @@ const stats = ref({
   rank: 'TOP 15%'
 })
 
+// ── 加载真实资料 ──
+const loadProfile = async () => {
+  try {
+    const res = await getProfile()
+    if (res.code === 0 && res.data) {
+      Object.assign(user, res.data)
+      // 同步到 auth store
+      auth.setUser(res.data)
+    }
+  } catch {
+    // 加载失败时使用 store 中的缓存数据
+    if (auth.user) Object.assign(user, auth.user)
+  }
+}
+
+// ── 编辑操作 ──
+const startEdit = () => {
+  form.name = user.name || ''
+  form.school = user.school || ''
+  form.school_tier = user.school_tier || ''
+  form.degree = user.degree || ''
+  form.major = user.major || ''
+  form.graduation_year = user.graduation_year || ''
+  form.target_position = user.target_position || ''
+  form.target_city = user.target_city || ''
+  form.target_company_tier = user.target_company_tier || ''
+  form.internship_count = user.internship_count || 0
+  editing.value = true
+  savingMsg.value = ''
+}
+
+const cancelEdit = () => {
+  editing.value = false
+  savingMsg.value = ''
+}
+
+const saveProfile = async () => {
+  savingMsg.value = ''
+  try {
+    const res = await updateProfile(form)
+    if (res.code === 0 && res.data) {
+      Object.assign(user, res.data)
+      auth.setUser(res.data)
+      editing.value = false
+      savingMsg.value = '保存成功'
+      setTimeout(() => { savingMsg.value = '' }, 2000)
+    } else {
+      savingMsg.value = res.message || '保存失败'
+    }
+  } catch (e) {
+    savingMsg.value = e.response?.data?.message || '保存失败，请检查网络'
+  }
+}
+
+// ── 图表 ──
 const selectedTrack = ref('后端开发')
 const radarChartRef = ref(null)
 const growthChartRef = ref(null)
@@ -194,38 +322,13 @@ let growthChart = null
 const tracks = ['后端开发', '前端开发', '算法工程师', '产品经理']
 
 const activities = ref([
-  {
-    id: 1,
-    icon: 'mdi:file-certificate-outline',
-    iconBg: 'bg-blue-50',
-    iconColor: 'text-[#165DFF]',
-    title: '完成《分布式事务》专项测评',
-    description: '得分：92/100 | 超越 95% 同学',
-    time: '昨天 14:20'
-  },
-  {
-    id: 2,
-    icon: 'mdi:robot',
-    iconBg: 'bg-green-50',
-    iconColor: 'text-green-600',
-    title: 'AI 模拟面试：字节跳动三面模拟',
-    description: '评分：8.2/10 | 核心缺陷：表达颗粒度不足',
-    time: '2026-04-10'
-  },
-  {
-    id: 3,
-    icon: 'mdi:file-document-edit-outline',
-    iconBg: 'bg-amber-50',
-    iconColor: 'text-amber-600',
-    title: '简历 V4.2 版本生成',
-    description: '系统已同步更新至求职驾驶舱',
-    time: '2026-04-09'
-  }
+  { id: 1, icon: 'mdi:file-certificate-outline', iconBg: 'bg-blue-50', iconColor: 'text-[#165DFF]', title: '完成《分布式事务》专项测评', description: '得分：92/100 | 超越 95% 同学', time: '昨天 14:20' },
+  { id: 2, icon: 'mdi:robot', iconBg: 'bg-green-50', iconColor: 'text-green-600', title: 'AI 模拟面试：字节跳动三面模拟', description: '评分：8.2/10 | 核心缺陷：表达颗粒度不足', time: '2026-04-10' },
+  { id: 3, icon: 'mdi:file-document-edit-outline', iconBg: 'bg-amber-50', iconColor: 'text-amber-600', title: '简历 V4.2 版本生成', description: '系统已同步更新至求职驾驶舱', time: '2026-04-09' }
 ])
 
 const initRadarChart = () => {
   if (!radarChartRef.value) return
-
   radarChart = echarts.init(radarChartRef.value)
   radarChart.setOption({
     radar: {
@@ -236,8 +339,7 @@ const initRadarChart = () => {
         { name: '算法能力', max: 100 },
         { name: '逻辑表达', max: 100 }
       ],
-      shape: 'circle',
-      splitNumber: 4,
+      shape: 'circle', splitNumber: 4,
       axisName: { color: '#86909C', fontSize: 10 },
       splitLine: { lineStyle: { color: '#F2F3F5' } },
       splitArea: { show: false }
@@ -255,45 +357,23 @@ const initRadarChart = () => {
 
 const initGrowthChart = () => {
   if (!growthChartRef.value) return
-
   growthChart = echarts.init(growthChartRef.value)
   growthChart.setOption({
     grid: { top: 10, bottom: 40, left: 40, right: 10 },
-    xAxis: {
-      type: 'category',
-      data: ['03/12', '03/18', '03/24', '03/30', '04/05', '04/12'],
-      axisLine: { show: false },
-      axisTick: { show: false },
-      axisLabel: { color: '#86909C', fontSize: 10 }
-    },
-    yAxis: {
-      type: 'value',
-      splitLine: { lineStyle: { type: 'dashed', color: '#E5E6EB' } },
-      axisLabel: { color: '#86909C', fontSize: 10 }
-    },
+    xAxis: { type: 'category', data: ['03/12', '03/18', '03/24', '03/30', '04/05', '04/12'], axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: '#86909C', fontSize: 10 } },
+    yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#E5E6EB' } }, axisLabel: { color: '#86909C', fontSize: 10 } },
     series: [{
-      data: [62, 65, 71, 75, 79, 82],
-      type: 'line',
-      smooth: true,
-      symbolSize: 8,
-      itemStyle: { color: '#165DFF' },
-      lineStyle: { width: 3 },
-      areaStyle: {
-        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: 'rgba(22, 93, 255, 0.1)' },
-          { offset: 1, color: 'rgba(22, 93, 255, 0)' }
-        ])
-      }
+      data: [62, 65, 71, 75, 79, 82], type: 'line', smooth: true, symbolSize: 8,
+      itemStyle: { color: '#165DFF' }, lineStyle: { width: 3 },
+      areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(22, 93, 255, 0.1)' }, { offset: 1, color: 'rgba(22, 93, 255, 0)' }]) }
     }]
   })
 }
 
-const handleResize = () => {
-  radarChart?.resize()
-  growthChart?.resize()
-}
+const handleResize = () => { radarChart?.resize(); growthChart?.resize() }
 
-onMounted(() => {
+onMounted(async () => {
+  await loadProfile()
   initRadarChart()
   initGrowthChart()
   window.addEventListener('resize', handleResize)
