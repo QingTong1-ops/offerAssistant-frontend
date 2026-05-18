@@ -21,19 +21,27 @@
         </div>
       </div>
       <div class="flex items-center gap-4 px-8">
-        <slot name="actions">
-          <router-link class="flex items-center gap-2 text-sm text-gray-600 border border-gray-200 px-3 py-1.5 rounded hover:bg-gray-50 transition-colors" to="/profile">
-            <iconify-icon icon="mdi:account-circle-outline"></iconify-icon>
-            <span>个人中心</span>
-          </router-link>
-        </slot>
+        <template v-if="auth.isLoggedIn">
+          <slot name="actions">
+            <router-link class="flex items-center gap-2 text-sm text-gray-600 border border-gray-200 px-3 py-1.5 rounded hover:bg-gray-50 transition-colors" to="/profile">
+              <iconify-icon icon="mdi:account-circle-outline"></iconify-icon>
+              <span>个人中心</span>
+            </router-link>
+          </slot>
+          <button class="text-sm text-gray-400 hover:text-red-500 transition-colors" @click="handleLogout">退出</button>
+        </template>
+        <template v-else>
+          <router-link to="/login" class="text-sm text-[#165DFF] border border-[#165DFF] px-4 py-1.5 rounded hover:bg-blue-50 transition-colors">登录</router-link>
+          <router-link to="/register" class="text-sm text-white bg-[#165DFF] px-4 py-1.5 rounded hover:bg-blue-700 transition-colors">注册</router-link>
+        </template>
       </div>
     </div>
   </nav>
 </template>
 
 <script setup>
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps({
   title: {
@@ -43,6 +51,8 @@ const props = defineProps({
 })
 
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 
 const navItems = [
   { path: '/', name: '首页' },
@@ -57,5 +67,10 @@ const navItems = [
 
 const isActiveRoute = (path) => {
   return route.path === path
+}
+
+const handleLogout = () => {
+  auth.logout()
+  router.push('/')
 }
 </script>

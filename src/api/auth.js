@@ -1,0 +1,22 @@
+/** 认证 API：注册、登录、验证码、Token刷新 */
+import client from './client'
+
+export function register(data) {
+  return client.post('/auth/register', data)
+}
+
+export function login(data) {
+  return client.post('/auth/login', data)
+}
+
+export function loginByCode(data) {
+  return client.post('/auth/login-by-code', data)
+}
+
+export function sendCode(data) {
+  return client.post('/auth/send-code', data)
+}
+
+export function refreshToken() {
+  return client.post('/auth/refresh')
+}
