@@ -356,7 +356,6 @@ import { useAuthStore } from '@/stores/auth'
 // ──────────────────────────────
 // 常量
 // ──────────────────────────────
-const BASE_URL = 'http://localhost:8000/api'
 const AUTH_HEADER = () => {
   const token = localStorage.getItem('access_token')
   return token ? { Authorization: `Bearer ${token}` } : {}
@@ -469,7 +468,11 @@ const startInterview = async () => {
 
   // 调用开场白接口 (SSE 流式)
   isThinking.value = true
-  await streamAIMessage(`${BASE_URL}/interview/start`, 'POST', { resume_text: resumeText.value })
+  try {
+    await streamAIMessage('/interview/start', 'POST', { resume_text: resumeText.value })
+  } catch (e) {
+    messages.value.push({ isUser: false, content: '抱歉，面试服务暂时不可用，请稍后重试。' })
+  }
   isThinking.value = false
 }
 
@@ -494,11 +497,15 @@ const sendMessage = async () => {
     content: stripHtml(m.content)
   }))
 
-  await streamAIMessage(`${BASE_URL}/interview/chat`, 'POST', {
-    resume_text: resumeText.value,
-    history: history.slice(0, -1), // 不包含刚加入的用户消息（已作为 user_message）
-    user_message: text
-  })
+  try {
+    await streamAIMessage('/interview/chat', 'POST', {
+      resume_text: resumeText.value,
+      history: history.slice(0, -1), // 不包含刚加入的用户消息（已作为 user_message）
+      user_message: text
+    })
+  } catch (e) {
+    messages.value.push({ isUser: false, content: '抱歉，回复生成失败，请重试或结束面试。' })
+  }
 
   isThinking.value = false
   isSending.value = false
@@ -526,9 +533,10 @@ const endInterview = async () => {
 
   try {
     let jsonText = ''
-    await streamText(`${BASE_URL}/interview/end`, 'POST', {
+    await streamText('/interview/end', 'POST', {
       resume_text: resumeText.value,
-      history
+      history,
+      resume_file_name: uploadedFile.value?.name || null
     }, (token) => {
       jsonText += token
     })
