@@ -46,35 +46,52 @@
                 </div>
               </div>
             </div>
-            <!-- 右侧抽象插图 -->
+            <!-- 右侧插图卡片 -->
             <div class="md:w-1/2 flex justify-center">
               <div class="relative w-80 h-80 md:w-96 md:h-96">
-                <div class="absolute inset-0 bg-gradient-to-br from-[#165DFF]/20 to-emerald-400/20 rounded-3xl backdrop-blur-sm border border-white/10"></div>
-                <div class="absolute top-6 left-6 right-6 bottom-6 bg-gradient-to-br from-[#1a3a60] to-[#142440] rounded-2xl border border-white/10 flex items-center justify-center">
-                  <div class="text-center">
-                    <iconify-icon class="text-7xl text-[#4D9FFF]" icon="mdi:compass-rose"></iconify-icon>
-                    <div class="mt-4 space-y-2">
-                      <div class="flex items-center gap-2 justify-center">
-                        <iconify-icon class="text-emerald-400" icon="mdi:check-decagram"></iconify-icon>
-                        <span class="text-white/70 text-sm">AI 技能诊断</span>
-                      </div>
-                      <div class="flex items-center gap-2 justify-center">
-                        <iconify-icon class="text-emerald-400" icon="mdi:check-decagram"></iconify-icon>
-                        <span class="text-white/70 text-sm">智能模拟面试</span>
-                      </div>
-                      <div class="flex items-center gap-2 justify-center">
-                        <iconify-icon class="text-emerald-400" icon="mdi:check-decagram"></iconify-icon>
-                        <span class="text-white/70 text-sm">简历智能优化</span>
-                      </div>
+                <!-- 外层光晕 -->
+                <div class="absolute -inset-4 bg-gradient-to-br from-[#165DFF]/30 via-emerald-400/20 to-violet-500/30 rounded-[2.5rem] blur-xl"></div>
+                <!-- 白色卡片主体 -->
+                <div class="relative bg-white rounded-3xl shadow-2xl p-8 h-full flex flex-col items-center justify-center border border-gray-100">
+                  <!-- 顶部图标区 -->
+                  <div class="relative mb-6">
+                    <div class="w-20 h-20 bg-gradient-to-br from-[#165DFF] to-[#4D9FFF] rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/25">
+                      <iconify-icon class="text-4xl text-white" icon="mdi:compass-rose"></iconify-icon>
                     </div>
+                  </div>
+                  <!-- 三项功能 -->
+                  <div class="w-full space-y-3">
+                    <div class="flex items-center gap-3 bg-gradient-to-r from-blue-50 to-transparent rounded-xl px-4 py-3">
+                      <div class="w-9 h-9 bg-blue-100 rounded-xl flex items-center justify-center shrink-0">
+                        <iconify-icon class="text-[#165DFF] text-lg" icon="mdi:magnify-scan"></iconify-icon>
+                      </div>
+                      <span class="text-sm font-medium text-gray-700">AI 技能诊断</span>
+                    </div>
+                    <div class="flex items-center gap-3 bg-gradient-to-r from-emerald-50 to-transparent rounded-xl px-4 py-3">
+                      <div class="w-9 h-9 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
+                        <iconify-icon class="text-emerald-600 text-lg" icon="mdi:robot-outline"></iconify-icon>
+                      </div>
+                      <span class="text-sm font-medium text-gray-700">智能模拟面试</span>
+                    </div>
+                    <div class="flex items-center gap-3 bg-gradient-to-r from-violet-50 to-transparent rounded-xl px-4 py-3">
+                      <div class="w-9 h-9 bg-violet-100 rounded-xl flex items-center justify-center shrink-0">
+                        <iconify-icon class="text-violet-600 text-lg" icon="mdi:file-document-edit-outline"></iconify-icon>
+                      </div>
+                      <span class="text-sm font-medium text-gray-700">简历智能优化</span>
+                    </div>
+                  </div>
+                  <!-- 底部微标 -->
+                  <div class="mt-6 flex items-center gap-2 text-xs text-gray-400">
+                    <iconify-icon icon="mdi:lightning-bolt" class="text-amber-500"></iconify-icon>
+                    <span>Powered by DeepSeek AI</span>
                   </div>
                 </div>
                 <!-- 浮动装饰 -->
-                <div class="absolute -top-4 -right-4 w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/20">
-                  <iconify-icon class="text-2xl text-white" icon="mdi:trophy"></iconify-icon>
+                <div class="absolute -top-3 -right-3 w-14 h-14 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/25 rotate-6">
+                  <iconify-icon class="text-xl text-white" icon="mdi:trophy"></iconify-icon>
                 </div>
-                <div class="absolute -bottom-4 -left-4 w-14 h-14 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
-                  <iconify-icon class="text-2xl text-white" icon="mdi:chart-line"></iconify-icon>
+                <div class="absolute -bottom-3 -left-3 w-12 h-12 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/25 -rotate-6">
+                  <iconify-icon class="text-xl text-white" icon="mdi:chart-line"></iconify-icon>
                 </div>
               </div>
             </div>
