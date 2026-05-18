@@ -3,192 +3,126 @@
     <NavBar />
     <main class="flex-1">
       <!-- Hero Section -->
-      <section class="bg-gradient-to-r from-blue-50 to-blue-100 py-16">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="flex flex-col md:flex-row items-center justify-between">
-            <div class="md:w-1/2 mb-8 md:mb-0">
-              <h1 class="text-4xl font-bold text-gray-900 mb-4">
-                一站式 <span class="text-[#165DFF]">求职</span> 解决方案
+      <section class="relative overflow-hidden bg-gradient-to-br from-[#0a1628] via-[#142440] to-[#1a3a60] py-24">
+        <!-- 背景装饰 -->
+        <div class="absolute inset-0 opacity-20">
+          <div class="absolute top-10 left-10 w-72 h-72 bg-[#165DFF] rounded-full blur-3xl"></div>
+          <div class="absolute bottom-10 right-10 w-96 h-96 bg-emerald-400 rounded-full blur-3xl"></div>
+          <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-violet-500 rounded-full blur-3xl"></div>
+        </div>
+        <!-- 网格装饰 -->
+        <div class="absolute inset-0 opacity-[0.04]" style="background-image: radial-gradient(circle, #fff 1px, transparent 1px); background-size: 40px 40px;"></div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex flex-col md:flex-row items-center justify-between gap-12">
+            <div class="md:w-1/2">
+              <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/15 rounded-full px-4 py-1.5 mb-6">
+                <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                <span class="text-sm text-white/70">全新 AI 驱动求职体验</span>
+              </div>
+              <h1 class="text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
+                一站式 <span class="bg-gradient-to-r from-[#4D9FFF] to-emerald-300 bg-clip-text text-transparent">智能求职</span> 平台
               </h1>
-              <p class="text-gray-600 mb-6">
-                从技能诊断到模拟面试，从简历优化到Offer谈判，全方位提升你的求职竞争力
+              <p class="text-lg text-white/60 mb-8 leading-relaxed">
+                从技能诊断到模拟面试，从简历优化到学习规划，AI 全方位提升你的求职竞争力
               </p>
               <div class="flex flex-wrap gap-4">
-                <router-link to="/diagnose" class="bg-[#165DFF] text-white px-6 py-3 rounded-lg font-bold hover:bg-blue-700 transition-colors">
+                <router-link to="/diagnose" class="bg-[#165DFF] text-white px-8 py-3.5 rounded-xl font-bold hover:bg-blue-600 transition-all hover:shadow-lg hover:shadow-blue-500/25">
                   开始技能诊断
                 </router-link>
-                <router-link to="/ai-interview" class="bg-white border border-gray-200 px-6 py-3 rounded-lg font-bold hover:bg-gray-50 transition-colors">
+                <router-link to="/ai-interview" class="bg-white/10 backdrop-blur-sm border border-white/20 text-white px-8 py-3.5 rounded-xl font-bold hover:bg-white/15 transition-all">
                   AI 模拟面试
                 </router-link>
               </div>
-              <div class="mt-8 flex items-center gap-4">
-                <div class="flex -space-x-2">
-                  <img src="https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg" alt="用户头像" class="w-8 h-8 rounded-full border-2 border-white">
-                  <img src="https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg" alt="用户头像" class="w-8 h-8 rounded-full border-2 border-white">
-                  <img src="https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg" alt="用户头像" class="w-8 h-8 rounded-full border-2 border-white">
-                  <div class="w-8 h-8 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-xs font-bold">+2k</div>
+              <div class="mt-10 flex items-center gap-6">
+                <div class="flex -space-x-3">
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#165DFF] to-blue-400 border-2 border-[#0a1628] flex items-center justify-center text-white text-xs font-bold">李</div>
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 border-2 border-[#0a1628] flex items-center justify-center text-white text-xs font-bold">王</div>
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400 to-pink-500 border-2 border-[#0a1628] flex items-center justify-center text-white text-xs font-bold">张</div>
+                  <div class="w-10 h-10 rounded-full bg-white/10 border-2 border-[#0a1628] flex items-center justify-center text-white/60 text-xs font-bold">+2k</div>
                 </div>
-                <div class="text-sm text-gray-600">
-                  <span class="font-bold">2,000+</span> 同学已加入
+                <div class="text-white/50 text-sm">
+                  <span class="font-bold text-white/80">2,000+</span> 同学已加入
                 </div>
               </div>
             </div>
-            <div class="md:w-1/2">
-              <img src="https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg" alt="求职助手" class="w-full h-auto rounded-lg shadow-xl">
+            <!-- 右侧抽象插图 -->
+            <div class="md:w-1/2 flex justify-center">
+              <div class="relative w-80 h-80 md:w-96 md:h-96">
+                <div class="absolute inset-0 bg-gradient-to-br from-[#165DFF]/20 to-emerald-400/20 rounded-3xl backdrop-blur-sm border border-white/10"></div>
+                <div class="absolute top-6 left-6 right-6 bottom-6 bg-gradient-to-br from-[#1a3a60] to-[#142440] rounded-2xl border border-white/10 flex items-center justify-center">
+                  <div class="text-center">
+                    <iconify-icon class="text-7xl text-[#4D9FFF]" icon="mdi:compass-rose"></iconify-icon>
+                    <div class="mt-4 space-y-2">
+                      <div class="flex items-center gap-2 justify-center">
+                        <iconify-icon class="text-emerald-400" icon="mdi:check-decagram"></iconify-icon>
+                        <span class="text-white/70 text-sm">AI 技能诊断</span>
+                      </div>
+                      <div class="flex items-center gap-2 justify-center">
+                        <iconify-icon class="text-emerald-400" icon="mdi:check-decagram"></iconify-icon>
+                        <span class="text-white/70 text-sm">智能模拟面试</span>
+                      </div>
+                      <div class="flex items-center gap-2 justify-center">
+                        <iconify-icon class="text-emerald-400" icon="mdi:check-decagram"></iconify-icon>
+                        <span class="text-white/70 text-sm">简历智能优化</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <!-- 浮动装饰 -->
+                <div class="absolute -top-4 -right-4 w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/20">
+                  <iconify-icon class="text-2xl text-white" icon="mdi:trophy"></iconify-icon>
+                </div>
+                <div class="absolute -bottom-4 -left-4 w-14 h-14 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                  <iconify-icon class="text-2xl text-white" icon="mdi:chart-line"></iconify-icon>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <!-- Features Section -->
-      <section class="py-16 bg-white">
+      <section class="py-20 bg-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="text-center mb-12">
-            <h2 class="text-3xl font-bold text-gray-900 mb-4">核心功能</h2>
-            <p class="text-gray-600 max-w-2xl mx-auto">
-              全方位覆盖求职全流程，助你轻松拿到理想Offer
-            </p>
+          <div class="text-center mb-14">
+            <span class="text-xs font-bold text-[#165DFF] bg-blue-50 px-3 py-1 rounded-full uppercase tracking-wider">核心功能</span>
+            <h2 class="text-3xl font-bold text-gray-900 mt-4 mb-4">全方位覆盖求职全流程</h2>
+            <p class="text-gray-500 max-w-xl mx-auto">从技能诊断到模拟面试，从简历优化到学习规划，AI 驱动每一步</p>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <!-- Feature 1 -->
-            <router-link to="/diagnose" class="bg-gray-50 rounded-xl p-6 hover:shadow-lg transition-shadow">
-              <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
-                <iconify-icon icon="mdi:clipboard-text-search-outline" class="text-[#165DFF] text-xl"></iconify-icon>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <router-link v-for="f in features" :key="f.path" :to="f.path"
+              class="group bg-gray-50/50 hover:bg-white rounded-2xl p-8 border border-gray-100 hover:border-[#165DFF]/20 hover:shadow-xl hover:shadow-gray-100 transition-all duration-300">
+              <div :class="['w-14 h-14 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform', f.bg]">
+                <iconify-icon :class="['text-2xl', f.color]" :icon="f.icon"></iconify-icon>
               </div>
-              <h3 class="text-lg font-bold text-gray-900 mb-2">技能诊断</h3>
-              <p class="text-gray-600 text-sm">
-                全面评估你的技术能力，生成详细的技能报告和提升建议
-              </p>
-            </router-link>
-
-            <!-- Feature 2 -->
-            <router-link to="/ai-interview" class="bg-gray-50 rounded-xl p-6 hover:shadow-lg transition-shadow">
-              <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
-                <iconify-icon icon="mdi:robot" class="text-green-600 text-xl"></iconify-icon>
-              </div>
-              <h3 class="text-lg font-bold text-gray-900 mb-2">AI 模拟面试</h3>
-              <p class="text-gray-600 text-sm">
-                真实模拟面试场景，AI 面试官给出专业反馈和改进建议
-              </p>
-            </router-link>
-
-            <!-- Feature 3 -->
-            <router-link to="/interview-practice" class="bg-gray-50 rounded-xl p-6 hover:shadow-lg transition-shadow">
-              <div class="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center mb-4">
-                <iconify-icon icon="mdi:format-list-checks" class="text-amber-600 text-xl"></iconify-icon>
-              </div>
-              <h3 class="text-lg font-bold text-gray-900 mb-2">结构化练习</h3>
-              <p class="text-gray-600 text-sm">
-                针对常见面试问题进行结构化练习，掌握答题技巧
-              </p>
-            </router-link>
-
-            <!-- Feature 4 -->
-            <router-link to="/resume" class="bg-gray-50 rounded-xl p-6 hover:shadow-lg transition-shadow">
-              <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
-                <iconify-icon icon="mdi:file-document-edit-outline" class="text-purple-600 text-xl"></iconify-icon>
-              </div>
-              <h3 class="text-lg font-bold text-gray-900 mb-2">简历优化</h3>
-              <p class="text-gray-600 text-sm">
-                基于 STAR 原则的简历优化，突出你的核心竞争力
-              </p>
-            </router-link>
-
-            <!-- Feature 5 -->
-            <router-link to="/roadmap" class="bg-gray-50 rounded-xl p-6 hover:shadow-lg transition-shadow">
-              <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mb-4">
-                <iconify-icon icon="mdi:map-marker-path" class="text-red-600 text-xl"></iconify-icon>
-              </div>
-              <h3 class="text-lg font-bold text-gray-900 mb-2">学习路径</h3>
-              <p class="text-gray-600 text-sm">
-                个性化学习路径，根据目标岗位定制学习计划
-              </p>
-            </router-link>
-
-            <!-- Feature 6 -->
-            <router-link to="/profile" class="bg-gray-50 rounded-xl p-6 hover:shadow-lg transition-shadow">
-              <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-4">
-                <iconify-icon icon="mdi:account-circle-outline" class="text-indigo-600 text-xl"></iconify-icon>
-              </div>
-              <h3 class="text-lg font-bold text-gray-900 mb-2">个人中心</h3>
-              <p class="text-gray-600 text-sm">
-                查看学习进度、面试记录和个人竞争力分析
-              </p>
+              <h3 class="text-lg font-bold text-gray-900 mb-2">{{ f.title }}</h3>
+              <p class="text-sm text-gray-500 leading-relaxed">{{ f.desc }}</p>
             </router-link>
           </div>
         </div>
       </section>
 
       <!-- Testimonials Section -->
-      <section class="py-16 bg-gray-50">
+      <section class="py-20 bg-gray-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="text-center mb-12">
-            <h2 class="text-3xl font-bold text-gray-900 mb-4">用户反馈</h2>
-            <p class="text-gray-600 max-w-2xl mx-auto">
-              听听已经使用Offer Assistant的同学怎么说
-            </p>
+          <div class="text-center mb-14">
+            <span class="text-xs font-bold text-[#165DFF] bg-blue-50 px-3 py-1 rounded-full uppercase tracking-wider">用户反馈</span>
+            <h2 class="text-3xl font-bold text-gray-900 mt-4 mb-4">听听他们的故事</h2>
+            <p class="text-gray-500 max-w-xl mx-auto">来自真实用户的求职成功经历</p>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <!-- Testimonial 1 -->
-            <div class="bg-white rounded-xl p-6 shadow-sm">
-              <div class="flex items-center mb-4">
-                <img src="https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg" alt="用户头像" class="w-12 h-12 rounded-full mr-4">
+            <div v-for="t in testimonials" :key="t.name" class="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex text-amber-400 mb-4 gap-0.5">
+                <iconify-icon v-for="i in 5" :key="i" icon="mdi:star" :class="i <= t.stars ? '' : 'opacity-20'"></iconify-icon>
+              </div>
+              <p class="text-gray-600 text-sm leading-relaxed mb-6">"{{ t.quote }}"</p>
+              <div class="flex items-center gap-3">
+                <div :class="['w-11 h-11 rounded-full flex items-center justify-center text-white text-sm font-bold', t.avatarBg]">{{ t.initial }}</div>
                 <div>
-                  <h4 class="font-bold text-gray-900">李明</h4>
-                  <p class="text-sm text-gray-500">字节跳动 前端开发</p>
+                  <h4 class="font-bold text-gray-900 text-sm">{{ t.name }}</h4>
+                  <p class="text-xs text-gray-400">{{ t.role }}</p>
                 </div>
-              </div>
-              <p class="text-gray-600 text-sm mb-4">
-                "使用Offer Assistant的AI模拟面试功能后，我对面试流程更加熟悉，最终成功拿到了字节跳动的Offer！"
-              </p>
-              <div class="flex text-amber-500">
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-              </div>
-            </div>
-
-            <!-- Testimonial 2 -->
-            <div class="bg-white rounded-xl p-6 shadow-sm">
-              <div class="flex items-center mb-4">
-                <img src="https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg" alt="用户头像" class="w-12 h-12 rounded-full mr-4">
-                <div>
-                  <h4 class="font-bold text-gray-900">王芳</h4>
-                  <p class="text-sm text-gray-500">阿里巴巴 后端开发</p>
-                </div>
-              </div>
-              <p class="text-gray-600 text-sm mb-4">
-                "技能诊断功能帮我发现了自己的知识盲点，通过针对性学习，我的技术水平有了明显提升。"
-              </p>
-              <div class="flex text-amber-500">
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-              </div>
-            </div>
-
-            <!-- Testimonial 3 -->
-            <div class="bg-white rounded-xl p-6 shadow-sm">
-              <div class="flex items-center mb-4">
-                <img src="https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg" alt="用户头像" class="w-12 h-12 rounded-full mr-4">
-                <div>
-                  <h4 class="font-bold text-gray-900">张伟</h4>
-                  <p class="text-sm text-gray-500">腾讯 产品经理</p>
-                </div>
-              </div>
-              <p class="text-gray-600 text-sm mb-4">
-                "结构化练习让我掌握了面试答题的技巧，简历优化功能也帮我打造了一份更有竞争力的简历。"
-              </p>
-              <div class="flex text-amber-500">
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star"></iconify-icon>
-                <iconify-icon icon="mdi:star-half-full"></iconify-icon>
               </div>
             </div>
           </div>
@@ -196,14 +130,14 @@
       </section>
 
       <!-- CTA Section -->
-      <section class="py-16 bg-[#165DFF]">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 class="text-3xl font-bold text-white mb-4">准备好开始你的求职之旅了吗？</h2>
-          <p class="text-blue-100 mb-8">
-            加入Offer Assistant，让我们一起助力你拿到理想的Offer
-          </p>
-          <router-link to="/diagnose" class="bg-white text-[#165DFF] px-8 py-3 rounded-lg font-bold hover:bg-gray-100 transition-colors inline-block">
+      <section class="relative overflow-hidden bg-gradient-to-br from-[#165DFF] to-blue-700 py-20">
+        <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle, #fff 1px, transparent 1px); background-size: 30px 30px;"></div>
+        <div class="relative max-w-3xl mx-auto px-4 text-center">
+          <h2 class="text-3xl md:text-4xl font-bold text-white mb-4">准备好开始你的求职之旅了吗？</h2>
+          <p class="text-blue-100 text-lg mb-8">加入 Offer 指南针，AI 助你拿下理想 Offer</p>
+          <router-link to="/diagnose" class="inline-flex items-center gap-2 bg-white text-[#165DFF] px-8 py-3.5 rounded-xl font-bold hover:bg-gray-50 transition-all hover:shadow-xl">
             立即开始
+            <iconify-icon icon="mdi:arrow-right"></iconify-icon>
           </router-link>
         </div>
       </section>
@@ -213,4 +147,19 @@
 
 <script setup>
 import NavBar from '@/components/NavBar.vue'
+
+const features = [
+  { path: '/diagnose', icon: 'mdi:magnify-scan', bg: 'bg-blue-50', color: 'text-[#165DFF]', title: '技能诊断', desc: '全面评估技术能力，生成详细技能报告和提升建议，精准定位知识盲点' },
+  { path: '/ai-interview', icon: 'mdi:robot-outline', bg: 'bg-emerald-50', color: 'text-emerald-600', title: 'AI 模拟面试', desc: '真实模拟面试场景，AI 面试官基于简历定制问题，给出专业反馈' },
+  { path: '/interview-practice', icon: 'mdi:format-list-checks', bg: 'bg-amber-50', color: 'text-amber-600', title: '结构化练习', desc: '针对常见面试问题进行结构化练习，掌握 STAR 答题法的精髓' },
+  { path: '/resume', icon: 'mdi:file-document-edit-outline', bg: 'bg-violet-50', color: 'text-violet-600', title: '简历优化', desc: 'AI 驱动的简历分析与优化，突出核心竞争力，提升简历通过率' },
+  { path: '/roadmap', icon: 'mdi:map-marker-path', bg: 'bg-orange-50', color: 'text-orange-600', title: '学习路径', desc: '根据目标岗位和个人能力定制个性化学习计划，循序渐进提升' },
+  { path: '/profile', icon: 'mdi:chart-donut', bg: 'bg-rose-50', color: 'text-rose-600', title: '竞争力分析', desc: '多维度的个人竞争力分析，实时追踪成长曲线和学习进度' },
+]
+
+const testimonials = [
+  { name: '李明', initial: '李', role: '字节跳动 · 前端开发', stars: 5, avatarBg: 'bg-gradient-to-br from-[#165DFF] to-blue-400', quote: 'AI 模拟面试功能让我对面试流程更加熟悉，面试官的追问帮我发现了知识盲点，最终成功拿到字节跳动的 Offer！' },
+  { name: '王芳', initial: '王', role: '阿里巴巴 · 后端开发', stars: 5, avatarBg: 'bg-gradient-to-br from-emerald-400 to-teal-500', quote: '技能诊断功能帮我精准定位了分布式系统方面的不足，针对性学习后技术面试通过率明显提升。' },
+  { name: '张伟', initial: '张', role: '腾讯 · 产品经理', stars: 4, avatarBg: 'bg-gradient-to-br from-orange-400 to-pink-500', quote: '结构化练习让我掌握了产品面试的方法论，简历优化功能也帮我打造了一份更有竞争力的简历。' },
+]
 </script>

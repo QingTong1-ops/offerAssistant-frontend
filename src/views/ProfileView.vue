@@ -25,7 +25,17 @@
         <div class="lg:col-span-1">
           <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
             <div class="flex flex-col items-center">
-              <img :src="user.avatar" alt="用户头像" class="w-24 h-24 rounded-full mb-4">
+              <!-- 头像区域 -->
+              <div class="relative group mb-4">
+                <img :src="avatarSrc" alt="用户头像" class="w-24 h-24 rounded-full object-cover border-4 border-gray-100">
+                <label class="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity" title="更换头像">
+                  <iconify-icon class="text-white text-2xl" icon="mdi:camera-plus"></iconify-icon>
+                  <input type="file" accept="image/*" class="hidden" @change="handleAvatarChange">
+                </label>
+                <div v-if="uploadingAvatar" class="absolute inset-0 flex items-center justify-center bg-black/30 rounded-full">
+                  <iconify-icon class="text-white text-2xl animate-spin" icon="mdi:loading"></iconify-icon>
+                </div>
+              </div>
               <h2 v-if="!editing" class="text-xl font-bold">{{ displayName }}</h2>
               <p v-if="!editing" class="text-sm text-gray-500 mb-4">{{ user.school || '暂无学校' }} · {{ user.degree || '暂无学历' }}</p>
 
@@ -209,13 +219,15 @@ import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
 import { useAuthStore } from '@/stores/auth'
-import { getProfile, updateProfile } from '@/api/auth'
+import { getProfile, updateProfile, uploadAvatar } from '@/api/auth'
 
+const BASE_URL = 'http://localhost:8000'
 const auth = useAuthStore()
 
 // ── 资料编辑状态 ──
 const editing = ref(false)
 const savingMsg = ref('')
+const uploadingAvatar = ref(false)
 
 const user = reactive({
   name: '',
@@ -230,7 +242,14 @@ const user = reactive({
   target_city: '',
   target_company_tier: '',
   internship_count: 0,
-  avatar: 'https://modao.cc/agent-py/media/generated_images/2026-04-12/72c0f1e5dec24090abcb1799a28cb833.jpg'
+  avatar_url: '',
+})
+
+const avatarSrc = computed(() => {
+  if (user.avatar_url) return BASE_URL + user.avatar_url
+  // 默认渐变头像（根据姓名首字生成）
+  const initial = encodeURIComponent(user.name?.[0] || user.phone?.[0] || '?')
+  return `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect fill="%23165DFF" width="96" height="96"/><text x="48" y="62" text-anchor="middle" fill="white" font-size="36" font-family="sans-serif">${initial}</text></svg>`
 })
 
 const form = reactive({
@@ -309,6 +328,33 @@ const saveProfile = async () => {
     }
   } catch (e) {
     savingMsg.value = e.response?.data?.message || '保存失败，请检查网络'
+  }
+}
+
+const handleAvatarChange = async (e) => {
+  const file = e.target.files?.[0]
+  if (!file) return
+  if (file.size > 2 * 1024 * 1024) {
+    savingMsg.value = '头像文件不能超过 2MB'
+    return
+  }
+  uploadingAvatar.value = true
+  savingMsg.value = ''
+  try {
+    const res = await uploadAvatar(file)
+    if (res.code === 0 && res.data) {
+      user.avatar_url = res.data.avatar_url
+      auth.setUser({ ...user, avatar_url: res.data.avatar_url })
+      savingMsg.value = '头像已更新'
+      setTimeout(() => { savingMsg.value = '' }, 2000)
+    } else {
+      savingMsg.value = res.message || '上传失败'
+    }
+  } catch (err) {
+    savingMsg.value = err.response?.data?.detail || '头像上传失败'
+  } finally {
+    uploadingAvatar.value = false
+    e.target.value = ''
   }
 }
 

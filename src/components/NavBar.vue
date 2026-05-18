@@ -22,6 +22,7 @@
       </div>
       <div class="flex items-center gap-4 px-8">
         <template v-if="auth.isLoggedIn">
+          <img :src="avatarSrc" class="w-8 h-8 rounded-full object-cover border-2 border-gray-100" alt="">
           <span class="text-sm text-gray-700">你好，<strong>{{ auth.displayName }}</strong></span>
           <slot name="actions">
             <router-link class="flex items-center gap-2 text-sm text-gray-600 border border-gray-200 px-3 py-1.5 rounded hover:bg-gray-50 transition-colors" to="/profile">
@@ -41,7 +42,7 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -55,6 +56,14 @@ const props = defineProps({
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+
+const BASE_URL = 'http://localhost:8000'
+
+const avatarSrc = computed(() => {
+  if (auth.user?.avatar_url) return BASE_URL + auth.user.avatar_url
+  const initial = encodeURIComponent(auth.displayName[0] || '?')
+  return `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect fill="%23165DFF" width="32" height="32"/><text x="16" y="22" text-anchor="middle" fill="white" font-size="16" font-family="sans-serif">${initial}</text></svg>`
+})
 
 onMounted(() => {
   if (auth.isLoggedIn && !auth.user) {
