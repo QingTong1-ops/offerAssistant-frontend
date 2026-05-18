@@ -20,3 +20,7 @@ export function sendCode(data) {
 export function refreshToken() {
   return client.post('/auth/refresh')
 }
+
+export function getProfile() {
+  return client.get('/user/profile')
+}

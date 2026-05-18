@@ -150,6 +150,7 @@ const handleLogin = async () => {
     // res = { code, message, data: { access_token, token_type, expires_in } }
     if (res.code === 0 && res.data) {
       auth.login(res.data.access_token)
+      await auth.fetchUser()
       const redirect = route.query.redirect || '/'
       router.push(redirect)
     } else {

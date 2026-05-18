@@ -167,6 +167,7 @@ const handleRegister = async () => {
     })
     if (res.code === 0 && res.data) {
       auth.login(res.data.access_token)
+      await auth.fetchUser()
       router.push('/')
     } else {
       errorMsg.value = res.message || '注册失败'

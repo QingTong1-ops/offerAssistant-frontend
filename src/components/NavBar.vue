@@ -22,6 +22,7 @@
       </div>
       <div class="flex items-center gap-4 px-8">
         <template v-if="auth.isLoggedIn">
+          <span class="text-sm text-gray-700">你好，<strong>{{ auth.displayName }}</strong></span>
           <slot name="actions">
             <router-link class="flex items-center gap-2 text-sm text-gray-600 border border-gray-200 px-3 py-1.5 rounded hover:bg-gray-50 transition-colors" to="/profile">
               <iconify-icon icon="mdi:account-circle-outline"></iconify-icon>
@@ -40,6 +41,7 @@
 </template>
 
 <script setup>
+import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -53,6 +55,12 @@ const props = defineProps({
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+
+onMounted(() => {
+  if (auth.isLoggedIn && !auth.user) {
+    auth.fetchUser()
+  }
+})
 
 const navItems = [
   { path: '/', name: '首页' },

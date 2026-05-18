@@ -1,15 +1,6 @@
 <template>
   <div class="min-h-screen bg-gray-50 flex flex-col">
-    <NavBar title="Offer Assistant <span class='text-xs font-normal text-gray-400 ml-2'>求职助手</span>">
-      <template #actions>
-        <button class="bg-white border border-gray-200 px-4 py-1.5 rounded text-xs font-bold hover:bg-gray-50">
-          登录
-        </button>
-        <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold shadow-lg shadow-blue-100 ml-2">
-          注册
-        </button>
-      </template>
-    </NavBar>
+    <NavBar />
     <main class="flex-1">
       <!-- Hero Section -->
       <section class="bg-gradient-to-r from-blue-50 to-blue-100 py-16">
