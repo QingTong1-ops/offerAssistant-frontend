@@ -60,9 +60,15 @@ export async function streamText(url, method, body, onToken) {
   }
 }
 
-// ── 面试对话 ──
+// ── 面试开场（SSE 流式） ──
 export function interviewStart(resumeText) {
-  return streamFetch('/interview/start', 'POST', { resume_text: resumeText })
+  return client
+    .post('/interview/start', new URLSearchParams({ resume_text: resumeText }), {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      responseType: 'stream',
+    })
+    .then((response) => response.data)
+    .then((stream) => stream.getReader())
 }
 
 export function interviewChat(resumeText, history, userMessage) {
@@ -73,10 +79,11 @@ export function interviewChat(resumeText, history, userMessage) {
   })
 }
 
-export function interviewEnd(resumeText, history) {
+export function interviewEnd(resumeText, history, resumeFileName = null) {
   return streamFetch('/interview/end', 'POST', {
     resume_text: resumeText,
     history,
+    resume_file_name: resumeFileName,
   })
 }
 
