@@ -1,11 +1,11 @@
 <template>
-  <div class="min-h-screen bg-gray-50 flex flex-col">
+  <div class="min-h-screen bg-surface-50 flex flex-col">
     <NavBar title="学习路径">
       <template #actions>
-        <button class="bg-white border border-gray-200 px-4 py-1.5 rounded text-xs font-bold hover:bg-gray-50">
+        <button class="bg-white border border-surface-200 px-4 py-1.5 rounded text-xs font-bold hover:bg-surface-50">
           我的路径
         </button>
-        <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold shadow-lg shadow-blue-100 ml-2">
+        <button class="bg-primary-600 text-white px-4 py-1.5 rounded text-xs font-bold shadow-lg shadow-primary-600/10 ml-2">
           开始学习
         </button>
       </template>
@@ -14,26 +14,26 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <!-- 左侧路径分类 -->
         <div class="lg:col-span-1">
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+          <div class="bg-white rounded-xl border border-surface-200 shadow-sm p-6">
             <h2 class="text-lg font-bold mb-4">路径分类</h2>
             <div class="space-y-2">
               <div 
                 v-for="category in categories" 
                 :key="category.id"
                 :class="['flex items-center p-3 rounded-lg cursor-pointer transition-colors', 
-                  currentCategory === category.id ? 'bg-blue-50 border border-blue-200' : 'hover:bg-gray-50']"
+                  currentCategory === category.id ? 'bg-primary-50 border border-primary-200' : 'hover:bg-surface-50']"
                 @click="currentCategory = category.id"
               >
                 <div :class="['w-8 h-8 rounded-full flex items-center justify-center mr-3', category.iconBg]">
                   <iconify-icon :class="category.iconColor" :icon="category.icon"></iconify-icon>
                 </div>
                 <span class="font-medium">{{ category.name }}</span>
-                <span class="ml-auto text-xs text-gray-500">{{ category.count }}个路径</span>
+                <span class="ml-auto text-xs text-surface-500">{{ category.count }}个路径</span>
               </div>
             </div>
           </div>
 
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mt-6">
+          <div class="bg-white rounded-xl border border-surface-200 shadow-sm p-6 mt-6">
             <h2 class="text-lg font-bold mb-4">学习目标</h2>
             <div class="space-y-3">
               <div class="flex items-center">
@@ -55,7 +55,7 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mt-6">
+          <div class="bg-white rounded-xl border border-surface-200 shadow-sm p-6 mt-6">
             <h2 class="text-lg font-bold mb-4">学习时间</h2>
             <div class="space-y-3">
               <div class="flex items-center">
@@ -80,51 +80,51 @@
 
         <!-- 右侧路径内容 -->
         <div class="lg:col-span-2">
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+          <div class="bg-white rounded-xl border border-surface-200 shadow-sm p-6">
             <div class="flex justify-between items-center mb-6">
               <h2 class="text-xl font-bold">{{ currentCategoryName }}</h2>
               <div class="flex items-center gap-2">
-                <button class="bg-gray-100 text-gray-600 px-3 py-1 rounded text-xs font-medium hover:bg-gray-200 transition-colors">
+                <button class="bg-surface-100 text-surface-500 px-3 py-1 rounded text-xs font-medium hover:bg-surface-200 transition-colors">
                   <iconify-icon icon="mdi:sort"></iconify-icon> 排序
                 </button>
-                <button class="bg-gray-100 text-gray-600 px-3 py-1 rounded text-xs font-medium hover:bg-gray-200 transition-colors">
+                <button class="bg-surface-100 text-surface-500 px-3 py-1 rounded text-xs font-medium hover:bg-surface-200 transition-colors">
                   <iconify-icon icon="mdi:filter"></iconify-icon> 筛选
                 </button>
               </div>
             </div>
 
             <div class="space-y-6">
-              <div v-for="roadmap in roadmaps" :key="roadmap.id" class="border border-gray-200 rounded-lg p-4 hover:border-[#165DFF] transition-colors">
+              <div v-for="roadmap in roadmaps" :key="roadmap.id" class="border border-surface-200 rounded-lg p-4 hover:border-primary-600 transition-colors">
                 <div class="flex justify-between items-start mb-3">
                   <div>
                     <h3 class="text-lg font-bold mb-1">{{ roadmap.title }}</h3>
-                    <p class="text-sm text-gray-600 mb-2">{{ roadmap.description }}</p>
+                    <p class="text-sm text-surface-500 mb-2">{{ roadmap.description }}</p>
                     <div class="flex items-center gap-2">
-                      <span class="bg-blue-100 text-[#165DFF] text-xs px-2 py-0.5 rounded-full">{{ roadmap.level }}</span>
-                      <span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded-full">{{ roadmap.duration }}</span>
-                      <span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded-full">{{ roadmap.modules }}个模块</span>
+                      <span class="bg-primary-100 text-primary-600 text-xs px-2 py-0.5 rounded-full">{{ roadmap.level }}</span>
+                      <span class="bg-surface-100 text-surface-500 text-xs px-2 py-0.5 rounded-full">{{ roadmap.duration }}</span>
+                      <span class="bg-surface-100 text-surface-500 text-xs px-2 py-0.5 rounded-full">{{ roadmap.modules }}个模块</span>
                     </div>
                   </div>
                   <div class="text-right">
-                    <div class="text-sm font-bold text-[#165DFF] mb-1">{{ roadmap.enrollments }}人已加入</div>
-                    <div class="text-xs text-gray-500">{{ roadmap.rating }}分</div>
+                    <div class="text-sm font-bold text-primary-600 mb-1">{{ roadmap.enrollments }}人已加入</div>
+                    <div class="text-xs text-surface-500">{{ roadmap.rating }}分</div>
                   </div>
                 </div>
-                <div class="mt-4 pt-4 border-t border-gray-100">
+                <div class="mt-4 pt-4 border-t border-surface-100">
                   <h4 class="text-sm font-bold mb-3">课程模块</h4>
                   <div class="space-y-2">
                     <div v-for="(module, index) in roadmap.modulesList" :key="index" class="flex items-center">
-                      <div class="w-6 h-6 rounded-full bg-blue-100 text-[#165DFF] flex items-center justify-center mr-3 flex-shrink-0">
+                      <div class="w-6 h-6 rounded-full bg-primary-100 text-primary-600 flex items-center justify-center mr-3 flex-shrink-0">
                         {{ index + 1 }}
                       </div>
                       <span class="text-sm">{{ module }}</span>
                     </div>
                   </div>
                   <div class="mt-4 flex justify-between items-center">
-                    <div class="text-xs text-gray-500">
+                    <div class="text-xs text-surface-500">
                       <span class="font-medium">{{ roadmap.instructor }}</span> | {{ roadmap.updateTime }}
                     </div>
-                    <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">
+                    <button class="bg-primary-600 text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-primary-700 transition-colors">
                       查看详情
                     </button>
                   </div>
@@ -134,33 +134,33 @@
 
             <div class="mt-8 flex items-center justify-center">
               <div class="flex items-center gap-2">
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-400 disabled:opacity-50" disabled>
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-surface-200 text-surface-400 disabled:opacity-50" disabled>
                   <iconify-icon icon="mdi:chevron-left"></iconify-icon>
                 </button>
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-[#165DFF] bg-[#165DFF] text-white">1</button>
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">2</button>
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">3</button>
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-primary-600 bg-primary-600 text-white">1</button>
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-surface-200 text-surface-500 hover:border-primary-600 hover:text-primary-600">2</button>
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-surface-200 text-surface-500 hover:border-primary-600 hover:text-primary-600">3</button>
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-surface-200 text-surface-500 hover:border-primary-600 hover:text-primary-600">
                   <iconify-icon icon="mdi:chevron-right"></iconify-icon>
                 </button>
               </div>
             </div>
           </div>
 
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mt-6">
+          <div class="bg-white rounded-xl border border-surface-200 shadow-sm p-6 mt-6">
             <h3 class="text-lg font-bold mb-4">推荐路径</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="border border-gray-200 rounded-lg p-4 hover:border-[#165DFF] transition-colors">
+              <div class="border border-surface-200 rounded-lg p-4 hover:border-primary-600 transition-colors">
                 <h4 class="text-sm font-medium mb-2">后端开发工程师成长路径</h4>
-                <p class="text-xs text-gray-600 mb-3">从入门到高级的后端开发工程师成长路径，覆盖Java、Spring Boot、分布式系统等核心技术</p>
-                <button class="w-full bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">
+                <p class="text-xs text-surface-500 mb-3">从入门到高级的后端开发工程师成长路径，覆盖Java、Spring Boot、分布式系统等核心技术</p>
+                <button class="w-full bg-primary-600 text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-primary-700 transition-colors">
                   查看详情
                 </button>
               </div>
-              <div class="border border-gray-200 rounded-lg p-4 hover:border-[#165DFF] transition-colors">
+              <div class="border border-surface-200 rounded-lg p-4 hover:border-primary-600 transition-colors">
                 <h4 class="text-sm font-medium mb-2">前端开发工程师成长路径</h4>
-                <p class="text-xs text-gray-600 mb-3">从HTML/CSS/JavaScript到React/Vue，全面覆盖前端开发核心技术和工程实践</p>
-                <button class="w-full bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">
+                <p class="text-xs text-surface-500 mb-3">从HTML/CSS/JavaScript到React/Vue，全面覆盖前端开发核心技术和工程实践</p>
+                <button class="w-full bg-primary-600 text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-primary-700 transition-colors">
                   查看详情
                 </button>
               </div>
@@ -183,16 +183,16 @@ const categories = ref([
     id: 1,
     name: '后端开发',
     icon: 'mdi:server',
-    iconBg: 'bg-blue-100',
-    iconColor: 'text-blue-600',
+    iconBg: 'bg-primary-100',
+    iconColor: 'text-primary-600',
     count: 12
   },
   {
     id: 2,
     name: '前端开发',
     icon: 'mdi:code-braces',
-    iconBg: 'bg-green-100',
-    iconColor: 'text-green-600',
+    iconBg: 'bg-emerald-100',
+    iconColor: 'text-emerald-600',
     count: 10
   },
   {

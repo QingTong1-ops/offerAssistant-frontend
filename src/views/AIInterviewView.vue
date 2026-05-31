@@ -1,20 +1,20 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
+  <div class="min-h-screen bg-surface-50">
     <NavBar />
 
     <!-- ① 准备阶段：上传简历 + 开始面试 -->
     <main v-if="phase === 'prepare'" class="max-w-[800px] mx-auto px-8 py-16">
-      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-10 text-center">
-        <div class="w-16 h-16 bg-[#165DFF] rounded-full flex items-center justify-center mx-auto mb-6">
+      <div class="bg-white rounded-2xl border border-surface-200 shadow-sm p-10 text-center">
+        <div class="w-16 h-16 bg-primary-600 rounded-full flex items-center justify-center mx-auto mb-6">
           <iconify-icon class="text-3xl text-white" icon="mdi:robot"></iconify-icon>
         </div>
         <h1 class="text-2xl font-bold mb-2">AI 面试官</h1>
-        <p class="text-sm text-gray-500 mb-10">上传你的 PDF 简历，AI 将根据你的经历进行个性化面试</p>
+        <p class="text-sm text-surface-500 mb-10">上传你的 PDF 简历，AI 将根据你的经历进行个性化面试</p>
 
         <!-- PDF 上传区域 -->
         <div
           class="border-2 border-dashed rounded-xl p-10 mb-6 cursor-pointer transition-colors"
-          :class="isDragOver ? 'border-[#165DFF] bg-blue-50' : 'border-gray-200 hover:border-[#165DFF] hover:bg-gray-50'"
+          :class="isDragOver ? 'border-primary-600 bg-primary-50' : 'border-surface-200 hover:border-primary-600 hover:bg-surface-50'"
           @dragover.prevent="isDragOver = true"
           @dragleave.prevent="isDragOver = false"
           @drop.prevent="handleDrop"
@@ -23,19 +23,19 @@
           <input ref="fileInputRef" type="file" accept=".pdf" class="hidden" @change="handleFileChange" />
 
           <div v-if="!uploadedFile">
-            <iconify-icon class="text-5xl text-gray-300 mb-4" icon="mdi:file-pdf-box"></iconify-icon>
-            <p class="text-sm text-gray-500">拖拽 PDF 文件到此处，或<span class="text-[#165DFF] font-medium">点击选择文件</span></p>
-            <p class="text-xs text-gray-400 mt-2">支持 PDF 格式，文件大小不超过 10MB</p>
+            <iconify-icon class="text-5xl text-surface-300 mb-4" icon="mdi:file-pdf-box"></iconify-icon>
+            <p class="text-sm text-surface-500">拖拽 PDF 文件到此处，或<span class="text-primary-600 font-medium">点击选择文件</span></p>
+            <p class="text-xs text-surface-400 mt-2">支持 PDF 格式，文件大小不超过 10MB</p>
           </div>
 
           <div v-else class="flex items-center justify-center gap-4">
-            <iconify-icon class="text-4xl text-red-500" icon="mdi:file-pdf-box"></iconify-icon>
+            <iconify-icon class="text-4xl text-rose-500" icon="mdi:file-pdf-box"></iconify-icon>
             <div class="text-left">
-              <p class="text-sm font-medium text-gray-800">{{ uploadedFile.name }}</p>
-              <p class="text-xs text-gray-400">{{ (uploadedFile.size / 1024).toFixed(1) }} KB</p>
+              <p class="text-sm font-medium text-surface-800">{{ uploadedFile.name }}</p>
+              <p class="text-xs text-surface-400">{{ (uploadedFile.size / 1024).toFixed(1) }} KB</p>
             </div>
             <button
-              class="ml-4 text-gray-400 hover:text-red-500 transition-colors"
+              class="ml-4 text-surface-400 hover:text-rose-500 transition-colors"
               @click.stop="clearFile"
             >
               <iconify-icon icon="mdi:close-circle"></iconify-icon>
@@ -44,15 +44,15 @@
         </div>
 
         <!-- 解析状态 -->
-        <div v-if="parseStatus === 'parsing'" class="flex items-center justify-center gap-2 text-sm text-gray-500 mb-6">
-          <iconify-icon class="text-[#165DFF] animate-spin" icon="mdi:loading"></iconify-icon>
+        <div v-if="parseStatus === 'parsing'" class="flex items-center justify-center gap-2 text-sm text-surface-500 mb-6">
+          <iconify-icon class="text-primary-600 animate-spin" icon="mdi:loading"></iconify-icon>
           正在解析简历...
         </div>
-        <div v-if="parseStatus === 'done'" class="flex items-center justify-center gap-2 text-sm text-green-600 mb-6">
+        <div v-if="parseStatus === 'done'" class="flex items-center justify-center gap-2 text-sm text-emerald-600 mb-6">
           <iconify-icon icon="mdi:check-circle"></iconify-icon>
           简历解析成功（共 {{ resumePageCount }} 页）
         </div>
-        <div v-if="parseStatus === 'error'" class="flex items-center justify-center gap-2 text-sm text-red-500 mb-6">
+        <div v-if="parseStatus === 'error'" class="flex items-center justify-center gap-2 text-sm text-rose-500 mb-6">
           <iconify-icon icon="mdi:alert-circle"></iconify-icon>
           {{ parseError }}
         </div>
@@ -60,14 +60,14 @@
         <!-- 操作按钮 -->
         <div class="flex flex-col items-center gap-3">
           <button
-            class="bg-[#165DFF] text-white px-10 py-3 rounded-xl text-sm font-bold shadow-md shadow-blue-100 hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            class="bg-primary-600 text-white px-10 py-3 rounded-xl text-sm font-bold shadow-md shadow-primary-600/10 hover:bg-primary-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             :disabled="parseStatus === 'parsing' || (uploadedFile && parseStatus !== 'done')"
             @click="startInterview"
           >
             <iconify-icon icon="mdi:play" class="mr-2"></iconify-icon>
             开始面试
           </button>
-          <p v-if="!uploadedFile" class="text-xs text-gray-400">也可以不上传简历，进行通用技术面试</p>
+          <p v-if="!uploadedFile" class="text-xs text-surface-400">也可以不上传简历，进行通用技术面试</p>
         </div>
       </div>
     </main>
@@ -76,16 +76,16 @@
     <main v-if="phase === 'interviewing'" class="max-w-[1200px] mx-auto px-8 py-8 grid grid-cols-12 gap-8" style="height: calc(100vh - 64px)">
 
       <!-- 左侧对话区 -->
-      <div class="col-span-8 flex flex-col bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+      <div class="col-span-8 flex flex-col bg-white rounded-xl border border-surface-200 overflow-hidden shadow-sm">
         <!-- 头部 -->
-        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 shrink-0">
+        <div class="px-6 py-4 border-b border-surface-100 flex items-center justify-between bg-surface-50 shrink-0">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 bg-[#165DFF] rounded-full flex items-center justify-center text-white">
+            <div class="w-10 h-10 bg-primary-600 rounded-full flex items-center justify-center text-white">
               <iconify-icon class="text-xl" icon="mdi:robot"></iconify-icon>
             </div>
             <div>
               <div class="text-sm font-bold">Offer指南针 AI 面试官</div>
-              <div class="text-[10px] text-gray-400">
+              <div class="text-[10px] text-surface-400">
                 {{ resumeText ? '基于简历定制面试' : '通用技术面试模式' }}
               </div>
             </div>
@@ -93,10 +93,10 @@
           <div class="flex items-center gap-4">
             <div class="text-right">
               <div class="text-xs font-mono">{{ elapsedTime }}</div>
-              <div class="text-[10px] text-gray-400 uppercase tracking-widest">Elapsed Time</div>
+              <div class="text-[10px] text-surface-400 uppercase tracking-widest">Elapsed Time</div>
             </div>
             <button
-              class="bg-red-50 text-red-600 px-3 py-1.5 rounded text-xs font-bold border border-red-100 hover:bg-red-100 transition-colors"
+              class="bg-rose-50 text-rose-600 px-3 py-1.5 rounded text-xs font-bold border border-rose-100 hover:bg-rose-100 transition-colors"
               @click="endInterview"
             >
               结束面试
@@ -105,45 +105,45 @@
         </div>
 
         <!-- 消息列表 -->
-        <div ref="chatContainerRef" class="flex-1 overflow-y-auto p-6 space-y-6 bg-gray-50/30">
+        <div ref="chatContainerRef" class="flex-1 overflow-y-auto p-6 space-y-6 bg-surface-50/30">
           <div
             v-for="(msg, index) in messages"
             :key="index"
             :class="['flex items-start gap-3', msg.isUser ? 'flex-row-reverse' : '']"
           >
-            <div :class="['w-8 h-8 shrink-0 rounded-full flex items-center justify-center', msg.isUser ? 'bg-[#165DFF] text-white' : 'bg-white border border-gray-200 text-[#165DFF]']">
+            <div :class="['w-8 h-8 shrink-0 rounded-full flex items-center justify-center', msg.isUser ? 'bg-primary-600 text-white' : 'bg-white border border-surface-200 text-primary-600']">
               <iconify-icon :icon="msg.isUser ? 'mdi:account' : 'mdi:robot'"></iconify-icon>
             </div>
             <div :class="['p-4 text-sm max-w-[80%] leading-relaxed shadow-sm', msg.isUser ? 'chat-bubble-user' : 'chat-bubble-ai']" v-html="msg.content"></div>
           </div>
 
           <!-- AI 思考动画 -->
-          <div v-if="isThinking" class="flex items-center gap-2 text-gray-400">
-            <div class="w-8 h-8 shrink-0 rounded-full bg-white border border-gray-200 text-[#165DFF] flex items-center justify-center">
+          <div v-if="isThinking" class="flex items-center gap-2 text-surface-400">
+            <div class="w-8 h-8 shrink-0 rounded-full bg-white border border-surface-200 text-primary-600 flex items-center justify-center">
               <iconify-icon icon="mdi:robot"></iconify-icon>
             </div>
             <div class="chat-bubble-ai p-4 flex items-center gap-2">
-              <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></span>
-              <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
-              <span class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+              <span class="w-1.5 h-1.5 bg-surface-400 rounded-full animate-bounce"></span>
+              <span class="w-1.5 h-1.5 bg-surface-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+              <span class="w-1.5 h-1.5 bg-surface-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
             </div>
           </div>
         </div>
 
         <!-- 输入区 -->
-        <div class="p-6 border-t border-gray-100 bg-white shrink-0">
+        <div class="p-6 border-t border-surface-100 bg-white shrink-0">
           <div class="relative">
             <textarea
               v-model="userInput"
-              class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 pr-32 text-sm focus:outline-none focus:ring-1 focus:ring-[#165DFF] min-h-[100px] resize-none"
+              class="w-full bg-surface-50 border border-surface-200 rounded-xl p-4 pr-32 text-sm focus:outline-none focus:ring-1 focus:ring-primary-500 min-h-[100px] resize-none"
               placeholder="在此输入你的回答..."
               :disabled="isThinking || isSending"
               @keydown.ctrl.enter="sendMessage"
             ></textarea>
             <div class="absolute right-4 bottom-4 flex items-center gap-2">
-              <span class="text-[10px] text-gray-300">Ctrl+Enter 发送</span>
+              <span class="text-[10px] text-surface-300">Ctrl+Enter 发送</span>
               <button
-                class="bg-[#165DFF] text-white px-6 py-2 rounded-lg text-sm font-bold shadow-md shadow-blue-100 hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                class="bg-primary-600 text-white px-6 py-2 rounded-lg text-sm font-bold shadow-md shadow-primary-600/10 hover:bg-primary-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 :disabled="isThinking || isSending || !userInput.trim()"
                 @click="sendMessage"
               >
@@ -157,47 +157,47 @@
       <!-- 右侧评估区 -->
       <div class="col-span-4 space-y-4 overflow-y-auto">
         <!-- 雷达图 -->
-        <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div class="bg-white rounded-xl border border-surface-200 p-6 shadow-sm">
           <h4 class="text-sm font-bold mb-4">实时面试表现评分</h4>
           <div class="w-full h-48" ref="performanceChartRef"></div>
           <div class="grid grid-cols-2 gap-4 mt-4">
             <div class="text-center">
-              <div class="text-[10px] text-gray-400 uppercase mb-1">技术深度</div>
-              <div class="text-xl font-bold text-[#165DFF]">{{ performance.techDepth.toFixed(1) }}</div>
+              <div class="text-[10px] text-surface-400 uppercase mb-1">技术深度</div>
+              <div class="text-xl font-bold text-primary-600">{{ performance.techDepth.toFixed(1) }}</div>
             </div>
             <div class="text-center">
-              <div class="text-[10px] text-gray-400 uppercase mb-1">表达逻辑</div>
-              <div class="text-xl font-bold text-[#165DFF]">{{ performance.logic.toFixed(1) }}</div>
+              <div class="text-[10px] text-surface-400 uppercase mb-1">表达逻辑</div>
+              <div class="text-xl font-bold text-primary-600">{{ performance.logic.toFixed(1) }}</div>
             </div>
           </div>
         </div>
 
         <!-- 关键词捕获 -->
-        <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div class="bg-white rounded-xl border border-surface-200 p-6 shadow-sm">
           <h4 class="text-sm font-bold mb-3">关键词捕获</h4>
           <div v-if="keywords.length" class="flex flex-wrap gap-2">
             <span
               v-for="kw in keywords"
               :key="kw.text"
-              :class="['px-2 py-1 text-[10px] rounded font-medium', kw.hit ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-500']"
+              :class="['px-2 py-1 text-[10px] rounded font-medium', kw.hit ? 'bg-emerald-50 text-emerald-600' : 'bg-surface-100 text-surface-500']"
             >
               {{ kw.text }} {{ kw.hit ? '✓' : '' }}
             </span>
           </div>
-          <p v-else class="text-xs text-gray-400">面试开始后将自动捕获关键词</p>
+          <p v-else class="text-xs text-surface-400">面试开始后将自动捕获关键词</p>
         </div>
 
         <!-- 问题进度 -->
-        <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+        <div class="bg-white rounded-xl border border-surface-200 p-6 shadow-sm">
           <h4 class="text-sm font-bold mb-3">面试进度</h4>
           <div class="flex items-center justify-between text-sm">
-            <span class="text-gray-500">已回答问题</span>
-            <span class="font-bold text-[#165DFF]">{{ questionCount }} 题</span>
+            <span class="text-surface-500">已回答问题</span>
+            <span class="font-bold text-primary-600">{{ questionCount }} 题</span>
           </div>
-          <div class="mt-3 w-full bg-gray-100 rounded-full h-2">
-            <div class="h-2 bg-[#165DFF] rounded-full transition-all" :style="{ width: Math.min(questionCount / 15 * 100, 100) + '%' }"></div>
+          <div class="mt-3 w-full bg-surface-100 rounded-full h-2">
+            <div class="h-2 bg-primary-600 rounded-full transition-all" :style="{ width: Math.min(questionCount / 15 * 100, 100) + '%' }"></div>
           </div>
-          <p class="text-[10px] text-gray-400 mt-2">建议完成 10-15 道题获得更准确的评估</p>
+          <p class="text-[10px] text-surface-400 mt-2">建议完成 10-15 道题获得更准确的评估</p>
         </div>
 
         <!-- 提示框 -->
@@ -212,18 +212,18 @@
 
     <!-- ③ 生成报告中 -->
     <main v-if="phase === 'generating'" class="max-w-[600px] mx-auto px-8 py-24 text-center">
-      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-12">
-        <iconify-icon class="text-6xl text-[#165DFF] animate-spin mb-6" icon="mdi:loading"></iconify-icon>
+      <div class="bg-white rounded-2xl border border-surface-200 shadow-sm p-12">
+        <iconify-icon class="text-6xl text-primary-600 animate-spin mb-6" icon="mdi:loading"></iconify-icon>
         <h2 class="text-xl font-bold mb-2">正在生成面试报告...</h2>
-        <p class="text-sm text-gray-400">AI 正在分析本次面试表现，请稍候</p>
+        <p class="text-sm text-surface-400">AI 正在分析本次面试表现，请稍候</p>
       </div>
     </main>
 
     <!-- ④ 面试结束报告 -->
     <main v-if="phase === 'done'" class="max-w-[900px] mx-auto px-8 py-10">
-      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div class="bg-white rounded-2xl border border-surface-200 shadow-sm overflow-hidden">
         <!-- 报告头部 -->
-        <div class="bg-gradient-to-r from-[#165DFF] to-blue-500 p-8 text-white">
+        <div class="bg-gradient-to-r from-primary-600 to-primary-400 p-8 text-white">
           <div class="flex items-center justify-between">
             <div>
               <h2 class="text-2xl font-bold mb-1">面试评估报告</h2>
@@ -239,19 +239,19 @@
         <div class="p-8 space-y-8">
           <!-- 评级 + 时长 + 题数 -->
           <div class="grid grid-cols-3 gap-4">
-            <div class="bg-gray-50 rounded-xl p-4 text-center">
-              <div class="text-xs text-gray-500 mb-1">综合评级</div>
-              <div :class="['text-xl font-bold', report.rating === '优秀' ? 'text-green-600' : report.rating === '良好' ? 'text-amber-600' : 'text-red-500']">
+            <div class="bg-surface-50 rounded-xl p-4 text-center">
+              <div class="text-xs text-surface-500 mb-1">综合评级</div>
+              <div :class="['text-xl font-bold', report.rating === '优秀' ? 'text-emerald-600' : report.rating === '良好' ? 'text-amber-600' : 'text-rose-500']">
                 {{ report.rating }}
               </div>
             </div>
-            <div class="bg-gray-50 rounded-xl p-4 text-center">
-              <div class="text-xs text-gray-500 mb-1">面试时长</div>
-              <div class="text-xl font-bold text-gray-700">{{ elapsedTime }}</div>
+            <div class="bg-surface-50 rounded-xl p-4 text-center">
+              <div class="text-xs text-surface-500 mb-1">面试时长</div>
+              <div class="text-xl font-bold text-surface-700">{{ elapsedTime }}</div>
             </div>
-            <div class="bg-gray-50 rounded-xl p-4 text-center">
-              <div class="text-xs text-gray-500 mb-1">回答问题</div>
-              <div class="text-xl font-bold text-gray-700">{{ report.questionCount }} 题</div>
+            <div class="bg-surface-50 rounded-xl p-4 text-center">
+              <div class="text-xs text-surface-500 mb-1">回答问题</div>
+              <div class="text-xl font-bold text-surface-700">{{ report.questionCount }} 题</div>
             </div>
           </div>
 
@@ -264,24 +264,24 @@
           <!-- 综合评价 -->
           <div>
             <h3 class="text-sm font-bold mb-3">综合评价</h3>
-            <p class="text-sm text-gray-600 leading-relaxed bg-gray-50 p-4 rounded-xl">{{ report.summary }}</p>
+            <p class="text-sm text-surface-500 leading-relaxed bg-surface-50 p-4 rounded-xl">{{ report.summary }}</p>
           </div>
 
           <!-- 优势与不足 -->
           <div class="grid grid-cols-2 gap-6">
             <div>
-              <h3 class="text-sm font-bold mb-3 text-green-700">✅ 突出优势</h3>
+              <h3 class="text-sm font-bold mb-3 text-emerald-700">✅ 突出优势</h3>
               <ul class="space-y-2">
-                <li v-for="s in report.strengths" :key="s" class="text-xs text-gray-600 flex items-start gap-2">
-                  <iconify-icon class="text-green-500 shrink-0 mt-0.5" icon="mdi:check-circle"></iconify-icon>
+                <li v-for="s in report.strengths" :key="s" class="text-xs text-surface-500 flex items-start gap-2">
+                  <iconify-icon class="text-emerald-500 shrink-0 mt-0.5" icon="mdi:check-circle"></iconify-icon>
                   {{ s }}
                 </li>
               </ul>
             </div>
             <div>
-              <h3 class="text-sm font-bold mb-3 text-red-600">⚠️ 待提升点</h3>
+              <h3 class="text-sm font-bold mb-3 text-rose-600">⚠️ 待提升点</h3>
               <ul class="space-y-2">
-                <li v-for="w in report.weaknesses" :key="w" class="text-xs text-gray-600 flex items-start gap-2">
+                <li v-for="w in report.weaknesses" :key="w" class="text-xs text-surface-500 flex items-start gap-2">
                   <iconify-icon class="text-amber-500 shrink-0 mt-0.5" icon="mdi:alert-circle"></iconify-icon>
                   {{ w }}
                 </li>
@@ -293,8 +293,8 @@
           <div>
             <h3 class="text-sm font-bold mb-3">💡 改进建议</h3>
             <ul class="space-y-2">
-              <li v-for="s in report.suggestions" :key="s" class="text-xs text-gray-600 flex items-start gap-2">
-                <iconify-icon class="text-[#165DFF] shrink-0 mt-0.5" icon="mdi:lightbulb-on"></iconify-icon>
+              <li v-for="s in report.suggestions" :key="s" class="text-xs text-surface-500 flex items-start gap-2">
+                <iconify-icon class="text-primary-600 shrink-0 mt-0.5" icon="mdi:lightbulb-on"></iconify-icon>
                 {{ s }}
               </li>
             </ul>
@@ -307,7 +307,7 @@
               <span
                 v-for="kw in report.keywords"
                 :key="kw.text"
-                :class="['px-3 py-1 text-xs rounded-full font-medium', kw.hit ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-500']"
+                :class="['px-3 py-1 text-xs rounded-full font-medium', kw.hit ? 'bg-emerald-50 text-emerald-600' : 'bg-surface-100 text-surface-500']"
               >
                 {{ kw.text }} {{ kw.hit ? '✓' : '✗' }}
               </span>
@@ -315,17 +315,17 @@
           </div>
 
           <!-- 操作按钮 -->
-          <div class="flex flex-col gap-4 pt-4 border-t border-gray-100">
+          <div class="flex flex-col gap-4 pt-4 border-t border-surface-100">
             <div class="flex gap-4">
               <button
-                class="flex-1 bg-[#165DFF] text-white py-3 rounded-xl text-sm font-bold hover:bg-blue-700 transition-colors"
+                class="flex-1 bg-primary-600 text-white py-3 rounded-xl text-sm font-bold hover:bg-primary-700 transition-colors"
                 @click="restartInterview"
               >
                 <iconify-icon icon="mdi:refresh" class="mr-2"></iconify-icon>
                 再次面试
               </button>
               <button
-                class="flex-1 bg-green-600 text-white py-3 rounded-xl text-sm font-bold hover:bg-green-700 transition-colors"
+                class="flex-1 bg-emerald-600 text-white py-3 rounded-xl text-sm font-bold hover:bg-emerald-700 transition-colors"
                 @click="exportPdfHandler"
               >
                 <iconify-icon icon="mdi:file-pdf-box" class="mr-2"></iconify-icon>
@@ -334,7 +334,7 @@
             </div>
             <router-link
               to="/interview-history"
-              class="w-full bg-gray-100 text-gray-700 py-3 rounded-xl text-sm font-bold hover:bg-gray-200 transition-colors text-center"
+              class="w-full bg-surface-100 text-surface-700 py-3 rounded-xl text-sm font-bold hover:bg-surface-200 transition-colors text-center"
             >
               <iconify-icon icon="mdi:history" class="mr-2"></iconify-icon>
               查看历史记录
@@ -643,8 +643,8 @@ const chartOption = (values) => ({
     ],
     shape: 'circle',
     splitNumber: 3,
-    axisName: { color: '#86909C', fontSize: 10 },
-    splitLine: { lineStyle: { color: '#F2F3F5' } },
+    axisName: { color: '#78716C', fontSize: 10 },
+    splitLine: { lineStyle: { color: '#E7E5E4' } },
     splitArea: { show: false }
   },
   series: [{
@@ -652,7 +652,7 @@ const chartOption = (values) => ({
     data: [{
       value: values,
       name: '表现',
-      itemStyle: { color: '#165DFF' },
+      itemStyle: { color: '#4F46E5' },
       areaStyle: { opacity: 0.12 },
       lineStyle: { width: 2 }
     }]
@@ -792,11 +792,11 @@ onUnmounted(() => {
 <style scoped>
 .chat-bubble-ai {
   background-color: white;
-  border: 1px solid #E5E6EB;
+  border: 1px solid #E7E5E4;
   border-radius: 0 12px 12px 12px;
 }
 .chat-bubble-user {
-  background-color: #165DFF;
+  background-color: #4F46E5;
   color: white;
   border-radius: 12px 0 12px 12px;
 }

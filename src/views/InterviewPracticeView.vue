@@ -1,11 +1,11 @@
 <template>
-  <div class="min-h-screen bg-gray-50 flex flex-col">
+  <div class="min-h-screen bg-surface-50 flex flex-col">
     <NavBar title="结构化练习">
       <template #actions>
-        <button class="bg-white border border-gray-200 px-4 py-1.5 rounded text-xs font-bold hover:bg-gray-50">
+        <button class="bg-white border border-surface-200 px-4 py-1.5 rounded text-xs font-bold hover:bg-surface-50">
           我的练习
         </button>
-        <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold shadow-lg shadow-blue-100 ml-2">
+        <button class="bg-primary-600 text-white px-4 py-1.5 rounded text-xs font-bold shadow-lg shadow-primary-600/10 ml-2">
           开始练习
         </button>
       </template>
@@ -14,26 +14,26 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <!-- 左侧练习分类 -->
         <div class="lg:col-span-1">
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+          <div class="bg-white rounded-xl border border-surface-200 shadow-sm p-6">
             <h2 class="text-lg font-bold mb-4">练习分类</h2>
             <div class="space-y-2">
               <div 
                 v-for="category in categories" 
                 :key="category.id"
                 :class="['flex items-center p-3 rounded-lg cursor-pointer transition-colors', 
-                  currentCategory === category.id ? 'bg-blue-50 border border-blue-200' : 'hover:bg-gray-50']"
+                  currentCategory === category.id ? 'bg-primary-50 border border-primary-200' : 'hover:bg-surface-50']"
                 @click="currentCategory = category.id"
               >
                 <div :class="['w-8 h-8 rounded-full flex items-center justify-center mr-3', category.iconBg]">
                   <iconify-icon :class="category.iconColor" :icon="category.icon"></iconify-icon>
                 </div>
                 <span class="font-medium">{{ category.name }}</span>
-                <span class="ml-auto text-xs text-gray-500">{{ category.count }}题</span>
+                <span class="ml-auto text-xs text-surface-500">{{ category.count }}题</span>
               </div>
             </div>
           </div>
 
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mt-6">
+          <div class="bg-white rounded-xl border border-surface-200 shadow-sm p-6 mt-6">
             <h2 class="text-lg font-bold mb-4">难度筛选</h2>
             <div class="space-y-2">
               <div class="flex items-center">
@@ -55,16 +55,16 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mt-6">
+          <div class="bg-white rounded-xl border border-surface-200 shadow-sm p-6 mt-6">
             <h2 class="text-lg font-bold mb-4">练习统计</h2>
             <div class="space-y-3">
               <div class="flex justify-between items-center">
                 <span class="text-sm font-medium">已完成</span>
-                <span class="text-sm font-bold text-green-600">45/120</span>
+                <span class="text-sm font-bold text-emerald-600">45/120</span>
               </div>
               <div class="flex justify-between items-center">
                 <span class="text-sm font-medium">正确率</span>
-                <span class="text-sm font-bold text-[#165DFF]">78%</span>
+                <span class="text-sm font-bold text-primary-600">78%</span>
               </div>
               <div class="flex justify-between items-center">
                 <span class="text-sm font-medium">平均用时</span>
@@ -80,41 +80,41 @@
 
         <!-- 右侧练习内容 -->
         <div class="lg:col-span-2">
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+          <div class="bg-white rounded-xl border border-surface-200 shadow-sm p-6">
             <div class="flex justify-between items-center mb-6">
               <h2 class="text-xl font-bold">{{ currentCategoryName }}</h2>
               <div class="flex items-center gap-2">
-                <button class="bg-gray-100 text-gray-600 px-3 py-1 rounded text-xs font-medium hover:bg-gray-200 transition-colors">
+                <button class="bg-surface-100 text-surface-500 px-3 py-1 rounded text-xs font-medium hover:bg-surface-200 transition-colors">
                   <iconify-icon icon="mdi:sort"></iconify-icon> 排序
                 </button>
-                <button class="bg-gray-100 text-gray-600 px-3 py-1 rounded text-xs font-medium hover:bg-gray-200 transition-colors">
+                <button class="bg-surface-100 text-surface-500 px-3 py-1 rounded text-xs font-medium hover:bg-surface-200 transition-colors">
                   <iconify-icon icon="mdi:filter"></iconify-icon> 筛选
                 </button>
               </div>
             </div>
 
             <div class="space-y-4">
-              <div v-for="question in questions" :key="question.id" class="border border-gray-200 rounded-lg p-4 hover:border-[#165DFF] transition-colors">
+              <div v-for="question in questions" :key="question.id" class="border border-surface-200 rounded-lg p-4 hover:border-primary-600 transition-colors">
                 <div class="flex justify-between items-start mb-3">
                   <h3 class="text-sm font-medium">{{ question.title }}</h3>
                   <div class="flex items-center gap-2">
                     <span :class="['text-xs px-2 py-0.5 rounded-full', 
-                      question.difficulty === 'easy' ? 'bg-green-100 text-green-600' : 
+                      question.difficulty === 'easy' ? 'bg-emerald-100 text-emerald-600' : 
                       question.difficulty === 'medium' ? 'bg-amber-100 text-amber-600' : 
-                      question.difficulty === 'hard' ? 'bg-red-100 text-red-600' : 'bg-purple-100 text-purple-600']"
+                      question.difficulty === 'hard' ? 'bg-rose-100 text-rose-600' : 'bg-purple-100 text-purple-600']"
                     >
                       {{ question.difficultyText }}
                     </span>
-                    <span class="text-xs text-gray-500">{{ question.time }}分钟</span>
+                    <span class="text-xs text-surface-500">{{ question.time }}分钟</span>
                   </div>
                 </div>
-                <p class="text-sm text-gray-600 mb-3">{{ question.description }}</p>
+                <p class="text-sm text-surface-500 mb-3">{{ question.description }}</p>
                 <div class="flex justify-between items-center">
                   <div class="flex items-center gap-4">
-                    <span class="text-xs text-gray-500">{{ question.views }}次练习</span>
-                    <span class="text-xs text-gray-500">{{ question.correctRate }}%正确率</span>
+                    <span class="text-xs text-surface-500">{{ question.views }}次练习</span>
+                    <span class="text-xs text-surface-500">{{ question.correctRate }}%正确率</span>
                   </div>
-                  <button class="bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">
+                  <button class="bg-primary-600 text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-primary-700 transition-colors">
                     开始练习
                   </button>
                 </div>
@@ -123,35 +123,35 @@
 
             <div class="mt-8 flex items-center justify-center">
               <div class="flex items-center gap-2">
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-400 disabled:opacity-50" disabled>
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-surface-200 text-surface-400 disabled:opacity-50" disabled>
                   <iconify-icon icon="mdi:chevron-left"></iconify-icon>
                 </button>
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-[#165DFF] bg-[#165DFF] text-white">1</button>
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">2</button>
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">3</button>
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">4</button>
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">5</button>
-                <button class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:border-[#165DFF] hover:text-[#165DFF]">
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-primary-600 bg-primary-600 text-white">1</button>
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-surface-200 text-surface-500 hover:border-primary-600 hover:text-primary-600">2</button>
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-surface-200 text-surface-500 hover:border-primary-600 hover:text-primary-600">3</button>
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-surface-200 text-surface-500 hover:border-primary-600 hover:text-primary-600">4</button>
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-surface-200 text-surface-500 hover:border-primary-600 hover:text-primary-600">5</button>
+                <button class="w-8 h-8 flex items-center justify-center rounded border border-surface-200 text-surface-500 hover:border-primary-600 hover:text-primary-600">
                   <iconify-icon icon="mdi:chevron-right"></iconify-icon>
                 </button>
               </div>
             </div>
           </div>
 
-          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mt-6">
+          <div class="bg-white rounded-xl border border-surface-200 shadow-sm p-6 mt-6">
             <h3 class="text-lg font-bold mb-4">推荐练习</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="border border-gray-200 rounded-lg p-4 hover:border-[#165DFF] transition-colors">
+              <div class="border border-surface-200 rounded-lg p-4 hover:border-primary-600 transition-colors">
                 <h4 class="text-sm font-medium mb-2">系统设计高频题</h4>
-                <p class="text-xs text-gray-600 mb-3">包含10道经典系统设计题，覆盖分布式系统、高并发等核心知识点</p>
-                <button class="w-full bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">
+                <p class="text-xs text-surface-500 mb-3">包含10道经典系统设计题，覆盖分布式系统、高并发等核心知识点</p>
+                <button class="w-full bg-primary-600 text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-primary-700 transition-colors">
                   开始练习
                 </button>
               </div>
-              <div class="border border-gray-200 rounded-lg p-4 hover:border-[#165DFF] transition-colors">
+              <div class="border border-surface-200 rounded-lg p-4 hover:border-primary-600 transition-colors">
                 <h4 class="text-sm font-medium mb-2">算法精选50题</h4>
-                <p class="text-xs text-gray-600 mb-3">精选50道高频算法题，涵盖排序、搜索、动态规划等核心算法</p>
-                <button class="w-full bg-[#165DFF] text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-blue-700 transition-colors">
+                <p class="text-xs text-surface-500 mb-3">精选50道高频算法题，涵盖排序、搜索、动态规划等核心算法</p>
+                <button class="w-full bg-primary-600 text-white px-4 py-1.5 rounded text-xs font-bold hover:bg-primary-700 transition-colors">
                   开始练习
                 </button>
               </div>
@@ -174,8 +174,8 @@ const categories = ref([
     id: 1,
     name: '技术基础',
     icon: 'mdi:book-open-variant',
-    iconBg: 'bg-blue-100',
-    iconColor: 'text-blue-600',
+    iconBg: 'bg-primary-100',
+    iconColor: 'text-primary-600',
     count: 35
   },
   {
@@ -198,8 +198,8 @@ const categories = ref([
     id: 4,
     name: '工程实践',
     icon: 'mdi:code-braces',
-    iconBg: 'bg-green-100',
-    iconColor: 'text-green-600',
+    iconBg: 'bg-emerald-100',
+    iconColor: 'text-emerald-600',
     count: 20
   }
 ])
