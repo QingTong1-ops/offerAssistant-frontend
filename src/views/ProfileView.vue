@@ -1,233 +1,245 @@
 <template>
-  <div class="min-h-screen bg-surface-50 flex flex-col">
-    <NavBar title="个人中心">
-      <template #actions>
-        <button
-          v-if="!editing"
-          class="bg-white border border-surface-200 px-4 py-1.5 rounded-lg text-xs font-medium hover:bg-surface-50 transition-colors"
-          @click="startEdit"
-        >编辑资料</button>
-        <button
-          v-else
-          class="bg-primary-600 text-white px-4 py-1.5 rounded-lg text-xs font-medium hover:bg-primary-700 transition-colors"
-          @click="saveProfile"
-        >保存</button>
-        <button
-          v-if="editing"
-          class="bg-surface-200 text-surface-700 px-4 py-1.5 rounded-lg text-xs font-medium ml-2 hover:bg-surface-300 transition-colors"
-          @click="cancelEdit"
-        >取消</button>
-      </template>
-    </NavBar>
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- 左侧个人信息 -->
-        <div class="lg:col-span-1 space-y-8">
-          <!-- 头像 + 基本信息 -->
-          <section>
-            <div class="flex flex-col items-center">
-              <div class="relative group mb-4">
-                <img :src="avatarSrc" alt="用户头像" class="w-20 h-20 rounded-full object-cover ring-4 ring-surface-100">
-                <label class="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity" title="更换头像">
-                  <iconify-icon class="text-white text-xl" icon="mdi:camera-plus"></iconify-icon>
+  <div class="app-shell">
+    <NavBar />
+
+    <main class="page-shell py-10 md:py-12">
+      <div class="max-w-3xl">
+        <span class="eyebrow">个人中心</span>
+        <h1 class="mt-5 text-3xl font-bold text-surface-900 md:text-4xl">把你的求职信息、能力画像和最近动作放进同一条阅读路径里。</h1>
+        <p class="mt-4 text-base leading-8 text-surface-600">
+          个人中心不再是左边资料、右边几张卡随意拼接，而是明确分成个人档案、能力分析和最近动作三部分，方便你快速定位重点。
+        </p>
+      </div>
+
+      <section class="mt-10 grid gap-8 xl:grid-cols-[320px_minmax(0,1fr)]">
+        <aside class="space-y-6">
+          <section class="surface-panel px-6 py-6">
+            <div class="flex flex-col items-center text-center">
+              <div class="relative group">
+                <img :src="avatarSrc" alt="用户头像" class="h-24 w-24 rounded-full object-cover ring-4 ring-surface-100">
+                <label class="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-black/35 opacity-0 transition-opacity group-hover:opacity-100" title="更换头像">
+                  <iconify-icon icon="mdi:camera-plus" class="text-2xl text-white"></iconify-icon>
                   <input type="file" accept="image/*" class="hidden" @change="handleAvatarChange">
                 </label>
-                <div v-if="uploadingAvatar" class="absolute inset-0 flex items-center justify-center bg-black/30 rounded-full">
-                  <iconify-icon class="text-white text-xl animate-spin" icon="mdi:loading"></iconify-icon>
+                <div v-if="uploadingAvatar" class="absolute inset-0 flex items-center justify-center rounded-full bg-black/30">
+                  <iconify-icon icon="mdi:loading" class="animate-spin text-2xl text-white"></iconify-icon>
                 </div>
               </div>
-              <h2 v-if="!editing" class="text-lg font-bold text-surface-900">{{ displayName }}</h2>
-              <p v-if="!editing" class="text-sm text-surface-500">{{ user.school || '暂无学校' }} · {{ user.degree || '暂无学历' }}</p>
 
-              <!-- 编辑表单 -->
-              <div v-if="editing" class="w-full space-y-2.5 mb-4">
-                <input v-model="form.name" placeholder="姓名" class="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 bg-white">
-                <input v-model="form.school" placeholder="学校" class="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 bg-white">
-                <select v-model="form.school_tier" class="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 bg-white">
-                  <option value="">学校层次</option>
+              <h2 class="mt-5 text-2xl font-bold text-surface-900">{{ displayName }}</h2>
+              <p class="mt-2 text-sm text-surface-500">{{ user.school || '未填写学校' }} · {{ user.degree || '未填写学历' }}</p>
+              <div class="mt-4 flex flex-wrap justify-center gap-2">
+                <span class="info-tag">{{ user.target_position || '目标岗位未设置' }}</span>
+                <span class="info-tag">{{ user.target_city || '目标城市未设置' }}</span>
+              </div>
+
+              <div class="mt-6 flex flex-wrap justify-center gap-3">
+                <button v-if="!editing" class="btn-primary px-4 py-2.5" @click="startEdit">编辑资料</button>
+                <template v-else>
+                  <button class="btn-primary px-4 py-2.5" @click="saveProfile">保存修改</button>
+                  <button class="btn-secondary px-4 py-2.5" @click="cancelEdit">取消</button>
+                </template>
+              </div>
+
+              <p v-if="savingMsg" class="mt-4 text-sm" :class="savingMsg.includes('成功') ? 'text-secondary-700' : 'text-rose-600'">{{ savingMsg }}</p>
+            </div>
+          </section>
+
+          <section class="surface-subtle px-5 py-5">
+            <p class="text-sm font-semibold text-surface-900">求职竞争力</p>
+            <div class="mt-4">
+              <div class="flex items-end justify-between gap-3">
+                <div>
+                  <p class="metric-label">综合指数</p>
+                  <p class="mt-2 text-4xl font-bold text-surface-900">{{ stats.competitiveness }}</p>
+                </div>
+                <span :class="stats.competitivenessChange >= 0 ? 'text-secondary-700' : 'text-rose-600'" class="text-sm font-semibold">
+                  {{ stats.competitivenessChange >= 0 ? '+' : '' }}{{ stats.competitivenessChange }}%
+                </span>
+              </div>
+              <div class="mt-4 h-2 rounded-full bg-surface-200">
+                <div class="h-2 rounded-full bg-primary-600" :style="{ width: `${Math.min(100, stats.competitiveness)}%` }"></div>
+              </div>
+            </div>
+
+            <div class="section-divider mt-5 pt-5">
+              <div class="list-row">
+                <div>
+                  <p class="text-sm font-semibold text-surface-900">简历版本</p>
+                  <p class="mt-1 text-sm text-surface-500">最近正在使用的简历版本。</p>
+                </div>
+                <span class="info-tag">{{ stats.resumeVersion }}</span>
+              </div>
+              <div class="list-row">
+                <div>
+                  <p class="text-sm font-semibold text-surface-900">AI 面试</p>
+                  <p class="mt-1 text-sm text-surface-500">累计已完成的模拟面试轮次。</p>
+                </div>
+                <span class="info-tag">{{ stats.aiInterviews }} 次</span>
+              </div>
+              <div class="list-row">
+                <div>
+                  <p class="text-sm font-semibold text-surface-900">技能排名</p>
+                  <p class="mt-1 text-sm text-surface-500">当前平台相对位置。</p>
+                </div>
+                <span class="info-tag">{{ stats.rank }}</span>
+              </div>
+            </div>
+          </section>
+        </aside>
+
+        <div class="space-y-6">
+          <section class="rounded-[32px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-8">
+            <div class="flex flex-col gap-4 border-b border-surface-200 pb-6 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <p class="metric-label">资料信息</p>
+                <h2 class="mt-2 text-2xl font-bold text-surface-900">个人档案</h2>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  v-for="track in tracks"
+                  :key="track.label"
+                  class="rounded-full px-4 py-2 text-sm font-medium transition-colors"
+                  :class="selectedTrack === track.key ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'"
+                  @click="selectedTrack = track.key"
+                >
+                  {{ track.label }}
+                </button>
+              </div>
+            </div>
+
+            <div v-if="editing" class="grid gap-4 pt-6 md:grid-cols-2">
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">姓名</label>
+                <input v-model="form.name" class="input-field" placeholder="请输入姓名">
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">学校</label>
+                <input v-model="form.school" class="input-field" placeholder="请输入学校">
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">学校层次</label>
+                <select v-model="form.school_tier" class="select-field">
+                  <option value="">请选择</option>
                   <option value="985">985</option>
                   <option value="211">211</option>
                   <option value="双一流">双一流</option>
-                  <option value="QS前100">QS前100</option>
+                  <option value="QS前100">QS 前 100</option>
                   <option value="其他">其他</option>
                 </select>
-                <select v-model="form.degree" class="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 bg-white">
-                  <option value="">学历</option>
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">学历</label>
+                <select v-model="form.degree" class="select-field">
+                  <option value="">请选择</option>
                   <option value="本科">本科</option>
                   <option value="硕士">硕士</option>
                   <option value="博士">博士</option>
                 </select>
-                <input v-model="form.major" placeholder="专业" class="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 bg-white">
-                <input v-model="form.graduation_year" placeholder="毕业年份（如 2027）" class="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 bg-white">
-                <input v-model="form.target_position" placeholder="目标岗位" class="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 bg-white">
-                <input v-model="form.target_city" placeholder="目标城市" class="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 bg-white">
-                <select v-model="form.target_company_tier" class="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 bg-white">
-                  <option value="">目标企业层次</option>
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">专业</label>
+                <input v-model="form.major" class="input-field" placeholder="请输入专业">
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">毕业年份</label>
+                <input v-model="form.graduation_year" class="input-field" placeholder="如 2027">
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">目标岗位</label>
+                <input v-model="form.target_position" class="input-field" placeholder="请输入目标岗位">
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">目标城市</label>
+                <input v-model="form.target_city" class="input-field" placeholder="请输入目标城市">
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">目标公司层次</label>
+                <select v-model="form.target_company_tier" class="select-field">
+                  <option value="">请选择</option>
                   <option value="大厂">大厂</option>
                   <option value="中厂">中厂</option>
-                  <option value="小厂">小厂</option>
+                  <option value="创业公司">创业公司</option>
                 </select>
-                <input v-model.number="form.internship_count" type="number" min="0" placeholder="实习次数" class="w-full px-3 py-2 border border-surface-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 bg-white">
-              </div>
-
-              <!-- 标签 -->
-              <div v-if="!editing" class="flex items-center gap-2 mb-5">
-                <span class="bg-primary-50 text-primary-700 text-xs px-2 py-0.5 rounded-full font-medium">{{ user.target_position || '目标岗位未设置' }}</span>
-                <span class="bg-emerald-50 text-emerald-700 text-xs px-2 py-0.5 rounded-full font-medium">{{ user.degree || '学历' }}</span>
-              </div>
-
-              <!-- 竞争力 -->
-              <div class="w-full space-y-2">
-                <div class="flex justify-between items-center">
-                  <span class="text-sm text-surface-500">竞争力指数</span>
-                  <span class="text-lg font-bold text-primary-600">{{ stats.competitiveness }}</span>
-                </div>
-                <div class="w-full bg-surface-200 rounded-full h-1.5">
-                  <div class="bg-primary-500 h-1.5 rounded-full" style="width: 82%"></div>
-                </div>
-                <div class="flex justify-between text-xs text-surface-400">
-                  <span>本月变化</span>
-                  <span :class="stats.competitivenessChange >= 0 ? 'text-emerald-600' : 'text-rose-500'">
-                    {{ stats.competitivenessChange >= 0 ? '+' : '' }}{{ stats.competitivenessChange }}%
-                  </span>
-                </div>
-              </div>
-
-              <p v-if="savingMsg" class="text-xs mt-4" :class="savingMsg.includes('成功') ? 'text-emerald-600' : 'text-rose-500'">{{ savingMsg }}</p>
-            </div>
-          </section>
-
-          <!-- 个人数据 -->
-          <section>
-            <h3 class="text-xs font-semibold text-surface-400 uppercase tracking-wide mb-3">个人数据</h3>
-            <div class="space-y-2.5">
-              <div class="flex justify-between items-center text-sm">
-                <span class="text-surface-500">简历版本</span>
-                <span class="font-semibold text-surface-800">{{ stats.resumeVersion }}</span>
-              </div>
-              <div class="flex justify-between items-center text-sm">
-                <span class="text-surface-500">模拟面试</span>
-                <span class="font-semibold text-surface-800">{{ stats.interviews }} 次</span>
-              </div>
-              <div class="flex justify-between items-center text-sm">
-                <span class="text-surface-500">AI 面试</span>
-                <span class="font-semibold text-surface-800">{{ stats.aiInterviews }} 次</span>
-              </div>
-              <div class="flex justify-between items-center text-sm">
-                <span class="text-surface-500">技能排名</span>
-                <span class="font-semibold text-primary-600">{{ stats.rank }}</span>
-              </div>
-            </div>
-          </section>
-
-          <!-- 学习轨迹 -->
-          <section>
-            <h3 class="text-xs font-semibold text-surface-400 uppercase tracking-wide mb-3">学习轨迹</h3>
-            <div class="space-y-2.5">
-              <div class="flex justify-between items-center text-sm">
-                <span class="text-surface-500">学习时长</span>
-                <span class="font-semibold text-surface-800">45 小时</span>
-              </div>
-              <div class="flex justify-between items-center text-sm">
-                <span class="text-surface-500">完成练习</span>
-                <span class="font-semibold text-surface-800">120 题</span>
-              </div>
-              <div class="flex justify-between items-center text-sm">
-                <span class="text-surface-500">获得徽章</span>
-                <span class="font-semibold text-surface-800">8 个</span>
-              </div>
-              <div class="flex justify-between items-center text-sm">
-                <span class="text-surface-500">连续学习</span>
-                <span class="font-semibold text-emerald-600">7 天</span>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <!-- 右侧内容 -->
-        <div class="lg:col-span-2 space-y-8">
-          <!-- 能力分析 -->
-          <section class="bg-white rounded-2xl border border-surface-100 p-6">
-            <div class="flex justify-between items-center mb-5">
-              <h2 class="text-lg font-bold text-surface-900">能力分析</h2>
-              <div class="flex items-center gap-1.5">
-                <button
-                  v-for="track in tracks"
-                  :key="track"
-                  :class="['px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
-                    selectedTrack === track ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-500 hover:bg-surface-200']"
-                  @click="selectedTrack = track"
-                >{{ track }}</button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <h3 class="text-sm font-semibold text-surface-500 mb-3 uppercase tracking-wide">能力雷达图</h3>
-                <div class="w-full h-64" ref="radarChartRef"></div>
               </div>
               <div>
-                <h3 class="text-sm font-semibold text-surface-500 mb-3 uppercase tracking-wide">能力成长趋势</h3>
-                <div class="w-full h-64" ref="growthChartRef"></div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">实习次数</label>
+                <input v-model.number="form.internship_count" type="number" min="0" class="input-field" placeholder="请输入实习次数">
+              </div>
+            </div>
+
+            <div v-else class="grid gap-5 pt-6 md:grid-cols-2">
+              <div v-for="field in profileFields" :key="field.label" class="rounded-[22px] bg-surface-50 px-5 py-4">
+                <p class="metric-label">{{ field.label }}</p>
+                <p class="mt-3 text-base font-semibold text-surface-900">{{ field.value }}</p>
               </div>
             </div>
           </section>
 
-          <!-- 最近活动 -->
-          <section class="bg-white rounded-2xl border border-surface-100 p-6">
-            <h2 class="text-lg font-bold text-surface-900 mb-1">最近活动</h2>
-            <p class="text-xs text-surface-400 mb-5">最近的平台使用记录</p>
-            <div class="divide-y divide-surface-100">
-              <div v-for="activity in activities" :key="activity.id" class="flex items-center justify-between py-3.5 first:pt-0 last:pb-0">
-                <div class="flex items-center gap-3">
-                  <div :class="['w-9 h-9 rounded-xl flex items-center justify-center', activity.iconBg]">
-                    <iconify-icon :class="['text-lg', activity.iconColor]" :icon="activity.icon"></iconify-icon>
+          <section class="rounded-[32px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-8">
+            <div>
+              <p class="metric-label">能力分析</p>
+              <h2 class="mt-2 text-2xl font-bold text-surface-900">{{ currentTrack.label }}</h2>
+            </div>
+
+            <div class="mt-6 grid gap-8 lg:grid-cols-2">
+              <div>
+                <p class="text-sm font-semibold text-surface-900">能力雷达</p>
+                <div ref="radarChartRef" class="mt-4 h-72 w-full"></div>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-surface-900">成长趋势</p>
+                <div ref="growthChartRef" class="mt-4 h-72 w-full"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div class="surface-panel px-6 py-6">
+              <p class="metric-label">最近活动</p>
+              <h2 class="mt-2 text-2xl font-bold text-surface-900">最近在平台上的动作</h2>
+              <div class="mt-6">
+                <div v-for="activity in activities" :key="activity.id" class="list-row">
+                  <div class="flex gap-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="activity.iconBg">
+                      <iconify-icon :icon="activity.icon" :class="['text-xl', activity.iconColor]"></iconify-icon>
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-surface-900">{{ activity.title }}</p>
+                      <p class="mt-1 text-sm leading-6 text-surface-500">{{ activity.description }}</p>
+                    </div>
                   </div>
+                  <span class="text-xs text-surface-400">{{ activity.time }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="surface-panel px-6 py-6">
+              <p class="metric-label">推荐课程</p>
+              <h2 class="mt-2 text-2xl font-bold text-surface-900">围绕短板的下一步建议</h2>
+              <div class="mt-6">
+                <div v-for="course in courses" :key="course.title" class="list-row">
                   <div>
-                    <div class="text-sm font-medium text-surface-800">{{ activity.title }}</div>
-                    <div class="text-xs text-surface-400 mt-0.5">{{ activity.description }}</div>
+                    <p class="text-sm font-semibold text-surface-900">{{ course.title }}</p>
+                    <p class="mt-1 text-sm leading-6 text-surface-500">{{ course.desc }}</p>
                   </div>
-                </div>
-                <span class="text-xs text-surface-300">{{ activity.time }}</span>
-              </div>
-            </div>
-          </section>
-
-          <!-- 推荐课程 -->
-          <section class="bg-white rounded-2xl border border-surface-100 p-6">
-            <h2 class="text-lg font-bold text-surface-900 mb-1">推荐课程</h2>
-            <p class="text-xs text-surface-400 mb-5">针对你的技能短板个性化推荐</p>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="border border-surface-200 rounded-xl p-4 hover:border-primary-300 hover:bg-primary-50/30 transition-colors cursor-pointer">
-                <h3 class="text-sm font-semibold text-surface-800 mb-1.5">分布式系统设计实战</h3>
-                <p class="text-xs text-surface-500 mb-4">深入学习分布式系统的设计原理和实践技巧</p>
-                <div class="flex justify-between items-center">
-                  <span class="text-xs text-surface-400">12 小时课程</span>
-                  <button class="bg-primary-600 text-white px-4 py-1.5 rounded-lg text-xs font-medium hover:bg-primary-700 transition-colors">开始学习</button>
-                </div>
-              </div>
-              <div class="border border-surface-200 rounded-xl p-4 hover:border-primary-300 hover:bg-primary-50/30 transition-colors cursor-pointer">
-                <h3 class="text-sm font-semibold text-surface-800 mb-1.5">高并发系统优化</h3>
-                <p class="text-xs text-surface-500 mb-4">学习高并发系统的设计和优化技巧</p>
-                <div class="flex justify-between items-center">
-                  <span class="text-xs text-surface-400">10 小时课程</span>
-                  <button class="bg-primary-600 text-white px-4 py-1.5 rounded-lg text-xs font-medium hover:bg-primary-700 transition-colors">开始学习</button>
+                  <button class="btn-tonal shrink-0">开始学习</button>
                 </div>
               </div>
             </div>
           </section>
         </div>
-      </div>
+      </section>
     </main>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
-import { useAuthStore } from '@/stores/auth'
 import { getProfile, updateProfile, uploadAvatar } from '@/api/auth'
+import { useAuthStore } from '@/stores/auth'
 
 const BASE_URL = 'http://localhost:8000'
 const auth = useAuthStore()
@@ -252,12 +264,6 @@ const user = reactive({
   avatar_url: '',
 })
 
-const avatarSrc = computed(() => {
-  if (user.avatar_url) return BASE_URL + user.avatar_url
-  const initial = encodeURIComponent(user.name?.[0] || user.phone?.[0] || '?')
-  return `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect fill="%234F46E5" width="96" height="96" rx="48"/><text x="48" y="62" text-anchor="middle" fill="white" font-size="36" font-family="sans-serif">${initial}</text></svg>`
-})
-
 const form = reactive({
   name: '',
   school: '',
@@ -273,6 +279,12 @@ const form = reactive({
 
 const displayName = computed(() => user.name || user.phone || user.email || '用户')
 
+const avatarSrc = computed(() => {
+  if (user.avatar_url) return BASE_URL + user.avatar_url
+  const initial = encodeURIComponent(displayName.value[0] || '求')
+  return `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect fill="%23315FD6" width="96" height="96" rx="48"/><text x="48" y="62" text-anchor="middle" fill="white" font-size="36" font-family="sans-serif">${initial}</text></svg>`
+})
+
 const stats = reactive({
   competitiveness: 82.4,
   competitivenessChange: 2.1,
@@ -282,16 +294,93 @@ const stats = reactive({
   rank: 'TOP 15%',
 })
 
+const tracks = [
+  {
+    key: 'backend',
+    label: '后端开发',
+    radar: [85, 78, 92, 88, 70],
+    growth: [62, 65, 71, 75, 79, 82],
+  },
+  {
+    key: 'frontend',
+    label: '前端开发',
+    radar: [78, 72, 80, 68, 82],
+    growth: [58, 61, 67, 70, 74, 77],
+  },
+  {
+    key: 'algorithm',
+    label: '算法工程',
+    radar: [90, 84, 68, 76, 73],
+    growth: [55, 58, 63, 69, 73, 76],
+  },
+  {
+    key: 'product',
+    label: '产品经理',
+    radar: [70, 65, 74, 80, 88],
+    growth: [60, 63, 66, 70, 75, 78],
+  },
+]
+
+const selectedTrack = ref('backend')
+const currentTrack = computed(() => tracks.find((item) => item.key === selectedTrack.value) || tracks[0])
+
+const activities = [
+  {
+    id: 1,
+    icon: 'mdi:file-certificate-outline',
+    iconBg: 'bg-primary-50',
+    iconColor: 'text-primary-700',
+    title: '完成《分布式事务》专项测评',
+    description: '得分 92/100，超过 95% 的同学，基础已经比较稳。',
+    time: '昨天 14:20',
+  },
+  {
+    id: 2,
+    icon: 'mdi:robot-outline',
+    iconBg: 'bg-secondary-50',
+    iconColor: 'text-secondary-700',
+    title: '完成一轮 AI 模拟面试',
+    description: '当前主要短板集中在表达颗粒度和系统设计展开方式。',
+    time: '2026-04-10',
+  },
+  {
+    id: 3,
+    icon: 'mdi:file-document-edit-outline',
+    iconBg: 'bg-accent-50',
+    iconColor: 'text-accent-600',
+    title: '生成简历 V4.2',
+    description: '最近一次修改已经同步到当前求职资料。',
+    time: '2026-04-09',
+  },
+]
+
+const courses = [
+  { title: '分布式系统设计实战', desc: '适合继续补齐后端岗高频追问中的缓存、消息队列和一致性问题。' },
+  { title: '高并发系统优化', desc: '用更接近真实系统的场景训练你的工程判断和问题定位能力。' },
+]
+
+const profileFields = computed(() => [
+  { label: '学校', value: user.school || '未填写' },
+  { label: '学校层次', value: user.school_tier || '未填写' },
+  { label: '学历', value: user.degree || '未填写' },
+  { label: '专业', value: user.major || '未填写' },
+  { label: '毕业年份', value: user.graduation_year || '未填写' },
+  { label: '目标岗位', value: user.target_position || '未填写' },
+  { label: '目标城市', value: user.target_city || '未填写' },
+  { label: '实习次数', value: `${user.internship_count || 0} 次` },
+])
+
 const loadProfile = async () => {
   try {
     const res = await getProfile()
     if (res.code === 0 && res.data) {
       Object.assign(user, res.data)
       auth.setUser(res.data)
+      return
     }
-  } catch {
-    if (auth.user) Object.assign(user, auth.user)
-  }
+  } catch {}
+
+  if (auth.user) Object.assign(user, auth.user)
 }
 
 const startEdit = () => {
@@ -324,21 +413,22 @@ const saveProfile = async () => {
       editing.value = false
       savingMsg.value = '保存成功'
       setTimeout(() => { savingMsg.value = '' }, 2000)
-    } else {
-      savingMsg.value = res.message || '保存失败'
+      return
     }
-  } catch (e) {
-    savingMsg.value = e.response?.data?.message || '保存失败，请检查网络'
+    savingMsg.value = res.message || '保存失败'
+  } catch (error) {
+    savingMsg.value = error.response?.data?.message || '保存失败，请检查网络连接'
   }
 }
 
-const handleAvatarChange = async (e) => {
-  const file = e.target.files?.[0]
+const handleAvatarChange = async (event) => {
+  const file = event.target.files?.[0]
   if (!file) return
   if (file.size > 2 * 1024 * 1024) {
     savingMsg.value = '头像文件不能超过 2MB'
     return
   }
+
   uploadingAvatar.value = true
   savingMsg.value = ''
   try {
@@ -351,30 +441,28 @@ const handleAvatarChange = async (e) => {
     } else {
       savingMsg.value = res.message || '上传失败'
     }
-  } catch (err) {
-    savingMsg.value = err.response?.data?.detail || '头像上传失败'
+  } catch (error) {
+    savingMsg.value = error.response?.data?.detail || '头像上传失败'
   } finally {
     uploadingAvatar.value = false
-    e.target.value = ''
+    event.target.value = ''
   }
 }
 
-const selectedTrack = ref('后端开发')
 const radarChartRef = ref(null)
 const growthChartRef = ref(null)
 let radarChart = null
 let growthChart = null
 
-const tracks = ['后端开发', '前端开发', '算法工程师', '产品经理']
-
-const activities = ref([
-  { id: 1, icon: 'mdi:file-certificate-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-600', title: '完成《分布式事务》专项测评', description: '得分：92/100 | 超越 95% 同学', time: '昨天 14:20' },
-  { id: 2, icon: 'mdi:robot', iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600', title: 'AI 模拟面试：字节跳动三面模拟', description: '评分：8.2/10 | 核心缺陷：表达颗粒度不足', time: '2026-04-10' },
-  { id: 3, icon: 'mdi:file-document-edit-outline', iconBg: 'bg-amber-50', iconColor: 'text-amber-600', title: '简历 V4.2 版本生成', description: '系统已同步更新至求职驾驶舱', time: '2026-04-09' },
-])
+const chartPalette = {
+  primary: '#315FD6',
+  border: '#DDE3EC',
+  text: '#64748B',
+}
 
 const initRadarChart = () => {
   if (!radarChartRef.value) return
+  radarChart?.dispose()
   radarChart = echarts.init(radarChartRef.value)
   radarChart.setOption({
     radar: {
@@ -383,50 +471,81 @@ const initRadarChart = () => {
         { name: '底层深度', max: 100 },
         { name: '工程实战', max: 100 },
         { name: '算法能力', max: 100 },
-        { name: '逻辑表达', max: 100 }
+        { name: '逻辑表达', max: 100 },
       ],
-      shape: 'circle', splitNumber: 4,
-      axisName: { color: '#78716C', fontSize: 10 },
-      splitLine: { lineStyle: { color: '#E7E5E4' } },
-      splitArea: { show: false }
+      shape: 'circle',
+      splitNumber: 4,
+      axisName: { color: chartPalette.text, fontSize: 11 },
+      splitLine: { lineStyle: { color: chartPalette.border } },
+      axisLine: { lineStyle: { color: chartPalette.border } },
+      splitArea: { show: false },
     },
     series: [{
       type: 'radar',
       data: [{
-        value: [85, 78, 92, 88, 70],
-        itemStyle: { color: '#4F46E5' },
-        areaStyle: { opacity: 0.08 }
-      }]
-    }]
+        value: currentTrack.value.radar,
+        itemStyle: { color: chartPalette.primary },
+        lineStyle: { color: chartPalette.primary, width: 2.2 },
+        areaStyle: { color: 'rgba(49, 95, 214, 0.12)' },
+      }],
+    }],
   })
 }
 
 const initGrowthChart = () => {
   if (!growthChartRef.value) return
+  growthChart?.dispose()
   growthChart = echarts.init(growthChartRef.value)
   growthChart.setOption({
-    grid: { top: 10, bottom: 40, left: 40, right: 10 },
-    xAxis: { type: 'category', data: ['03/12', '03/18', '03/24', '03/30', '04/05', '04/12'], axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: '#78716C', fontSize: 10 } },
-    yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed', color: '#E7E5E4' } }, axisLabel: { color: '#78716C', fontSize: 10 } },
+    grid: { top: 20, right: 16, bottom: 32, left: 42 },
+    xAxis: {
+      type: 'category',
+      data: ['03/12', '03/18', '03/24', '03/30', '04/05', '04/12'],
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: chartPalette.text, fontSize: 11 },
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: chartPalette.border, type: 'dashed' } },
+      axisLabel: { color: chartPalette.text, fontSize: 11 },
+    },
     series: [{
-      data: [62, 65, 71, 75, 79, 82], type: 'line', smooth: true, symbolSize: 8,
-      itemStyle: { color: '#4F46E5' }, lineStyle: { width: 3 },
-      areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(79, 70, 229, 0.1)' }, { offset: 1, color: 'rgba(79, 70, 229, 0)' }]) }
-    }]
+      type: 'line',
+      smooth: true,
+      symbolSize: 8,
+      data: currentTrack.value.growth,
+      itemStyle: { color: chartPalette.primary },
+      lineStyle: { color: chartPalette.primary, width: 2.5 },
+      areaStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: 'rgba(49, 95, 214, 0.14)' },
+          { offset: 1, color: 'rgba(49, 95, 214, 0)' },
+        ]),
+      },
+    }],
   })
 }
 
-const handleResize = () => { radarChart?.resize(); growthChart?.resize() }
+const resizeCharts = () => {
+  radarChart?.resize()
+  growthChart?.resize()
+}
+
+watch(selectedTrack, () => {
+  initRadarChart()
+  initGrowthChart()
+})
 
 onMounted(async () => {
   await loadProfile()
   initRadarChart()
   initGrowthChart()
-  window.addEventListener('resize', handleResize)
+  window.addEventListener('resize', resizeCharts)
 })
 
 onUnmounted(() => {
-  window.removeEventListener('resize', handleResize)
+  window.removeEventListener('resize', resizeCharts)
   radarChart?.dispose()
   growthChart?.dispose()
 })

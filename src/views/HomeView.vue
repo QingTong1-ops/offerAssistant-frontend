@@ -1,65 +1,106 @@
 <template>
-  <div class="min-h-screen bg-surface-50 flex flex-col">
+  <div class="app-shell">
     <NavBar />
-    <main class="flex-1">
-      <!-- Hero -->
-      <section class="relative overflow-hidden bg-gradient-to-br from-[#0f1729] via-[#1a2744] to-[#1e3a5f] py-20 md:py-28">
-        <div class="absolute inset-0 opacity-20">
-          <div class="absolute top-0 -left-20 w-96 h-96 bg-primary-600 rounded-full blur-3xl"></div>
-          <div class="absolute -bottom-20 right-0 w-96 h-96 bg-emerald-500 rounded-full blur-3xl"></div>
-        </div>
-        <div class="relative max-w-6xl mx-auto px-4 sm:px-6">
-          <div class="flex flex-col md:flex-row items-center justify-between gap-12">
-            <div class="md:w-1/2 max-w-xl">
-              <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/10 rounded-full px-4 py-1.5 mb-6">
-                <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full"></span>
-                <span class="text-xs text-white/60">AI 驱动求职体验</span>
+
+    <main>
+      <section class="section-block pt-12 md:pt-20">
+        <div class="page-shell">
+          <div class="grid gap-12 lg:grid-cols-[minmax(0,1.2fr)_360px] lg:items-start">
+            <div class="max-w-3xl">
+              <div class="hero-chip">
+                <span class="h-2 w-2 rounded-full bg-secondary-500"></span>
+                面向计算机专业同学的校招求职助手
               </div>
-              <h1 class="text-4xl md:text-5xl font-bold text-white mb-5 leading-tight tracking-tight">
-                找到你的<span class="text-primary-300">理想</span>Offer
+              <h1 class="mt-6 text-4xl font-bold leading-tight text-surface-900 md:text-[3.25rem] md:leading-[1.12]">
+                用更清晰的诊断、练习和复盘，
+                <br class="hidden md:block">
+                帮你更稳地拿下目标 Offer。
               </h1>
-              <p class="text-base text-white/50 mb-8 leading-relaxed">
-                从技能诊断到模拟面试，从简历优化到学习规划——AI 全方位提升你的求职竞争力
+              <p class="mt-6 max-w-2xl text-base leading-8 text-surface-600 md:text-lg">
+                Offer 指南针不是“AI 炫技工具”，而是一套围绕校招真实流程设计的求职工作台。
+                从能力诊断、岗位对照，到模拟面试、学习路径和简历迭代，帮助你把准备节奏排清楚。
               </p>
-              <div class="flex flex-wrap gap-3">
-                <router-link to="/diagnose" class="inline-flex items-center gap-2 bg-primary-600 text-white px-6 py-3 rounded-xl font-semibold text-sm hover:bg-primary-700 transition-colors">
-                  开始技能诊断
+
+              <div class="mt-8 flex flex-wrap gap-3">
+                <router-link to="/diagnose" class="btn-primary">
+                  开始能力诊断
                   <iconify-icon icon="mdi:arrow-right" class="text-lg"></iconify-icon>
                 </router-link>
-                <router-link to="/ai-interview" class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/15 text-white px-6 py-3 rounded-xl font-semibold text-sm hover:bg-white/15 transition-colors">
-                  AI 模拟面试
+                <router-link to="/ai-interview" class="btn-secondary">
+                  进入 AI 面试
                 </router-link>
               </div>
-              <p class="mt-8 text-white/40 text-sm">
-                <span class="font-semibold text-white/60">2,000+</span> 同学已加入
+
+              <div class="mt-12 section-divider pt-8">
+                <div class="grid gap-5 sm:grid-cols-3">
+                  <div v-for="stat in heroStats" :key="stat.label">
+                    <p class="metric-label">{{ stat.label }}</p>
+                    <p class="mt-3 text-3xl font-bold text-surface-900">{{ stat.value }}</p>
+                    <p class="mt-2 text-sm leading-6 text-surface-500">{{ stat.desc }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <aside class="surface-panel overflow-hidden">
+              <div class="border-b border-surface-200 bg-primary-50/70 px-6 py-5">
+                <p class="text-sm font-semibold text-primary-700">今日求职动线</p>
+                <p class="mt-2 text-sm leading-6 text-surface-600">
+                  先看清差距，再做针对性准备，避免把时间平均浪费在所有方向上。
+                </p>
+              </div>
+              <div class="px-6 py-6">
+                <div v-for="item in focusSteps" :key="item.title" class="list-row">
+                  <div class="flex gap-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-surface-100 text-primary-600">
+                      <iconify-icon :icon="item.icon" class="text-xl"></iconify-icon>
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-surface-900">{{ item.title }}</p>
+                      <p class="mt-1 text-sm leading-6 text-surface-500">{{ item.desc }}</p>
+                    </div>
+                  </div>
+                  <span class="info-tag">{{ item.tag }}</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="page-shell">
+          <div class="grid gap-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+            <div class="section-header">
+              <span class="eyebrow">核心能力</span>
+              <h2 class="mt-5 text-3xl font-bold text-surface-900">围绕真实求职流程，而不是把功能堆满首页。</h2>
+              <p class="mt-4 text-base leading-8 text-surface-600">
+                首页只保留最关键的入口和说明。需要你做判断、点击、对比的区域才做成独立面板，其余内容通过层级、留白和背景差建立阅读动线。
               </p>
             </div>
-            <!-- 右侧插图 -->
-            <div class="md:w-1/2 flex justify-center">
-              <div class="relative w-72 h-72 md:w-80 md:h-80">
-                <div class="absolute -inset-4 bg-gradient-to-br from-primary-600/20 to-emerald-400/20 rounded-[2rem] blur-xl"></div>
-                <div class="relative bg-white rounded-3xl shadow-2xl p-8 h-full flex flex-col items-center justify-center border border-surface-100">
-                  <div class="w-16 h-16 bg-primary-600 rounded-2xl flex items-center justify-center shadow-lg shadow-primary-600/20 mb-5">
-                    <iconify-icon class="text-3xl text-white" icon="mdi:compass-rose"></iconify-icon>
+
+            <div class="tonal-section px-6 py-6 md:px-8 md:py-8">
+              <div class="grid gap-6 md:grid-cols-2">
+                <router-link
+                  v-for="feature in primaryFeatures"
+                  :key="feature.path"
+                  :to="feature.path"
+                  class="rounded-[22px] border border-surface-200 bg-white px-5 py-5 transition-all duration-200 hover:-translate-y-1 hover:border-primary-200 hover:shadow-soft"
+                >
+                  <div class="flex h-12 w-12 items-center justify-center rounded-2xl" :class="feature.iconBg">
+                    <iconify-icon :icon="feature.icon" :class="['text-2xl', feature.iconColor]"></iconify-icon>
                   </div>
-                  <div class="w-full space-y-2.5">
-                    <div class="flex items-center gap-3 bg-primary-50 rounded-xl px-4 py-2.5">
-                      <iconify-icon class="text-primary-600 text-lg" icon="mdi:magnify-scan"></iconify-icon>
-                      <span class="text-sm font-medium text-surface-700">AI 技能诊断</span>
-                    </div>
-                    <div class="flex items-center gap-3 bg-emerald-50 rounded-xl px-4 py-2.5">
-                      <iconify-icon class="text-emerald-600 text-lg" icon="mdi:robot-outline"></iconify-icon>
-                      <span class="text-sm font-medium text-surface-700">智能模拟面试</span>
-                    </div>
-                    <div class="flex items-center gap-3 bg-amber-50 rounded-xl px-4 py-2.5">
-                      <iconify-icon class="text-amber-600 text-lg" icon="mdi:file-document-edit-outline"></iconify-icon>
-                      <span class="text-sm font-medium text-surface-700">简历智能优化</span>
-                    </div>
+                  <h3 class="mt-5 text-lg font-semibold text-surface-900">{{ feature.title }}</h3>
+                  <p class="mt-2 text-sm leading-6 text-surface-500">{{ feature.desc }}</p>
+                </router-link>
+              </div>
+              <div class="section-divider mt-6 pt-6">
+                <div v-for="item in secondaryFeatures" :key="item.title" class="list-row">
+                  <div>
+                    <p class="text-sm font-semibold text-surface-900">{{ item.title }}</p>
+                    <p class="mt-1 text-sm leading-6 text-surface-500">{{ item.desc }}</p>
                   </div>
-                  <p class="mt-5 text-xs text-surface-400 flex items-center gap-1.5">
-                    <iconify-icon icon="mdi:lightning-bolt" class="text-accent-500 text-sm"></iconify-icon>
-                    Powered by DeepSeek AI
-                  </p>
+                  <router-link :to="item.path" class="btn-tonal shrink-0">查看</router-link>
                 </div>
               </div>
             </div>
@@ -67,60 +108,66 @@
         </div>
       </section>
 
-      <!-- 功能介绍 -->
-      <section class="py-20 md:py-24">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
-          <div class="text-center mb-16">
-            <p class="text-xs font-semibold text-primary-600 tracking-wide uppercase mb-3">核心功能</p>
-            <h2 class="text-3xl font-bold text-surface-900 mb-3">全方位覆盖求职流程</h2>
-            <p class="text-surface-500 max-w-lg mx-auto">从技能诊断到模拟面试，AI 驱动每一步</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
-            <router-link v-for="f in features" :key="f.path" :to="f.path"
-              class="group block text-center">
-              <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-4 group-hover:scale-110 transition-transform duration-300"
-                :class="f.bg">
-                <iconify-icon :class="['text-2xl', f.color]" :icon="f.icon"></iconify-icon>
+      <section class="section-block">
+        <div class="page-shell">
+          <div class="rounded-[32px] border border-surface-200 bg-white px-6 py-8 md:px-10 md:py-10">
+            <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <div>
+                <span class="eyebrow">产品方式</span>
+                <h2 class="mt-5 text-3xl font-bold text-surface-900">像一个靠谱的求职教练，而不是一个会发光的 AI 面板。</h2>
+                <div class="mt-8 grid gap-8 md:grid-cols-2">
+                  <div v-for="point in designPrinciples" :key="point.title">
+                    <div class="accent-line"></div>
+                    <h3 class="mt-4 text-lg font-semibold text-surface-900">{{ point.title }}</h3>
+                    <p class="mt-3 text-sm leading-7 text-surface-600">{{ point.desc }}</p>
+                  </div>
+                </div>
               </div>
-              <h3 class="text-base font-semibold text-surface-800 mb-1.5">{{ f.title }}</h3>
-              <p class="text-sm text-surface-500 leading-relaxed max-w-xs mx-auto">{{ f.desc }}</p>
-            </router-link>
-          </div>
-        </div>
-      </section>
 
-      <!-- 用户评价 -->
-      <section class="py-20 bg-surface-100">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
-          <div class="text-center mb-14">
-            <p class="text-xs font-semibold text-primary-600 tracking-wide uppercase mb-3">用户反馈</p>
-            <h2 class="text-3xl font-bold text-surface-900 mb-3">听听他们的故事</h2>
-            <p class="text-surface-500">来自真实用户的求职成功经历</p>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div v-for="t in testimonials" :key="t.name" class="text-center px-4">
-              <iconify-icon class="text-5xl text-surface-300 mb-4 opacity-50" icon="mdi:format-quote-open"></iconify-icon>
-              <p class="text-surface-600 text-sm leading-relaxed mb-6">"{{ t.quote }}"</p>
-              <div class="flex items-center gap-1.5 justify-center text-accent-400 mb-3">
-                <iconify-icon v-for="i in 5" :key="i" icon="mdi:star" :class="i <= t.stars ? '' : 'opacity-20'"></iconify-icon>
-              </div>
-              <div :class="['w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold mx-auto mb-2', t.avatarBg]">{{ t.initial }}</div>
-              <p class="text-sm font-semibold text-surface-800">{{ t.name }}</p>
-              <p class="text-xs text-surface-400">{{ t.role }}</p>
+              <aside class="surface-subtle px-5 py-5">
+                <p class="text-sm font-semibold text-surface-900">适合谁使用</p>
+                <div class="section-divider mt-4 pt-4">
+                  <div v-for="persona in personas" :key="persona.title" class="list-row">
+                    <div>
+                      <p class="text-sm font-semibold text-surface-900">{{ persona.title }}</p>
+                      <p class="mt-1 text-sm leading-6 text-surface-500">{{ persona.desc }}</p>
+                    </div>
+                    <span class="info-tag">{{ persona.tag }}</span>
+                  </div>
+                </div>
+              </aside>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- CTA -->
-      <section class="py-20">
-        <div class="max-w-2xl mx-auto px-4 text-center">
-          <h2 class="text-2xl md:text-3xl font-bold text-surface-900 mb-3">准备好开始你的求职之旅了吗？</h2>
-          <p class="text-surface-500 mb-8">加入 Offer 指南针，AI 助你拿下理想 Offer</p>
-          <router-link to="/diagnose" class="inline-flex items-center gap-2 bg-primary-600 text-white px-8 py-3 rounded-xl font-semibold text-sm hover:bg-primary-700 transition-colors shadow-lg shadow-primary-600/15">
-            立即开始
-            <iconify-icon icon="mdi:arrow-right" class="text-lg"></iconify-icon>
-          </router-link>
+      <section class="section-block pb-20 md:pb-24">
+        <div class="page-shell">
+          <div class="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-end">
+            <div class="section-header">
+              <span class="eyebrow">用户反馈</span>
+              <h2 class="mt-5 text-3xl font-bold text-surface-900">评价不用堆成三张大卡，几句真实反馈就够。</h2>
+              <p class="mt-4 text-base leading-8 text-surface-600">
+                我们把展示重心放回“为什么这套流程有效”，而不是用一排厚重卡片把阅读节奏打断。
+              </p>
+            </div>
+            <div class="space-y-5">
+              <article
+                v-for="quote in testimonials"
+                :key="quote.name"
+                class="rounded-[24px] border border-surface-200 bg-white px-6 py-5"
+              >
+                <p class="text-sm leading-7 text-surface-700">“{{ quote.quote }}”</p>
+                <div class="mt-4 flex items-center justify-between gap-3 text-sm">
+                  <div>
+                    <p class="font-semibold text-surface-900">{{ quote.name }}</p>
+                    <p class="mt-1 text-surface-500">{{ quote.role }}</p>
+                  </div>
+                  <span class="info-tag">{{ quote.tag }}</span>
+                </div>
+              </article>
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -130,18 +177,59 @@
 <script setup>
 import NavBar from '@/components/NavBar.vue'
 
-const features = [
-  { path: '/diagnose', icon: 'mdi:magnify-scan', bg: 'bg-primary-50', color: 'text-primary-600', title: '技能诊断', desc: '评估技术能力，生成详细报告，精准定位知识盲点' },
-  { path: '/ai-interview', icon: 'mdi:robot-outline', bg: 'bg-emerald-50', color: 'text-emerald-600', title: 'AI 模拟面试', desc: '基于简历定制问题，AI 面试官给出专业反馈' },
-  { path: '/interview-practice', icon: 'mdi:format-list-checks', bg: 'bg-amber-50', color: 'text-amber-600', title: '结构化练习', desc: '针对常见面试问题练习，掌握 STAR 答题法' },
-  { path: '/resume', icon: 'mdi:file-document-edit-outline', bg: 'bg-violet-50', color: 'text-violet-600', title: '简历优化', desc: 'AI 驱动简历分析与优化，提升简历通过率' },
-  { path: '/roadmap', icon: 'mdi:map-marker-path', bg: 'bg-orange-50', color: 'text-orange-600', title: '学习路径', desc: '根据目标岗位定制个性化学习计划' },
-  { path: '/profile', icon: 'mdi:chart-donut', bg: 'bg-rose-50', color: 'text-rose-600', title: '竞争力分析', desc: '多维度竞争力分析，实时追踪成长曲线' },
+const heroStats = [
+  { label: '能力诊断', value: '5 步闭环', desc: '从背景校准、岗位门槛到差距分析，形成可执行判断。' },
+  { label: '面试训练', value: '实时反馈', desc: '边答边看提示、关键词命中和能力维度变化。' },
+  { label: '学习规划', value: '按目标岗位', desc: '把准备时间聚焦在真正影响校招结果的能力缺口上。' },
+]
+
+const focusSteps = [
+  { icon: 'mdi:clipboard-text-outline', title: '先做诊断', desc: '明确你和目标岗位之间还差什么，而不是凭感觉准备。', tag: '第一步' },
+  { icon: 'mdi:robot-outline', title: '再做面试练习', desc: '把表达、项目复盘和技术深度放进模拟对话里反复打磨。', tag: '第二步' },
+  { icon: 'mdi:map-marker-path', title: '最后做路径规划', desc: '根据差距分优先级安排学习节奏，减少无效刷题和无序准备。', tag: '第三步' },
+]
+
+const primaryFeatures = [
+  {
+    path: '/diagnose',
+    icon: 'mdi:chart-box-outline',
+    iconBg: 'bg-primary-50',
+    iconColor: 'text-primary-600',
+    title: '能力诊断',
+    desc: '把你的背景、目标岗位和当前能力放在同一张图上看清楚。',
+  },
+  {
+    path: '/ai-interview',
+    icon: 'mdi:message-processing-outline',
+    iconBg: 'bg-secondary-50',
+    iconColor: 'text-secondary-600',
+    title: 'AI 模拟面试',
+    desc: '围绕简历和岗位要求追问，让练习更接近真实技术面。',
+  },
+]
+
+const secondaryFeatures = [
+  { path: '/resume', title: '简历优化', desc: '把项目经历重写成更有说服力的表达。' },
+  { path: '/skills', title: '技能库', desc: '按主题整理知识点，方便针对性补短板。' },
+  { path: '/roadmap', title: '学习路径', desc: '把接下来几周该做什么排出先后顺序。' },
+]
+
+const designPrinciples = [
+  { title: '先判断，再行动', desc: '产品先回答“你现在在哪、目标在哪、差多少”，再给练习和学习建议，避免功能先行。' },
+  { title: '卡片只用于需要独立对比的内容', desc: '上传、图表、结果摘要这类强交互内容才做成面板，普通说明通过层级与分隔处理。' },
+  { title: '正文左对齐，阅读路径清晰', desc: '除了 Hero 允许居中，说明文、功能解释和工作台内容都回归左对齐阅读。' },
+  { title: '少量 accent，不做满屏发光', desc: '色彩用来建立信任和状态反馈，不用“科技感”去替代产品判断。' },
+]
+
+const personas = [
+  { title: '准备秋招的本科生', desc: '需要快速摸清目标岗位门槛和自己的能力缺口。', tag: '高频' },
+  { title: '刚开始整理简历的同学', desc: '希望把项目经历讲清楚，并尽快进入可复盘的练习状态。', tag: '适用' },
+  { title: '想从刷题转向系统准备的人', desc: '需要一条更完整的能力提升路径，而不是只靠题量堆积。', tag: '推荐' },
 ]
 
 const testimonials = [
-  { name: '李明', initial: '李', role: '字节跳动 · 前端开发', stars: 5, avatarBg: 'bg-primary-600', quote: 'AI 模拟面试功能让我对面试流程更加熟悉，面试官的追问帮我发现了知识盲点，最终成功拿到字节跳动的 Offer！' },
-  { name: '王芳', initial: '王', role: '阿里巴巴 · 后端开发', stars: 5, avatarBg: 'bg-emerald-500', quote: '技能诊断功能帮我精准定位了分布式系统方面的不足，针对性学习后技术面试通过率明显提升。' },
-  { name: '张伟', initial: '张', role: '腾讯 · 产品经理', stars: 4, avatarBg: 'bg-accent-500', quote: '结构化练习让我掌握了产品面试的方法论，简历优化功能也帮我打造了一份更有竞争力的简历。' },
+  { name: '李明', role: '后端开发 · 秋招用户', tag: '诊断后 3 周', quote: '以前我总觉得自己只是项目不够亮眼，用完之后才发现真正的问题是表达逻辑和系统设计深度。' },
+  { name: '王芳', role: '算法岗 · 应届生', tag: '面试复盘', quote: 'AI 模拟面试不是只问题，它会继续追问我为什么这样做，这点对真实面试很有帮助。' },
+  { name: '张伟', role: '前端开发 · 2027 届', tag: '学习路径', quote: '最有用的是它把接下来该学什么排了顺序，我终于不是今天看八股、明天刷题、后天改简历。' },
 ]
 </script>

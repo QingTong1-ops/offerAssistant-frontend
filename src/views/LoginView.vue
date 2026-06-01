@@ -1,92 +1,113 @@
 <template>
-  <div class="min-h-screen bg-surface-50 flex items-center justify-center">
-    <div class="bg-white rounded-2xl border border-surface-200 shadow-sm p-10 w-[420px]">
-      <div class="text-center mb-8">
-        <iconify-icon class="text-5xl text-primary-600 mb-4" icon="mdi:account-circle"></iconify-icon>
-        <h2 class="text-xl font-bold">登录</h2>
-        <p class="text-sm text-surface-400 mt-1">登录 Offer 指南针，开启求职之旅</p>
-      </div>
+  <div class="app-shell">
+    <div class="page-shell flex min-h-screen items-center py-10">
+      <div class="grid w-full gap-10 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center">
+        <section class="max-w-2xl">
+          <span class="eyebrow">欢迎回来</span>
+          <h1 class="mt-5 text-4xl font-bold leading-tight text-surface-900 md:text-5xl">继续你的求职准备，而不是重新进入混乱。</h1>
+          <p class="mt-5 text-base leading-8 text-surface-600">
+            登录后你可以继续查看诊断结果、AI 面试记录和学习路径。这里延续产品的同一套视觉语言，不再是一个孤立的小白框。
+          </p>
 
-      <!-- 登录方式切换 -->
-      <div class="flex bg-surface-100 rounded-lg p-1 mb-6">
-        <button
-          v-for="tab in tabs"
-          :key="tab.key"
-          :class="['flex-1 py-2 text-sm font-medium rounded-md transition-colors',
-            loginMode === tab.key ? 'bg-white text-primary-600 shadow-sm' : 'text-surface-500 hover:text-surface-700']"
-          @click="loginMode = tab.key"
-        >{{ tab.label }}</button>
-      </div>
-
-      <form @submit.prevent="handleLogin" class="space-y-4">
-        <!-- 账号 -->
-        <div>
-          <label class="block text-sm font-medium text-surface-700 mb-1">账号</label>
-          <input
-            v-model="form.account"
-            type="text"
-            placeholder="手机号 / 邮箱"
-            class="w-full px-4 py-2.5 border border-surface-300 rounded-lg text-sm focus:outline-none focus:border-primary-600 focus:ring-1 focus:ring-primary-500"
-            required
-          />
-        </div>
-
-        <!-- 密码模式 -->
-        <div v-if="loginMode === 'password'">
-          <label class="block text-sm font-medium text-surface-700 mb-1">密码</label>
-          <input
-            v-model="form.password"
-            type="password"
-            placeholder="请输入密码"
-            class="w-full px-4 py-2.5 border border-surface-300 rounded-lg text-sm focus:outline-none focus:border-primary-600 focus:ring-1 focus:ring-primary-500"
-            required
-          />
-        </div>
-
-        <!-- 验证码模式 -->
-        <div v-else>
-          <label class="block text-sm font-medium text-surface-700 mb-1">验证码</label>
-          <div class="flex gap-3">
-            <input
-              v-model="form.code"
-              type="text"
-              placeholder="请输入验证码"
-              class="flex-1 px-4 py-2.5 border border-surface-300 rounded-lg text-sm focus:outline-none focus:border-primary-600 focus:ring-1 focus:ring-primary-500"
-              required
-            />
-            <button
-              type="button"
-              :disabled="sendingCode || countdown > 0"
-              class="px-4 py-2.5 text-sm font-medium rounded-lg whitespace-nowrap transition-colors disabled:cursor-not-allowed"
-              :class="countdown > 0 ? 'bg-surface-100 text-surface-400' : 'bg-primary-600 text-white hover:bg-primary-700'"
-              @click="handleSendCode"
-            >{{ countdown > 0 ? `${countdown}s` : '发送验证码' }}</button>
+          <div class="mt-10 grid gap-5 sm:grid-cols-2">
+            <div class="surface-subtle px-5 py-5">
+              <p class="text-sm font-semibold text-surface-900">继续诊断</p>
+              <p class="mt-2 text-sm leading-6 text-surface-500">延续上一次的岗位对照和能力画像。</p>
+            </div>
+            <div class="surface-subtle px-5 py-5">
+              <p class="text-sm font-semibold text-surface-900">查看复盘</p>
+              <p class="mt-2 text-sm leading-6 text-surface-500">回看模拟面试表现和改进建议。</p>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <!-- 错误提示 -->
-        <p v-if="errorMsg" class="text-sm text-rose-500">{{ errorMsg }}</p>
+        <section class="surface-panel px-6 py-7 md:px-8 md:py-8">
+          <div>
+            <p class="text-2xl font-bold text-surface-900">登录</p>
+            <p class="mt-2 text-sm leading-6 text-surface-500">进入 Offer 指南针，继续你的求职工作台。</p>
+          </div>
 
-        <button
-          type="submit"
-          :disabled="loading"
-          class="w-full bg-primary-600 text-white py-2.5 rounded-lg text-sm font-bold hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >{{ loading ? '登录中...' : '登录' }}</button>
-      </form>
+          <div class="mt-6 flex rounded-2xl bg-surface-100 p-1">
+            <button
+              v-for="tab in tabs"
+              :key="tab.key"
+              class="flex-1 rounded-2xl px-4 py-2.5 text-sm font-medium transition-colors"
+              :class="loginMode === tab.key ? 'bg-white text-primary-700 shadow-soft' : 'text-surface-500 hover:text-surface-800'"
+              @click="loginMode = tab.key"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
 
-      <p class="text-center text-sm text-surface-500 mt-6">
-        还没有账号？<router-link to="/register" class="text-primary-600 hover:underline">立即注册</router-link>
-      </p>
-      <p class="text-center mt-3">
-        <router-link to="/" class="text-sm text-surface-400 hover:underline">返回首页</router-link>
-      </p>
+          <form class="mt-6 space-y-4" @submit.prevent="handleLogin">
+            <div>
+              <label class="mb-2 block text-sm font-medium text-surface-700">账号</label>
+              <input
+                v-model="form.account"
+                type="text"
+                placeholder="手机号或邮箱"
+                class="input-field"
+                required
+              />
+            </div>
+
+            <div v-if="loginMode === 'password'">
+              <label class="mb-2 block text-sm font-medium text-surface-700">密码</label>
+              <input
+                v-model="form.password"
+                type="password"
+                placeholder="请输入密码"
+                class="input-field"
+                required
+              />
+            </div>
+
+            <div v-else>
+              <label class="mb-2 block text-sm font-medium text-surface-700">验证码</label>
+              <div class="flex gap-3">
+                <input
+                  v-model="form.code"
+                  type="text"
+                  placeholder="请输入验证码"
+                  class="input-field flex-1"
+                  required
+                />
+                <button
+                  type="button"
+                  :disabled="sendingCode || countdown > 0"
+                  class="btn-tonal shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
+                  @click="handleSendCode"
+                >
+                  {{ countdown > 0 ? `${countdown}s` : '发送验证码' }}
+                </button>
+              </div>
+            </div>
+
+            <p v-if="errorMsg" class="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-600">{{ errorMsg }}</p>
+
+            <button
+              type="submit"
+              :disabled="loading"
+              class="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {{ loading ? '登录中...' : '登录' }}
+            </button>
+          </form>
+
+          <div class="section-divider mt-6 pt-6 text-sm text-surface-500">
+            还没有账号？
+            <router-link to="/register" class="font-semibold text-primary-700">立即注册</router-link>
+          </div>
+          <router-link to="/" class="mt-4 inline-flex text-sm text-surface-500 hover:text-primary-700">返回首页</router-link>
+        </section>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { login, loginByCode, sendCode } from '@/api/auth'
 
@@ -124,14 +145,14 @@ const handleSendCode = async () => {
     await sendCode({ account: form.account, code_type: 'login' })
     countdown.value = 60
     countdownTimer = setInterval(() => {
-      countdown.value--
+      countdown.value -= 1
       if (countdown.value <= 0) {
         clearInterval(countdownTimer)
         countdownTimer = null
       }
     }, 1000)
-  } catch (e) {
-    errorMsg.value = e.response?.data?.message || '发送验证码失败'
+  } catch (error) {
+    errorMsg.value = error.response?.data?.message || '发送验证码失败'
   } finally {
     sendingCode.value = false
   }
@@ -141,23 +162,20 @@ const handleLogin = async () => {
   loading.value = true
   errorMsg.value = ''
   try {
-    let res
-    if (loginMode.value === 'password') {
-      res = await login({ account: form.account, password: form.password })
-    } else {
-      res = await loginByCode({ account: form.account, code: form.code })
-    }
-    // res = { code, message, data: { access_token, token_type, expires_in } }
-    if (res.code === 0 && res.data) {
-      auth.login(res.data.access_token)
+    const response = loginMode.value === 'password'
+      ? await login({ account: form.account, password: form.password })
+      : await loginByCode({ account: form.account, code: form.code })
+
+    if (response.code === 0 && response.data) {
+      auth.login(response.data.access_token)
       await auth.fetchUser()
-      const redirect = route.query.redirect || '/'
-      router.push(redirect)
-    } else {
-      errorMsg.value = res.message || '登录失败'
+      router.push(route.query.redirect || '/')
+      return
     }
-  } catch (e) {
-    errorMsg.value = e.response?.data?.message || '登录失败，请检查网络连接'
+
+    errorMsg.value = response.message || '登录失败'
+  } catch (error) {
+    errorMsg.value = error.response?.data?.message || '登录失败，请检查网络连接'
   } finally {
     loading.value = false
   }

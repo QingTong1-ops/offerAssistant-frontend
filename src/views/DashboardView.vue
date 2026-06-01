@@ -1,4 +1,65 @@
 <template>
-  <div class="min-h-screen bg-surface-50"><NavBar /><main class="max-w-[800px] mx-auto px-8 py-16 text-center"><h1 class="text-2xl font-bold mb-4">数据看板</h1><p class="text-sm text-surface-400">开发者 D 正在实现中</p></main></div>
+  <div class="app-shell">
+    <NavBar />
+    <main class="page-shell py-10 md:py-12">
+      <div class="max-w-3xl">
+        <span class="eyebrow">Dashboard</span>
+        <h1 class="mt-5 text-3xl font-bold text-surface-900 md:text-4xl">你的求职进度不该被一堆悬浮小卡片切碎。</h1>
+        <p class="mt-4 text-base leading-8 text-surface-600">
+          这里先给出一个新的看板骨架：上面是最值得看的指标条，下面是诊断、面试和学习路径三个连续区块。后续接数据时可以直接往这套结构里填。
+        </p>
+      </div>
+
+      <section class="metric-strip mt-8">
+        <div v-for="metric in metrics" :key="metric.label" class="metric-item">
+          <p class="metric-label">{{ metric.label }}</p>
+          <p class="metric-value">{{ metric.value }}</p>
+          <p class="mt-2 text-sm text-surface-500">{{ metric.desc }}</p>
+        </div>
+      </section>
+
+      <section class="mt-10 rounded-[32px] border border-surface-200 bg-white px-6 py-8 md:px-8">
+        <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div>
+            <h2 class="text-2xl font-bold text-surface-900">接下来最值得做的三件事</h2>
+            <div class="mt-6">
+              <div v-for="item in actions" :key="item.title" class="list-row">
+                <div class="flex gap-4">
+                  <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-sm font-semibold text-primary-700">{{ item.index }}</span>
+                  <div>
+                    <p class="text-sm font-semibold text-surface-900">{{ item.title }}</p>
+                    <p class="mt-1 text-sm leading-6 text-surface-500">{{ item.desc }}</p>
+                  </div>
+                </div>
+                <span class="info-tag">{{ item.tag }}</span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="surface-subtle px-5 py-5">
+            <p class="text-sm font-semibold text-surface-900">看板说明</p>
+            <p class="mt-4 text-sm leading-7 text-surface-600">
+              未来这里适合放最近一次诊断结论、AI 面试变化趋势和路径完成度。结构上不再默认所有内容都变成卡片，而是保留主次清晰的阅读区域。
+            </p>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
 </template>
-<script setup>import NavBar from '@/components/NavBar.vue'</script>
+
+<script setup>
+import NavBar from '@/components/NavBar.vue'
+
+const metrics = [
+  { label: '诊断匹配度', value: '72%', desc: '你的当前能力与目标岗位的综合重合度。' },
+  { label: '最近面试评分', value: '7.8', desc: '最近一次 AI 面试的总体表现。' },
+  { label: '路径完成度', value: '41%', desc: '学习路径中已完成的内容比例。' },
+]
+
+const actions = [
+  { index: 1, title: '优先补齐系统与工程短板', desc: '围绕缓存、消息队列和服务设计做一次专题冲刺。', tag: '高优先级' },
+  { index: 2, title: '把项目经历重写成面试叙述', desc: '确保能说清背景、动作、结果和指标，而不是只列技术栈。', tag: '本周' },
+  { index: 3, title: '继续两轮模拟面试', desc: '用练习验证补短板后的表达效果和追问应对。', tag: '建议' },
+]
+</script>
