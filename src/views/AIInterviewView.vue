@@ -5,13 +5,8 @@
     <main v-if="phase === 'prepare'" class="page-shell py-10 md:py-14">
       <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
         <section class="max-w-3xl">
-          <span class="eyebrow">AI 面试</span>
-          <h1 class="mt-5 text-3xl font-bold leading-tight text-surface-900 md:text-4xl">
-            先把简历和目标讲清楚，再进入一次更像真实技术面的对话。
-          </h1>
-          <p class="mt-4 text-base leading-8 text-surface-600">
-            这里不再是一个居中的上传卡片，而是清楚分成准备说明和启动操作两部分。你可以上传 PDF 简历让问题更贴近个人经历，也可以直接开始通用技术面试。
-          </p>
+          <h1 class="text-2xl font-bold leading-tight text-surface-900 md:text-3xl" style="letter-spacing: -0.02em;">AI 模拟面试</h1>
+          <p class="mt-2 text-sm leading-6 text-surface-500">上传简历获得定制追问，或直接进入通用技术面试。</p>
 
           <div class="mt-8 rounded-[28px] border border-surface-200 bg-white px-6 py-6">
             <div v-for="item in prepareFlow" :key="item.title" class="list-row">
@@ -844,18 +839,21 @@ onUnmounted(() => {
 <style scoped>
 .chat-bubble {
   border-radius: 18px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .chat-bubble-ai {
-  background: #ffffff;
-  border: 1px solid #dde3ec;
+  background: linear-gradient(155deg, #FFFFFF, #FCFCFE);
+  border: 1px solid rgba(221, 227, 236, 0.6);
   color: #475569;
   border-top-left-radius: 6px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
 }
 
 .chat-bubble-user {
-  background: #315fd6;
+  background: linear-gradient(145deg, #3F73E0, #315FD6);
   color: #ffffff;
   border-top-right-radius: 6px;
+  box-shadow: 0 2px 8px rgba(49, 95, 214, 0.2);
 }
 </style>

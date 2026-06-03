@@ -3,12 +3,9 @@
     <NavBar />
 
     <main class="page-shell py-10 md:py-12">
-      <div class="max-w-3xl">
-        <span class="eyebrow">技能库</span>
-        <h1 class="mt-5 text-3xl font-bold text-surface-900 md:text-4xl">把技能整理成可判断、可追踪的能力地图，而不是一排排小卡片。</h1>
-        <p class="mt-4 text-base leading-8 text-surface-600">
-          这个页面现在更像技能工作台。左侧用来切换分类和看整体状态，右侧则是连续的技能列表和推荐资源，阅读节奏会更清楚。
-        </p>
+      <div>
+        <h1 class="text-2xl font-bold text-surface-900 md:text-3xl" style="letter-spacing: -0.02em;">技能库</h1>
+        <p class="mt-2 text-sm leading-6 text-surface-500">按分类查看和追踪你的能力掌握情况。</p>
       </div>
 
       <section class="metric-strip mt-8">

@@ -4,12 +4,9 @@
 
     <main class="page-shell py-10 md:py-12">
       <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-        <div class="max-w-3xl">
-          <span class="eyebrow">面试历史</span>
-          <h1 class="mt-5 text-3xl font-bold text-surface-900 md:text-4xl">把每次模拟面试沉淀成连续记录，而不是一排零散卡片。</h1>
-          <p class="mt-4 text-base leading-8 text-surface-600">
-            这里会保留你的面试结果、分数和关键总结。整体改成更接近工作台的列表布局，方便查找、比较和继续复盘。
-          </p>
+        <div>
+          <h1 class="text-2xl font-bold text-surface-900 md:text-3xl" style="letter-spacing: -0.02em;">面试历史</h1>
+          <p class="mt-2 text-sm leading-6 text-surface-500">查看每次模拟面试的得分、总结和改进建议。</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <div class="relative">

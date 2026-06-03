@@ -8,6 +8,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"MiSans"', '"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+        display: ['"MiSans Demibold"', '"MiSans"', '"Noto Sans SC"', 'sans-serif'],
       },
       colors: {
         primary: {
@@ -56,10 +57,46 @@ export default {
           800: '#1F2A37',
           900: '#0F172A',
         },
+        warm: {
+          50: '#FEFDFB',
+          100: '#FBF8F4',
+          200: '#F5F0E8',
+          300: '#EDE5D8',
+        },
       },
       boxShadow: {
-        soft: '0 14px 30px rgba(15, 23, 42, 0.08)',
-        lift: '0 22px 48px rgba(35, 53, 111, 0.12)',
+        soft: '0 2px 8px rgba(15, 23, 42, 0.04), 0 12px 28px rgba(15, 23, 42, 0.06)',
+        lift: '0 4px 12px rgba(35, 53, 111, 0.06), 0 20px 44px rgba(35, 53, 111, 0.10)',
+        inner: 'inset 0 2px 4px rgba(15, 23, 42, 0.04)',
+        glow: '0 0 0 1px rgba(49, 95, 214, 0.08), 0 8px 24px rgba(49, 95, 214, 0.10)',
+      },
+      borderRadius: {
+        '4xl': '2rem',
+        '5xl': '2.5rem',
+      },
+      animation: {
+        'fade-up': 'fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'fade-in': 'fadeIn 0.5s ease forwards',
+        'slide-in': 'slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'scale-in': 'scaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+      },
+      keyframes: {
+        fadeUp: {
+          '0%': { opacity: '0', transform: 'translateY(16px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        slideIn: {
+          '0%': { opacity: '0', transform: 'translateX(-12px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        scaleIn: {
+          '0%': { opacity: '0', transform: 'scale(0.96)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
       },
     },
   },

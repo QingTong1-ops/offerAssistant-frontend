@@ -3,12 +3,9 @@
     <NavBar />
 
     <main class="page-shell py-10 md:py-12">
-      <div class="max-w-3xl">
-        <span class="eyebrow">简历优化</span>
-        <h1 class="mt-5 text-3xl font-bold text-surface-900 md:text-4xl">让简历编辑更像一条有顺序的优化流程，而不是左右堆满编辑卡片。</h1>
-        <p class="mt-4 text-base leading-8 text-surface-600">
-          页面现在按模块导航、正文编辑和建议侧栏来组织。真正需要持续编辑的内容放在主区域，AI 建议和岗位匹配信息放在辅助列里，不再打断阅读。
-        </p>
+      <div>
+        <h1 class="text-2xl font-bold text-surface-900 md:text-3xl" style="letter-spacing: -0.02em;">简历优化</h1>
+        <p class="mt-2 text-sm leading-6 text-surface-500">逐模块编辑简历，获取 AI 改写建议。</p>
       </div>
 
       <section class="mt-10 grid gap-8 xl:grid-cols-[280px_minmax(0,1fr)]">

@@ -3,12 +3,9 @@
     <NavBar />
 
     <main class="page-shell py-10 md:py-12">
-      <div class="max-w-3xl">
-        <span class="eyebrow">结构化练习</span>
-        <h1 class="mt-5 text-3xl font-bold text-surface-900 md:text-4xl">把练习题按主题和难度组织好，让训练像准备计划，不像随手刷题。</h1>
-        <p class="mt-4 text-base leading-8 text-surface-600">
-          这里保留真正需要比较的题目列表，分类、难度和统计信息则回到更安静的侧栏里。这样你可以先决定练什么，再进入具体练习。
-        </p>
+      <div>
+        <h1 class="text-2xl font-bold text-surface-900 md:text-3xl" style="letter-spacing: -0.02em;">结构化练习</h1>
+        <p class="mt-2 text-sm leading-6 text-surface-500">按主题和难度选择练习题，追踪训练进度。</p>
       </div>
 
       <section class="metric-strip mt-8">

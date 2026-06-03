@@ -2,40 +2,42 @@
   <div class="app-shell">
     <NavBar title="能力诊断" />
 
-    <section class="border-b border-surface-200/80 bg-white/80">
-      <div class="page-shell py-8">
-        <span class="eyebrow">核心流程</span>
-        <div class="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-end">
-          <div>
-            <h1 class="text-3xl font-bold text-surface-900 md:text-4xl">先看清自己和目标岗位的差距，再决定该怎么准备。</h1>
-            <p class="mt-4 max-w-3xl text-base leading-8 text-surface-600">
-              诊断页不再把每一块内容都做成卡片，而是保留连续的阅读和填写流。你可以顺着步骤完成信息校准、岗位对照、多维评估和结果生成，右侧洞察会实时更新。
-            </p>
+    <section style="border-bottom: 1px solid rgba(221, 227, 236, 0.5); background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(250,251,254,0.8));">
+      <div class="page-shell py-9">
+        <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-end">
+          <div class="animate-fade-up opacity-0">
+            <h1 class="text-2xl font-bold text-surface-900 md:text-3xl" style="letter-spacing: -0.02em;">能力诊断</h1>
+            <p class="mt-2 text-sm leading-6 text-surface-500">完成 5 个步骤，生成你与目标岗位的差距分析报告。</p>
           </div>
-          <div class="surface-subtle px-5 py-5">
+          <div class="surface-subtle px-5 py-5 animate-scale-in opacity-0 stagger-2">
             <p class="metric-label">当前进度</p>
-            <p class="mt-3 text-4xl font-bold text-surface-900">0{{ currentStep }}</p>
+            <p class="mt-3 text-4xl font-bold text-surface-900" style="letter-spacing: -0.03em;">0{{ currentStep }}</p>
             <p class="mt-2 text-sm leading-6 text-surface-500">{{ stepItems[currentStep - 1].desc }}</p>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="border-b border-surface-200/80 bg-white/70">
+    <section style="border-bottom: 1px solid rgba(221, 227, 236, 0.4); background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(8px);">
       <div class="page-shell py-5">
         <div class="flex gap-3 overflow-x-auto">
           <button
             v-for="item in stepItems"
             :key="item.step"
-            class="min-w-[196px] rounded-[22px] border px-4 py-4 text-left transition-colors"
+            class="min-w-[196px] rounded-[22px] px-4 py-4 text-left transition-all duration-300"
             :class="currentStep === item.step
-              ? 'border-primary-200 bg-primary-50'
+              ? 'text-primary-700'
               : currentStep > item.step
-                ? 'border-secondary-200 bg-secondary-50/70'
-                : 'border-surface-200 bg-white'"
+                ? ''
+                : ''"
+            :style="currentStep === item.step
+              ? 'background: linear-gradient(135deg, rgba(49, 95, 214, 0.08), rgba(49, 95, 214, 0.03)); border: 1px solid rgba(49, 95, 214, 0.15); box-shadow: 0 2px 8px rgba(49, 95, 214, 0.06);'
+              : currentStep > item.step
+                ? 'background: linear-gradient(135deg, rgba(23, 128, 107, 0.06), rgba(23, 128, 107, 0.02)); border: 1px solid rgba(23, 128, 107, 0.12);'
+                : 'background: white; border: 1px solid rgba(221, 227, 236, 0.6);'"
             @click="goToStep(item.step)"
           >
-            <p class="text-xs font-semibold uppercase tracking-[0.16em]" :class="currentStep >= item.step ? 'text-primary-700' : 'text-surface-500'">
+            <p class="text-xs font-semibold uppercase tracking-[0.14em]" :class="currentStep >= item.step ? 'text-primary-700' : 'text-surface-500'">
               Step {{ item.step }}
             </p>
             <p class="mt-2 text-sm font-semibold text-surface-900">{{ item.title }}</p>

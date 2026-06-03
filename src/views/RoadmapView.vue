@@ -3,12 +3,10 @@
     <NavBar />
 
     <main class="page-shell py-10 md:py-12">
-      <div class="max-w-3xl">
-        <span class="eyebrow">学习路径</span>
-        <h1 class="mt-5 text-3xl font-bold text-surface-900 md:text-4xl">把“接下来该学什么”排出顺序，而不是收藏一堆看不完的路径卡片。</h1>
-        <p class="mt-4 text-base leading-8 text-surface-600">
-          路径页现在更强调筛选、比较和行动。真正需要独立成块的只有每条路径本身，筛选条件和解释都回到更自然的版式中。
-        </p>
+      <div>
+        <!-- <h1 class=”text-2xl font-bold text-surface-900 md:text-3xl” style=”letter-spacing: -0.02em;”>学习路径</h1> -->
+        <h1 class="text-2xl font-bold leading-tight text-surface-900 md:text-3xl" style="letter-spacing: -0.02em;">学习路径</h1>
+        <p class=”mt-2 text-sm leading-6 text-surface-500”>根据目标岗位生成优先级明确的学习计划。</p>
       </div>
 
       <section class="metric-strip mt-8">

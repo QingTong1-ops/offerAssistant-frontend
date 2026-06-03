@@ -1,38 +1,41 @@
 <template>
-  <div class="app-shell">
-    <div class="page-shell flex min-h-screen items-center py-10">
-      <div class="grid w-full gap-10 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center">
-        <section class="max-w-2xl">
+  <div class="app-shell relative overflow-hidden">
+    <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(ellipse at 70% 30%, rgba(49, 95, 214, 0.04) 0%, transparent 50%), radial-gradient(ellipse at 20% 80%, rgba(23, 128, 107, 0.03) 0%, transparent 40%);"></div>
+
+    <div class="page-shell relative flex min-h-screen items-center py-10">
+      <div class="grid w-full gap-12 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center">
+        <section class="max-w-2xl animate-fade-up opacity-0">
           <span class="eyebrow">欢迎回来</span>
-          <h1 class="mt-5 text-4xl font-bold leading-tight text-surface-900 md:text-5xl">继续你的求职准备，而不是重新进入混乱。</h1>
-          <p class="mt-5 text-base leading-8 text-surface-600">
+          <h1 class="mt-6 text-4xl font-bold leading-tight text-surface-900 md:text-5xl" style="letter-spacing: -0.03em;">继续你的求职准备，而不是重新进入混乱。</h1>
+          <p class="mt-5 text-base leading-8 text-surface-600 text-pretty">
             登录后你可以继续查看诊断结果、AI 面试记录和学习路径。这里延续产品的同一套视觉语言，不再是一个孤立的小白框。
           </p>
 
           <div class="mt-10 grid gap-5 sm:grid-cols-2">
-            <div class="surface-subtle px-5 py-5">
+            <div class="surface-subtle px-5 py-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-soft">
               <p class="text-sm font-semibold text-surface-900">继续诊断</p>
               <p class="mt-2 text-sm leading-6 text-surface-500">延续上一次的岗位对照和能力画像。</p>
             </div>
-            <div class="surface-subtle px-5 py-5">
+            <div class="surface-subtle px-5 py-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-soft">
               <p class="text-sm font-semibold text-surface-900">查看复盘</p>
               <p class="mt-2 text-sm leading-6 text-surface-500">回看模拟面试表现和改进建议。</p>
             </div>
           </div>
         </section>
 
-        <section class="surface-panel px-6 py-7 md:px-8 md:py-8">
+        <section class="surface-panel px-6 py-7 md:px-8 md:py-8 animate-scale-in opacity-0 stagger-2">
           <div>
-            <p class="text-2xl font-bold text-surface-900">登录</p>
+            <p class="text-2xl font-bold text-surface-900" style="letter-spacing: -0.02em;">登录</p>
             <p class="mt-2 text-sm leading-6 text-surface-500">进入 Offer 指南针，继续你的求职工作台。</p>
           </div>
 
-          <div class="mt-6 flex rounded-2xl bg-surface-100 p-1">
+          <div class="mt-6 flex rounded-2xl p-1" style="background: linear-gradient(145deg, #F3F5FA, #EEF1F6);">
             <button
               v-for="tab in tabs"
               :key="tab.key"
-              class="flex-1 rounded-2xl px-4 py-2.5 text-sm font-medium transition-colors"
-              :class="loginMode === tab.key ? 'bg-white text-primary-700 shadow-soft' : 'text-surface-500 hover:text-surface-800'"
+              class="flex-1 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-300"
+              :class="loginMode === tab.key ? 'bg-white text-primary-700' : 'text-surface-500 hover:text-surface-800'"
+              :style="loginMode === tab.key ? 'box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);' : ''"
               @click="loginMode = tab.key"
             >
               {{ tab.label }}
@@ -83,7 +86,7 @@
               </div>
             </div>
 
-            <p v-if="errorMsg" class="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-600">{{ errorMsg }}</p>
+            <p v-if="errorMsg" class="rounded-2xl px-4 py-3 text-sm text-rose-600" style="background: linear-gradient(135deg, rgba(194, 65, 93, 0.06), rgba(194, 65, 93, 0.03)); border: 1px solid rgba(194, 65, 93, 0.1);">{{ errorMsg }}</p>
 
             <button
               type="submit"
@@ -94,11 +97,11 @@
             </button>
           </form>
 
-          <div class="section-divider mt-6 pt-6 text-sm text-surface-500">
+          <div class="mt-6 pt-6 text-sm text-surface-500" style="border-top: 1px solid rgba(221, 227, 236, 0.5);">
             还没有账号？
-            <router-link to="/register" class="font-semibold text-primary-700">立即注册</router-link>
+            <router-link to="/register" class="font-semibold text-primary-700 transition-colors hover:text-primary-600">立即注册</router-link>
           </div>
-          <router-link to="/" class="mt-4 inline-flex text-sm text-surface-500 hover:text-primary-700">返回首页</router-link>
+          <router-link to="/" class="mt-4 inline-flex text-sm text-surface-500 transition-colors hover:text-primary-700">返回首页</router-link>
         </section>
       </div>
     </div>

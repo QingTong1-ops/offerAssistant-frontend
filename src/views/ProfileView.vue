@@ -3,12 +3,9 @@
     <NavBar />
 
     <main class="page-shell py-10 md:py-12">
-      <div class="max-w-3xl">
-        <span class="eyebrow">个人中心</span>
-        <h1 class="mt-5 text-3xl font-bold text-surface-900 md:text-4xl">把你的求职信息、能力画像和最近动作放进同一条阅读路径里。</h1>
-        <p class="mt-4 text-base leading-8 text-surface-600">
-          个人中心不再是左边资料、右边几张卡随意拼接，而是明确分成个人档案、能力分析和最近动作三部分，方便你快速定位重点。
-        </p>
+      <div>
+        <h1 class="text-2xl font-bold text-surface-900 md:text-3xl" style="letter-spacing: -0.02em;">个人中心</h1>
+        <p class="mt-2 text-sm leading-6 text-surface-500">管理你的资料、能力画像和求职动态。</p>
       </div>
 
       <section class="mt-10 grid gap-8 xl:grid-cols-[320px_minmax(0,1fr)]">

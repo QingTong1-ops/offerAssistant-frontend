@@ -1,13 +1,13 @@
 <template>
-  <header class="sticky top-0 z-50 border-b border-surface-200/80 bg-white/88 backdrop-blur">
+  <header class="sticky top-0 z-50 bg-white/80 backdrop-blur-xl backdrop-saturate-150" style="border-bottom: 1px solid rgba(221, 227, 236, 0.5); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02);">
     <div class="page-shell">
       <div class="flex min-h-[72px] items-center gap-6">
-        <router-link to="/" class="flex items-center gap-3 shrink-0">
-          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-600 text-white shadow-soft">
+        <router-link to="/" class="group flex items-center gap-3 shrink-0">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl text-white transition-all duration-300 group-hover:scale-105" style="background: linear-gradient(145deg, #3F73E0, #315FD6); box-shadow: 0 2px 8px rgba(49, 95, 214, 0.3), inset 0 1px 0 rgba(255,255,255,0.15);">
             <iconify-icon icon="mdi:compass-rose" class="text-[22px]"></iconify-icon>
           </div>
           <div>
-            <p class="text-base font-bold text-surface-900">Offer 指南针</p>
+            <p class="text-base font-bold text-surface-900 transition-colors group-hover:text-primary-700">Offer 指南针</p>
             <p class="text-xs text-surface-500">计算机专业求职助手</p>
           </div>
         </router-link>
@@ -25,10 +25,10 @@
 
         <div class="ml-auto flex items-center gap-3 shrink-0">
           <template v-if="auth.isLoggedIn">
-            <router-link to="/profile" class="hidden items-center gap-3 rounded-full border border-surface-200 bg-surface-50 px-3 py-2 md:flex">
-              <img :src="avatarSrc" class="h-9 w-9 rounded-full object-cover" alt="用户头像">
+            <router-link to="/profile" class="group hidden items-center gap-3 rounded-full px-3 py-2 transition-all duration-300 hover:bg-surface-50 md:flex" style="border: 1px solid rgba(221, 227, 236, 0.6);">
+              <img :src="avatarSrc" class="h-9 w-9 rounded-full object-cover ring-2 ring-white shadow-sm" alt="用户头像">
               <div class="text-left">
-                <p class="text-sm font-semibold text-surface-900">{{ auth.displayName }}</p>
+                <p class="text-sm font-semibold text-surface-900 transition-colors group-hover:text-primary-700">{{ auth.displayName }}</p>
                 <p class="text-xs text-surface-500">继续完善你的求职资料</p>
               </div>
             </router-link>
@@ -42,7 +42,7 @@
       </div>
     </div>
 
-    <div class="border-t border-surface-200/80 bg-white/92 lg:hidden">
+    <div class="lg:hidden" style="border-top: 1px solid rgba(221, 227, 236, 0.4); background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px);">
       <div class="page-shell">
         <nav class="flex gap-2 overflow-x-auto py-3">
           <router-link
