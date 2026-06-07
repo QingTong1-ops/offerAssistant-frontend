@@ -30,7 +30,7 @@
                 @click="currentCategory = category.id"
               >
                 <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="category.iconBg">
-                  <iconify-icon :icon="category.icon" :class="['text-xl', category.iconColor]"></iconify-icon>
+                  <Icon :icon="category.icon" :class="['text-xl', category.iconColor]" />
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-sm font-semibold text-surface-900">{{ category.name }}</p>

@@ -27,7 +27,7 @@
               <div class="mt-9 flex flex-wrap gap-3 animate-fade-up opacity-0 stagger-4">
                 <router-link to="/diagnose" class="btn-primary">
                   开始能力诊断
-                  <iconify-icon icon="mdi:arrow-right" class="text-lg"></iconify-icon>
+                  <Icon icon="mdi:arrow-right" class="text-lg" />
                 </router-link>
                 <router-link to="/ai-interview" class="btn-secondary">
                   进入 AI 面试
@@ -56,7 +56,7 @@
                 <div v-for="(item, i) in focusSteps" :key="item.title" class="list-row">
                   <div class="flex gap-4">
                     <div class="flex h-10 w-10 items-center justify-center rounded-2xl text-primary-600 transition-all duration-300 group-hover:scale-105" style="background: linear-gradient(135deg, rgba(49, 95, 214, 0.08), rgba(49, 95, 214, 0.03));">
-                      <iconify-icon :icon="item.icon" class="text-xl"></iconify-icon>
+                      <Icon :icon="item.icon" class="text-xl" />
                     </div>
                     <div>
                       <p class="text-sm font-semibold text-surface-900">{{ item.title }}</p>
@@ -94,7 +94,7 @@
                   @mouseleave="$event.currentTarget.style.boxShadow = 'none'"
                 >
                   <div class="flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110" :class="feature.iconBg">
-                    <iconify-icon :icon="feature.icon" :class="['text-2xl', feature.iconColor]"></iconify-icon>
+                    <Icon :icon="feature.icon" :class="['text-2xl', feature.iconColor]" />
                   </div>
                   <h3 class="mt-5 text-lg font-semibold text-surface-900 transition-colors group-hover:text-primary-700">{{ feature.title }}</h3>
                   <p class="mt-2 text-sm leading-6 text-surface-500">{{ feature.desc }}</p>

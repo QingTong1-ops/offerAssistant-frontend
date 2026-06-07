@@ -21,7 +21,7 @@
                 @click="currentModule = module.id"
               >
                 <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="module.iconBg">
-                  <iconify-icon :icon="module.icon" :class="['text-xl', module.iconColor]"></iconify-icon>
+                  <Icon :icon="module.icon" :class="['text-xl', module.iconColor]" />
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-sm font-semibold text-surface-900">{{ module.name }}</p>

@@ -12,7 +12,7 @@
             <div v-for="item in prepareFlow" :key="item.title" class="list-row">
               <div class="flex gap-4">
                 <div class="flex h-11 w-11 items-center justify-center rounded-2xl" :class="item.iconBg">
-                  <iconify-icon :icon="item.icon" :class="['text-[22px]', item.iconColor]"></iconify-icon>
+                  <Icon :icon="item.icon" :class="['text-[22px]', item.iconColor]" />
                 </div>
                 <div>
                   <p class="text-sm font-semibold text-surface-900">{{ item.title }}</p>
@@ -45,7 +45,7 @@
 
               <template v-if="!uploadedFile">
                 <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-primary-700">
-                  <iconify-icon icon="mdi:file-pdf-box" class="text-4xl"></iconify-icon>
+                  <Icon icon="mdi:file-pdf-box" class="text-4xl" />
                 </div>
                 <p class="mt-5 text-sm font-semibold text-surface-900">拖拽 PDF 到这里，或点击选择文件</p>
                 <p class="mt-2 text-sm leading-6 text-surface-500">支持 PDF，建议控制在 10MB 以内。</p>
@@ -55,7 +55,7 @@
                 <div class="flex items-center justify-between gap-4 rounded-[20px] border border-surface-200 bg-white px-4 py-4 text-left">
                   <div class="flex items-center gap-4">
                     <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-                      <iconify-icon icon="mdi:file-pdf-box" class="text-3xl"></iconify-icon>
+                      <Icon icon="mdi:file-pdf-box" class="text-3xl" />
                     </div>
                     <div>
                       <p class="text-sm font-semibold text-surface-900">{{ uploadedFile.name }}</p>
@@ -63,7 +63,7 @@
                     </div>
                   </div>
                   <button class="text-surface-400 transition-colors hover:text-rose-500" @click.stop="clearFile">
-                    <iconify-icon icon="mdi:close-circle" class="text-xl"></iconify-icon>
+                    <Icon icon="mdi:close-circle" class="text-xl" />
                   </button>
                 </div>
               </template>
@@ -71,15 +71,15 @@
 
             <div class="mt-5 min-h-[28px]">
               <p v-if="parseStatus === 'parsing'" class="flex items-center gap-2 text-sm text-surface-500">
-                <iconify-icon icon="mdi:loading" class="animate-spin text-primary-600"></iconify-icon>
+                <Icon icon="mdi:loading" class="animate-spin text-primary-600" />
                 正在解析简历内容...
               </p>
               <p v-else-if="parseStatus === 'done'" class="flex items-center gap-2 text-sm text-secondary-700">
-                <iconify-icon icon="mdi:check-circle"></iconify-icon>
+                <Icon icon="mdi:check-circle" />
                 简历解析完成，共 {{ resumePageCount }} 页。
               </p>
               <p v-else-if="parseStatus === 'error'" class="flex items-center gap-2 text-sm text-rose-600">
-                <iconify-icon icon="mdi:alert-circle"></iconify-icon>
+                <Icon icon="mdi:alert-circle" />
                 {{ parseError }}
               </p>
             </div>
@@ -91,7 +91,7 @@
                   :disabled="parseStatus === 'parsing' || (uploadedFile && parseStatus !== 'done')"
                   @click="startInterview"
                 >
-                  <iconify-icon icon="mdi:play"></iconify-icon>
+                  <Icon icon="mdi:play" />
                   开始面试
                 </button>
                 <button class="btn-secondary" type="button" @click="clearFile">清空简历</button>
@@ -140,14 +140,14 @@
                     msg.isUser ? 'bg-primary-600 text-white' : 'border border-surface-200 bg-white text-primary-600',
                   ]"
                 >
-                  <iconify-icon :icon="msg.isUser ? 'mdi:account' : 'mdi:robot-outline'"></iconify-icon>
+                  <Icon :icon="msg.isUser ? 'mdi:account' : 'mdi:robot-outline'" />
                 </div>
                 <div :class="['chat-bubble max-w-[82%] px-4 py-3 text-sm leading-7', msg.isUser ? 'chat-bubble-user' : 'chat-bubble-ai']" v-html="msg.content"></div>
               </div>
 
               <div v-if="isThinking" class="flex items-start gap-3">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-surface-200 bg-white text-primary-600">
-                  <iconify-icon icon="mdi:robot-outline"></iconify-icon>
+                  <Icon icon="mdi:robot-outline" />
                 </div>
                 <div class="chat-bubble chat-bubble-ai flex items-center gap-2 px-4 py-3">
                   <span class="h-1.5 w-1.5 rounded-full bg-surface-400 animate-bounce"></span>
@@ -237,7 +237,7 @@
             <div v-if="latestHint" class="section-divider mt-5 pt-5">
               <div class="rounded-[20px] bg-accent-50 px-4 py-4">
                 <p class="flex items-center gap-2 text-sm font-semibold text-accent-600">
-                  <iconify-icon icon="mdi:lightbulb-on-outline"></iconify-icon>
+                  <Icon icon="mdi:lightbulb-on-outline" />
                   实时建议
                 </p>
                 <p class="mt-2 text-sm leading-6 text-surface-600">{{ latestHint }}</p>
@@ -251,7 +251,7 @@
     <main v-else-if="phase === 'generating'" class="page-shell py-24">
       <div class="mx-auto max-w-xl surface-panel px-8 py-12 text-center">
         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-primary-700">
-          <iconify-icon icon="mdi:loading" class="animate-spin text-4xl"></iconify-icon>
+          <Icon icon="mdi:loading" class="animate-spin text-4xl" />
         </div>
         <h2 class="mt-6 text-2xl font-bold text-surface-900">正在生成面试报告</h2>
         <p class="mt-3 text-sm leading-6 text-surface-500">我们会把这次面试的表现、关键词和改进方向整理成一份更可读的结果页。</p>
@@ -326,7 +326,7 @@
                 <div v-for="item in report.strengths" :key="item" class="list-row">
                   <div class="flex gap-3">
                     <div class="mt-1 text-secondary-600">
-                      <iconify-icon icon="mdi:check-circle-outline" class="text-lg"></iconify-icon>
+                      <Icon icon="mdi:check-circle-outline" class="text-lg" />
                     </div>
                     <p class="text-sm leading-7 text-surface-600">{{ item }}</p>
                   </div>
@@ -341,7 +341,7 @@
                 <div v-for="item in report.weaknesses" :key="item" class="list-row">
                   <div class="flex gap-3">
                     <div class="mt-1 text-accent-600">
-                      <iconify-icon icon="mdi:alert-circle-outline" class="text-lg"></iconify-icon>
+                      <Icon icon="mdi:alert-circle-outline" class="text-lg" />
                     </div>
                     <p class="text-sm leading-7 text-surface-600">{{ item }}</p>
                   </div>
@@ -358,7 +358,7 @@
             <div v-for="item in report.suggestions" :key="item" class="list-row">
               <div class="flex gap-3">
                 <span class="mt-1 text-primary-700">
-                  <iconify-icon icon="mdi:lightbulb-on-outline" class="text-lg"></iconify-icon>
+                  <Icon icon="mdi:lightbulb-on-outline" class="text-lg" />
                 </span>
                 <p class="text-sm leading-7 text-surface-600">{{ item }}</p>
               </div>
@@ -369,15 +369,15 @@
 
         <div class="mt-10 flex flex-wrap gap-3">
           <button class="btn-primary" @click="restartInterview">
-            <iconify-icon icon="mdi:refresh"></iconify-icon>
+            <Icon icon="mdi:refresh" />
             再来一轮
           </button>
           <button class="btn-secondary" @click="exportPdfHandler">
-            <iconify-icon icon="mdi:file-pdf-box"></iconify-icon>
+            <Icon icon="mdi:file-pdf-box" />
             导出 PDF
           </button>
           <router-link to="/interview-history" class="btn-secondary">
-            <iconify-icon icon="mdi:history"></iconify-icon>
+            <Icon icon="mdi:history" />
             查看历史记录
           </router-link>
         </div>
@@ -621,10 +621,12 @@ const endInterview = async () => {
     report.questionCount = questionCount.value
   }
 
-  saveToLocalStorage()
   phase.value = 'done'
   await nextTick()
   initReportChart()
+  
+  // 保存到本地作为备份
+  saveToLocalStorage()
 }
 
 const streamAIMessage = async (url, method, body) => {

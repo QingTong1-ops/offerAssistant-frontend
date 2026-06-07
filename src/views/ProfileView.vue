@@ -15,11 +15,11 @@
               <div class="relative group">
                 <img :src="avatarSrc" alt="用户头像" class="h-24 w-24 rounded-full object-cover ring-4 ring-surface-100">
                 <label class="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-black/35 opacity-0 transition-opacity group-hover:opacity-100" title="更换头像">
-                  <iconify-icon icon="mdi:camera-plus" class="text-2xl text-white"></iconify-icon>
+                  <Icon icon="mdi:camera-plus" class="text-2xl text-white" />
                   <input type="file" accept="image/*" class="hidden" @change="handleAvatarChange">
                 </label>
                 <div v-if="uploadingAvatar" class="absolute inset-0 flex items-center justify-center rounded-full bg-black/30">
-                  <iconify-icon icon="mdi:loading" class="animate-spin text-2xl text-white"></iconify-icon>
+                  <Icon icon="mdi:loading" class="animate-spin text-2xl text-white" />
                 </div>
               </div>
 
@@ -199,7 +199,7 @@
                 <div v-for="activity in activities" :key="activity.id" class="list-row">
                   <div class="flex gap-4">
                     <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="activity.iconBg">
-                      <iconify-icon :icon="activity.icon" :class="['text-xl', activity.iconColor]"></iconify-icon>
+                      <Icon :icon="activity.icon" :class="['text-xl', activity.iconColor]" />
                     </div>
                     <div>
                       <p class="text-sm font-semibold text-surface-900">{{ activity.title }}</p>

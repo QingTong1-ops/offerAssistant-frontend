@@ -2,7 +2,7 @@
 import axios from 'axios'
 
 const client = axios.create({
-  baseURL: 'http://localhost:8000/api',
+  baseURL: '/api',
   timeout: 60000, // SSE 流式接口需要较长超时
 })
 

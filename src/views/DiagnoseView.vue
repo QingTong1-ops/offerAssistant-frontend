@@ -134,7 +134,7 @@
                 >
                   <div class="flex items-center gap-3">
                     <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="tier.iconBg">
-                      <iconify-icon :icon="tier.icon" class="text-xl" :class="tier.iconColor"></iconify-icon>
+                      <Icon :icon="tier.icon" class="text-xl" :class="tier.iconColor" />
                     </div>
                     <div>
                       <p class="text-sm font-semibold text-surface-900">{{ tier.name }}</p>

@@ -11,7 +11,7 @@
         <div class="flex flex-wrap items-center gap-3">
           <div class="relative">
             <input v-model="searchQuery" class="input-field w-[240px] pl-11" placeholder="搜索面试记录">
-            <iconify-icon icon="mdi:magnify" class="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400"></iconify-icon>
+            <Icon icon="mdi:magnify" class="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400" />
           </div>
           <button class="btn-secondary px-4 py-2.5 text-rose-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600" @click="confirmClear">
             清空记录
@@ -21,13 +21,13 @@
 
       <section v-if="interviews.length === 0" class="surface-panel mt-10 px-8 py-16 text-center">
         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-primary-700">
-          <iconify-icon icon="mdi:clipboard-text-clock-outline" class="text-4xl"></iconify-icon>
+          <Icon icon="mdi:clipboard-text-clock-outline" class="text-4xl" />
         </div>
         <h2 class="mt-6 text-2xl font-bold text-surface-900">还没有面试记录</h2>
         <p class="mt-3 text-sm leading-6 text-surface-500">完成一次 AI 面试后，这里会自动保存结果，方便你持续复盘。</p>
         <router-link to="/ai-interview" class="btn-primary mt-6">
           开始 AI 面试
-          <iconify-icon icon="mdi:arrow-right"></iconify-icon>
+          <Icon icon="mdi:arrow-right" />
         </router-link>
       </section>
 
@@ -90,11 +90,11 @@
                     </div>
                     <span class="info-tag">{{ interview.questionCount }} 题</span>
                     <span :class="['text-sm font-semibold', getScoreTextClass(interview.score)]">{{ interview.rating }}</span>
-                    <iconify-icon
+                    <Icon
                       icon="mdi:chevron-down"
                       class="text-surface-400 transition-transform"
                       :class="expandedId === interview.id ? 'rotate-180' : ''"
-                    ></iconify-icon>
+                    />
                   </div>
                 </div>
 
@@ -112,7 +112,7 @@
                           <div class="mt-3">
                             <div v-for="item in interview.report.strengths || []" :key="item" class="list-row">
                               <div class="flex gap-3">
-                                <iconify-icon icon="mdi:check-circle-outline" class="mt-1 text-secondary-600"></iconify-icon>
+                                <Icon icon="mdi:check-circle-outline" class="mt-1 text-secondary-600" />
                                 <p class="text-sm leading-7 text-surface-600">{{ item }}</p>
                               </div>
                             </div>
@@ -125,7 +125,7 @@
                           <div class="mt-3">
                             <div v-for="item in interview.report.weaknesses || []" :key="item" class="list-row">
                               <div class="flex gap-3">
-                                <iconify-icon icon="mdi:alert-circle-outline" class="mt-1 text-accent-600"></iconify-icon>
+                                <Icon icon="mdi:alert-circle-outline" class="mt-1 text-accent-600" />
                                 <p class="text-sm leading-7 text-surface-600">{{ item }}</p>
                               </div>
                             </div>
@@ -174,39 +174,27 @@ const searchQuery = ref('')
 const expandedId = ref(null)
 const interviews = ref([])
 
-const loadLocalRecords = () => {
-  try {
-    const raw = localStorage.getItem('interview_records')
-    return raw ? JSON.parse(raw) : []
-  } catch {
-    return []
-  }
-}
-
-const mergeRecords = (backend, local) => {
-  const seen = new Set(backend.map((item) => item.id))
-  const result = [...backend]
-  for (const item of local) {
-    if (!seen.has(item.id)) {
-      result.push(item)
-      seen.add(item.id)
-    }
-  }
-  result.sort((a, b) => {
-    const da = a.created_at || a.date || ''
-    const db = b.created_at || b.date || ''
-    return db.localeCompare(da)
-  })
-  return result
-}
-
 const loadRecords = async () => {
-  const localRecords = loadLocalRecords()
   try {
     const backendRecords = await getRecords()
-    interviews.value = mergeRecords(backendRecords, localRecords)
-  } catch {
-    interviews.value = localRecords
+    interviews.value = backendRecords
+    // 获取成功后再清除本地缓存
+    try {
+      localStorage.removeItem('interview_records')
+    } catch (e) {}
+  } catch (error) {
+    console.warn('加载面试记录失败', error)
+    // 如果后端请求失败，尝试从本地缓存恢复
+    try {
+      const cached = localStorage.getItem('interview_records')
+      if (cached) {
+        interviews.value = JSON.parse(cached)
+      } else {
+        interviews.value = []
+      }
+    } catch (e) {
+      interviews.value = []
+    }
   }
 }
 
@@ -260,32 +248,45 @@ const toggleDetail = (id) => {
   expandedId.value = expandedId.value === id ? null : id
 }
 
-const syncLocalStorage = () => {
-  try {
-    const existing = JSON.parse(localStorage.getItem('interview_records') || '[]')
-    const keep = existing.filter((record) => interviews.value.some((item) => item.id === record.id))
-    localStorage.setItem('interview_records', JSON.stringify(keep))
-  } catch {}
-}
-
 const deleteRecord = async (id) => {
-  try {
-    await deleteRecordApi(id)
-  } catch {}
-  interviews.value = interviews.value.filter((item) => item.id !== id)
-  syncLocalStorage()
+  // 找到要删除的记录
+  const record = interviews.value.find((item) => item.id === id)
+  
+  if (!record) return
+  
+  // 只有后端记录（有 created_at 字段）才调用后端接口
+  if (record.created_at) {
+    try {
+      await deleteRecordApi(id)
+      // 接口成功后再从前端移除
+      interviews.value = interviews.value.filter((item) => item.id !== id)
+    } catch (error) {
+      console.error('删除后端记录失败', error)
+      alert('删除失败，请稍后重试')
+      return
+    }
+  } else {
+    // 本地记录直接移除
+    interviews.value = interviews.value.filter((item) => item.id !== id)
+  }
+  
   expandedId.value = null
 }
 
 const confirmClear = async () => {
   if (!window.confirm('确定要清空所有面试记录吗？此操作不可恢复。')) return
-  for (const item of interviews.value) {
-    try {
+  try {
+    for (const item of interviews.value) {
       await deleteRecordApi(item.id)
-    } catch {}
+    }
+  } catch (error) {
+    console.error('清空面试记录失败', error)
+  } finally {
+    // 无论成功失败都清空前端状态
+    interviews.value = []
+    // 清除本地存储（如果有）
+    localStorage.removeItem('interview_records')
   }
-  interviews.value = []
-  localStorage.removeItem('interview_records')
 }
 
 const getScoreTextClass = (score) => {
