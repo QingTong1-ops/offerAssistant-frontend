@@ -78,6 +78,7 @@ const navItems = [
   { path: '/', name: '首页' },
   { path: '/diagnose', name: '诊断' },
   { path: '/ai-interview', name: 'AI 面试' },
+  { path: '/resume', name: '简历优化' },
   { path: '/interview-practice', name: '练习' },
   { path: '/skills', name: '技能库' },
   { path: '/roadmap', name: '学习路径' },
