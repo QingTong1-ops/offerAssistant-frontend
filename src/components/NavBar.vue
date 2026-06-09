@@ -4,7 +4,7 @@
       <div class="flex min-h-[72px] items-center gap-6">
         <router-link to="/" class="group flex items-center gap-3 shrink-0">
           <div class="flex h-11 w-11 items-center justify-center rounded-2xl text-white transition-all duration-300 group-hover:scale-105" style="background: linear-gradient(145deg, #3F73E0, #315FD6); box-shadow: 0 2px 8px rgba(49, 95, 214, 0.3), inset 0 1px 0 rgba(255,255,255,0.15);">
-            <iconify-icon icon="mdi:compass-rose" class="text-[22px]"></iconify-icon>
+            <Icon icon="mdi:compass-rose" class="text-[22px]" />
           </div>
           <div>
             <p class="text-base font-bold text-surface-900 transition-colors group-hover:text-primary-700">Offer 指南针</p>

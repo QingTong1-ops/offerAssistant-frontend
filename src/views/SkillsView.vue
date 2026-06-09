@@ -29,7 +29,7 @@
                 @click="currentCategory = category.id"
               >
                 <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="category.iconBg">
-                  <iconify-icon :icon="category.icon" :class="['text-xl', category.iconColor]"></iconify-icon>
+                  <Icon :icon="category.icon" :class="['text-xl', category.iconColor]" />
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-sm font-semibold text-surface-900">{{ category.name }}</p>
@@ -78,7 +78,7 @@
               <div class="grid gap-3 sm:grid-cols-2">
                 <div class="relative">
                   <input v-model="searchQuery" type="text" placeholder="搜索技能名称或描述" class="input-field pl-11">
-                  <iconify-icon icon="mdi:magnify" class="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400"></iconify-icon>
+                  <Icon icon="mdi:magnify" class="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400" />
                 </div>
                 <select v-model="selectedLevel" class="select-field">
                   <option value="全部级别">全部级别</option>

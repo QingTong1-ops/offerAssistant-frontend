@@ -15,11 +15,11 @@
               <div class="relative group">
                 <img :src="avatarSrc" alt="用户头像" class="h-24 w-24 rounded-full object-cover ring-4 ring-surface-100">
                 <label class="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-black/35 opacity-0 transition-opacity group-hover:opacity-100" title="更换头像">
-                  <iconify-icon icon="mdi:camera-plus" class="text-2xl text-white"></iconify-icon>
+                  <Icon icon="mdi:camera-plus" class="text-2xl text-white" />
                   <input type="file" accept="image/*" class="hidden" @change="handleAvatarChange">
                 </label>
                 <div v-if="uploadingAvatar" class="absolute inset-0 flex items-center justify-center rounded-full bg-black/30">
-                  <iconify-icon icon="mdi:loading" class="animate-spin text-2xl text-white"></iconify-icon>
+                  <Icon icon="mdi:loading" class="animate-spin text-2xl text-white" />
                 </div>
               </div>
 
@@ -36,6 +36,7 @@
                   <button class="btn-primary px-4 py-2.5" @click="saveProfile">保存修改</button>
                   <button class="btn-secondary px-4 py-2.5" @click="cancelEdit">取消</button>
                 </template>
+                <button class="btn-tonal px-4 py-2.5" @click="loadMaskedProfile">查看脱敏资料</button>
               </div>
 
               <p v-if="savingMsg" class="mt-4 text-sm" :class="savingMsg.includes('成功') ? 'text-secondary-700' : 'text-rose-600'">{{ savingMsg }}</p>
@@ -199,7 +200,7 @@
                 <div v-for="activity in activities" :key="activity.id" class="list-row">
                   <div class="flex gap-4">
                     <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="activity.iconBg">
-                      <iconify-icon :icon="activity.icon" :class="['text-xl', activity.iconColor]"></iconify-icon>
+                      <Icon :icon="activity.icon" :class="['text-xl', activity.iconColor]" />
                     </div>
                     <div>
                       <p class="text-sm font-semibold text-surface-900">{{ activity.title }}</p>
@@ -235,7 +236,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
-import { getProfile, updateProfile, uploadAvatar } from '@/api/auth'
+import { getProfile, updateProfile, uploadAvatar, getMaskedProfile } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 
 const BASE_URL = 'http://localhost:8000'
@@ -244,6 +245,8 @@ const auth = useAuthStore()
 const editing = ref(false)
 const savingMsg = ref('')
 const uploadingAvatar = ref(false)
+const showMaskedProfile = ref(false)
+const maskedProfile = ref(null)
 
 const user = reactive({
   name: '',
@@ -443,6 +446,17 @@ const handleAvatarChange = async (event) => {
   } finally {
     uploadingAvatar.value = false
     event.target.value = ''
+  }
+}
+
+const loadMaskedProfile = async () => {
+  try {
+    const res = await getMaskedProfile()
+    maskedProfile.value = res
+    showMaskedProfile.value = true
+  } catch (err) {
+    console.error('获取脱敏资料失败', err)
+    alert('获取脱敏资料失败，请稍后重试')
   }
 }
 

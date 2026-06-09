@@ -12,7 +12,7 @@
           <div class="mt-10 space-y-4">
             <div v-for="item in benefits" :key="item.title" class="flex items-start gap-4 rounded-[22px] border border-surface-200 bg-white/70 px-5 py-4">
               <div class="mt-1 flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-50 text-primary-700">
-                <iconify-icon :icon="item.icon" class="text-xl"></iconify-icon>
+                <Icon :icon="item.icon" class="text-xl" />
               </div>
               <div>
                 <p class="text-sm font-semibold text-surface-900">{{ item.title }}</p>

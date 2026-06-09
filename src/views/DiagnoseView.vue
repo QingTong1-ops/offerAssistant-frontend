@@ -134,7 +134,7 @@
                 >
                   <div class="flex items-center gap-3">
                     <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="tier.iconBg">
-                      <iconify-icon :icon="tier.icon" class="text-xl" :class="tier.iconColor"></iconify-icon>
+                      <Icon :icon="tier.icon" class="text-xl" :class="tier.iconColor" />
                     </div>
                     <div>
                       <p class="text-sm font-semibold text-surface-900">{{ tier.name }}</p>
@@ -154,7 +154,7 @@
                   <label class="text-sm font-medium text-surface-700">{{ item.label }}</label>
                   <span class="text-sm font-semibold text-primary-700">{{ scores[item.key] }}%</span>
                 </div>
-                <input v-model="scores[item.key]" class="w-full accent-primary-600" type="range" min="0" max="100">
+                <input v-model.number="scores[item.key]" class="w-full accent-primary-600" type="range" min="0" max="100">
               </div>
             </div>
           </div>
@@ -285,7 +285,7 @@
                       <label class="text-sm text-surface-700">{{ label }}</label>
                       <span class="text-xs font-semibold text-surface-500">{{ dimScores[section.key][index] }}/10</span>
                     </div>
-                    <input v-model="dimScores[section.key][index]" class="w-full accent-primary-600" type="range" min="1" max="10">
+                    <input v-model.number="dimScores[section.key][index]" class="w-full accent-primary-600" type="range" min="1" max="10">
                   </div>
                 </div>
               </div>
@@ -463,6 +463,8 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
+import { getJobRequirements } from '@/api/jobRequirements'
+import { submitDiagnosis, getDiagnosisReports, getDiagnosisReportDetail, cognitiveAcknowledge } from '@/api/diagnosis'
 
 const palette = {
   primary: '#315FD6',
@@ -476,6 +478,12 @@ const currentStep = ref(1)
 const radarChart1Ref = ref(null)
 const matchChartRef = ref(null)
 const gapChartRef = ref(null)
+
+const jobRequirements = ref([])
+const diagnosisReports = ref([])
+const currentReport = ref(null)
+const submittingDiagnosis = ref(false)
+const diagnosisResult = ref(null)
 
 let radarChart = null
 let matchChart = null
@@ -731,6 +739,72 @@ const topGapCount = computed(() => gapItems.value.filter((item) => item.gap >= 1
 
 const goToStep = (step) => {
   if (step >= 1 && step <= 5) currentStep.value = step
+}
+
+const loadJobRequirements = async () => {
+  try {
+    const res = await getJobRequirements({
+      direction: profile.position,
+      tier: profile.companyTier
+    })
+    jobRequirements.value = res
+  } catch (err) {
+    console.error('加载岗位门槛失败', err)
+  }
+}
+
+const submitDiagnosisFn = async () => {
+  submittingDiagnosis.value = true
+  try {
+    const dimensions = Object.entries(dimScores).map(([dimension, subScores]) => {
+      return Object.entries(subScores).map(([sub_dimension, score]) => ({
+        dimension,
+        sub_dimension,
+        score
+      }))
+    }).flat()
+
+    const res = await submitDiagnosis({
+      target_position: profile.position,
+      target_company_tier: profile.companyTier,
+      dimensions
+    })
+    diagnosisResult.value = res
+    currentStep.value = 5
+  } catch (err) {
+    console.error('提交诊断失败', err)
+    alert('诊断失败，请稍后重试')
+  } finally {
+    submittingDiagnosis.value = false
+  }
+}
+
+const loadDiagnosisReports = async () => {
+  try {
+    const res = await getDiagnosisReports()
+    diagnosisReports.value = res
+  } catch (err) {
+    console.error('加载历史报告失败', err)
+  }
+}
+
+const loadReportDetail = async (reportId) => {
+  try {
+    const res = await getDiagnosisReportDetail(reportId)
+    currentReport.value = res
+  } catch (err) {
+    console.error('加载报告详情失败', err)
+  }
+}
+
+const acknowledgeReport = async (reportId) => {
+  try {
+    await cognitiveAcknowledge(reportId)
+    alert('认知校准确认已完成')
+  } catch (err) {
+    console.error('确认失败', err)
+    alert('确认失败，请稍后重试')
+  }
 }
 
 const createRadarOption = (series) => ({
