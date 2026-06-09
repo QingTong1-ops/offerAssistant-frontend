@@ -150,12 +150,26 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import NavBar from '@/components/NavBar.vue'
+import {
+  generateLearningPath,
+  getLearningPaths,
+  getLearningPathDetail,
+  completeTask,
+  getLearningResources,
+  getRecommendedResources
+} from '@/api/learningPath'
 
 const currentCategory = ref(1)
 const selectedGoal = ref('全部目标')
 const selectedDuration = ref('全部时长')
+
+const learningPaths = ref([])
+const currentPathDetail = ref(null)
+const recommendedResources = ref([])
+const loadingPaths = ref(false)
+const generatingPath = ref(false)
 
 const categories = ref([
   { id: 1, name: '后端开发', icon: 'mdi:server-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-700', count: 2 },
@@ -298,5 +312,66 @@ const suggestedSequence = computed(() => {
     { title: '围绕关键模块做集中学习', desc: '优先把最影响结果的短板拉到可用水平。', weeks: '第 2-3 周' },
     { title: '通过项目或练习验证效果', desc: '只有输出过的知识，才更容易在面试里稳定说出来。', weeks: '第 4 周' },
   ]
+})
+
+const loadLearningPaths = async () => {
+  loadingPaths.value = true
+  try {
+    const res = await getLearningPaths()
+    learningPaths.value = res
+  } catch (err) {
+    console.error('加载学习路径失败', err)
+  } finally {
+    loadingPaths.value = false
+  }
+}
+
+const generatePathFromDiagnosis = async (diagnosisId) => {
+  generatingPath.value = true
+  try {
+    const res = await generateLearningPath(diagnosisId)
+    learningPaths.value = res
+  } catch (err) {
+    console.error('生成学习路径失败', err)
+    alert('生成路径失败，请稍后重试')
+  } finally {
+    generatingPath.value = false
+  }
+}
+
+const loadPathDetail = async (pathId) => {
+  try {
+    const res = await getLearningPathDetail(pathId)
+    currentPathDetail.value = res
+  } catch (err) {
+    console.error('加载路径详情失败', err)
+  }
+}
+
+const markTaskComplete = async (pathId, taskId) => {
+  try {
+    await completeTask(pathId, taskId)
+    if (currentPathDetail.value) {
+      const task = currentPathDetail.value.tasks.find(t => t.id === taskId)
+      if (task) task.is_completed = true
+    }
+  } catch (err) {
+    console.error('标记任务完成失败', err)
+    alert('操作失败，请稍后重试')
+  }
+}
+
+const loadRecommendedResources = async () => {
+  try {
+    const res = await getRecommendedResources()
+    recommendedResources.value = res
+  } catch (err) {
+    console.error('加载推荐资源失败', err)
+  }
+}
+
+onMounted(() => {
+  loadLearningPaths()
+  loadRecommendedResources()
 })
 </script>

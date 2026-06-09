@@ -34,3 +34,7 @@ export function uploadAvatar(file) {
   formData.append('file', file)
   return client.post('/user/avatar', formData)
 }
+
+export function getMaskedProfile() {
+  return client.get('/user/profile/masked')
+}

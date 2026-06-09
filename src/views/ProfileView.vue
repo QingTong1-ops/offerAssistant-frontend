@@ -36,6 +36,7 @@
                   <button class="btn-primary px-4 py-2.5" @click="saveProfile">保存修改</button>
                   <button class="btn-secondary px-4 py-2.5" @click="cancelEdit">取消</button>
                 </template>
+                <button class="btn-tonal px-4 py-2.5" @click="loadMaskedProfile">查看脱敏资料</button>
               </div>
 
               <p v-if="savingMsg" class="mt-4 text-sm" :class="savingMsg.includes('成功') ? 'text-secondary-700' : 'text-rose-600'">{{ savingMsg }}</p>
@@ -235,7 +236,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
-import { getProfile, updateProfile, uploadAvatar } from '@/api/auth'
+import { getProfile, updateProfile, uploadAvatar, getMaskedProfile } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 
 const BASE_URL = 'http://localhost:8000'
@@ -244,6 +245,8 @@ const auth = useAuthStore()
 const editing = ref(false)
 const savingMsg = ref('')
 const uploadingAvatar = ref(false)
+const showMaskedProfile = ref(false)
+const maskedProfile = ref(null)
 
 const user = reactive({
   name: '',
@@ -443,6 +446,17 @@ const handleAvatarChange = async (event) => {
   } finally {
     uploadingAvatar.value = false
     event.target.value = ''
+  }
+}
+
+const loadMaskedProfile = async () => {
+  try {
+    const res = await getMaskedProfile()
+    maskedProfile.value = res
+    showMaskedProfile.value = true
+  } catch (err) {
+    console.error('获取脱敏资料失败', err)
+    alert('获取脱敏资料失败，请稍后重试')
   }
 }
 
