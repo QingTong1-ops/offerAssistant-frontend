@@ -30,7 +30,7 @@
                 @click="currentCategory = category.id"
               >
                 <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="category.iconBg">
-                  <Icon :icon="category.icon" :class="['text-xl', category.iconColor]" />
+                  <iconify-icon :icon="category.icon" :class="['text-xl', category.iconColor]"></iconify-icon>
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-sm font-semibold text-surface-900">{{ category.name }}</p>
@@ -152,226 +152,97 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import NavBar from '@/components/NavBar.vue'
-import {
-  generateLearningPath,
-  getLearningPaths,
-  getLearningPathDetail,
-  completeTask,
-  getLearningResources,
-  getRecommendedResources
-} from '@/api/learningPath'
+import { listPaths, completeTask, listResources } from '@/api/learningPath'
 
 const currentCategory = ref(1)
 const selectedGoal = ref('全部目标')
 const selectedDuration = ref('全部时长')
-
-const learningPaths = ref([])
-const currentPathDetail = ref(null)
-const recommendedResources = ref([])
-const loadingPaths = ref(false)
-const generatingPath = ref(false)
+const loading = ref(false)
 
 const categories = ref([
-  { id: 1, name: '后端开发', icon: 'mdi:server-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-700', count: 2 },
-  { id: 2, name: '前端开发', icon: 'mdi:code-braces', iconBg: 'bg-secondary-50', iconColor: 'text-secondary-700', count: 2 },
-  { id: 3, name: '算法工程', icon: 'mdi:brain', iconBg: 'bg-accent-50', iconColor: 'text-accent-600', count: 1 },
-  { id: 4, name: '测试开发', icon: 'mdi:bug-outline', iconBg: 'bg-surface-100', iconColor: 'text-surface-700', count: 1 },
+  { id: 1, name: '后端开发', icon: 'mdi:server-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-700', count: 0 },
+  { id: 2, name: '前端开发', icon: 'mdi:code-braces', iconBg: 'bg-secondary-50', iconColor: 'text-secondary-700', count: 0 },
+  { id: 3, name: '算法工程', icon: 'mdi:brain', iconBg: 'bg-accent-50', iconColor: 'text-accent-600', count: 0 },
+  { id: 4, name: '通用', icon: 'mdi:book-open-variant', iconBg: 'bg-surface-100', iconColor: 'text-surface-700', count: 0 },
 ])
 
-const roadmaps = ref([
-  {
-    id: 1,
-    categoryId: 1,
-    title: 'Java 后端校招冲刺路径',
-    description: '从语言、框架到系统设计和面试表达，适合准备秋招的后端同学做 3 个月的集中冲刺。',
-    level: '中高级',
-    duration: '3-6 个月',
-    goal: '求职冲刺',
-    modules: 8,
-    enrollments: 2500,
-    rating: 4.8,
-    instructor: '张老师',
-    updateTime: '2026-05-20',
-    modulesList: ['Java 基础', 'Spring Boot', 'MySQL', 'Redis', '消息队列', '系统设计', '项目复盘', '面试模拟'],
-  },
-  {
-    id: 2,
-    categoryId: 1,
-    title: 'Spring Cloud 微服务进阶',
-    description: '适合已经有单体项目经验的同学，把服务治理、网关、配置中心和链路追踪补齐。',
-    level: '高级',
-    duration: '1-3 个月',
-    goal: '技能提升',
-    modules: 6,
-    enrollments: 1800,
-    rating: 4.9,
-    instructor: '李老师',
-    updateTime: '2026-05-12',
-    modulesList: ['服务注册', '配置中心', '网关', '链路追踪', '容错限流', '部署实践'],
-  },
-  {
-    id: 3,
-    categoryId: 2,
-    title: '前端工程化成长路径',
-    description: '从基础语法、框架能力到组件化、性能优化和协作流程，适合准备中后台前端岗位。',
-    level: '中级',
-    duration: '3-6 个月',
-    goal: '求职冲刺',
-    modules: 7,
-    enrollments: 2100,
-    rating: 4.7,
-    instructor: '王老师',
-    updateTime: '2026-05-16',
-    modulesList: ['JavaScript', 'Vue/React', '状态管理', '工程化', '性能优化', '组件设计', '项目讲解'],
-  },
-  {
-    id: 4,
-    categoryId: 2,
-    title: '前端转全栈桥接路径',
-    description: '适合已有前端基础、想补接口开发和部署链路的同学，帮助你把能力边界再拓宽一点。',
-    level: '中级',
-    duration: '6-12 个月',
-    goal: '岗位转向',
-    modules: 6,
-    enrollments: 960,
-    rating: 4.6,
-    instructor: '周老师',
-    updateTime: '2026-05-10',
-    modulesList: ['Node.js', '接口设计', '数据库基础', '权限系统', '部署上线', '项目整合'],
-  },
-  {
-    id: 5,
-    categoryId: 3,
-    title: '算法岗实验与落地路径',
-    description: '聚焦模型理解、实验设计、指标分析和工程落地，适合算法岗或推荐方向准备者。',
-    level: '高级',
-    duration: '3-6 个月',
-    goal: '求职冲刺',
-    modules: 6,
-    enrollments: 1320,
-    rating: 4.8,
-    instructor: '陈老师',
-    updateTime: '2026-05-18',
-    modulesList: ['数学基础', '模型原理', '实验设计', '指标分析', '工程部署', '论文复盘'],
-  },
-  {
-    id: 6,
-    categoryId: 4,
-    title: '测试开发基础到实战',
-    description: '把接口测试、自动化、质量流程和问题定位串起来，适合测试开发与质量方向同学。',
-    level: '中级',
-    duration: '1-3 个月',
-    goal: '技能提升',
-    modules: 5,
-    enrollments: 860,
-    rating: 4.5,
-    instructor: '赵老师',
-    updateTime: '2026-05-09',
-    modulesList: ['测试基础', '接口自动化', '质量流程', '日志分析', '脚本能力'],
-  },
-])
+// 从 API 加载的路径数据
+const apiPaths = ref([])
 
-const currentCategoryName = computed(() => categories.value.find((item) => item.id === currentCategory.value)?.name || '后端开发')
+const roadmaps = computed(() => {
+  if (apiPaths.value.length) {
+    return apiPaths.value.map(p => ({
+      id: p.id,
+      categoryId: mapDirectionToCat(p.direction || '后端'),
+      title: p.title,
+      description: p.description || '',
+      level: p.path_type === 'main' ? '主路径' : '备选',
+      duration: `${p.total_weeks || 4} 周`,
+      goal: p.path_type === 'main' ? '求职冲刺' : '技能提升',
+      modules: p.tasks ? p.tasks.length : 0,
+      enrollments: 0,
+      rating: '—',
+      instructor: 'AI 生成',
+      updateTime: p.created_at ? p.created_at.slice(0, 10) : '',
+      modulesList: p.tasks ? p.tasks.map(t => t.title) : [],
+      isCompleted: p.tasks ? p.tasks.filter(t => t.is_completed).length : 0,
+      totalTasks: p.tasks ? p.tasks.length : 0,
+    }))
+  }
+  return []
+})
 
-const categoryRoadmaps = computed(() => roadmaps.value.filter((item) => item.categoryId === currentCategory.value))
+function mapDirectionToCat(dir) {
+  if (dir?.includes('后端')) return 1
+  if (dir?.includes('前端')) return 2
+  if (dir?.includes('算法')) return 3
+  return 4
+}
 
-const filteredRoadmaps = computed(() => categoryRoadmaps.value.filter((item) => {
-  const matchesGoal = selectedGoal.value === '全部目标' || item.goal === selectedGoal.value
-  const matchesDuration = selectedDuration.value === '全部时长' || item.duration === selectedDuration.value
-  return matchesGoal && matchesDuration
-}))
+const currentCategoryName = computed(() => categories.value.find((item) => item.id === currentCategory.value)?.name || '全部方向')
+
+const categoryRoadmaps = computed(() => {
+  if (!roadmaps.value.length) return []
+  return roadmaps.value.filter((item) => item.categoryId === currentCategory.value)
+})
+
+const filteredRoadmaps = computed(() => {
+  if (!categoryRoadmaps.value.length) return []
+  return categoryRoadmaps.value.filter((item) => {
+    const matchesGoal = selectedGoal.value === '全部目标' || item.goal === selectedGoal.value
+    const matchesDuration = selectedDuration.value === '全部时长' || item.duration === selectedDuration.value
+    return matchesGoal && matchesDuration
+  })
+})
 
 const overviewMetrics = computed(() => {
   const list = categoryRoadmaps.value
   return [
-    { label: '当前方向路径数', value: `${list.length} 条`, desc: '只保留与你当前方向相关的路径，避免列表过载。' },
-    { label: '推荐周期', value: '4 周起', desc: '多数路径更适合以 4 周为一个复盘周期推进。' },
-    { label: '适合求职冲刺', value: `${list.filter((item) => item.goal === '求职冲刺').length} 条`, desc: '更适合短期内面向投递和面试准备的学习安排。' },
+    { label: '当前方向路径数', value: `${list.length} 条`, desc: '基于诊断报告 AI 生成的学习路径。' },
+    { label: '推荐周期', value: '4 周起', desc: '多数路径适合以 4 周为复盘周期推进。' },
+    { label: '已生成路径', value: `${roadmaps.value.length} 条`, desc: '累计 AI 为你生成的学习计划。' },
   ]
 })
 
-const suggestedSequence = computed(() => {
-  if (currentCategory.value === 1) {
-    return [
-      { title: '先补基础与框架主线', desc: '把语言、框架和数据库放进一个完整的开发链路里复习。', weeks: '第 1-2 周' },
-      { title: '再补系统设计与项目表达', desc: '优先准备缓存、消息队列和项目复盘，避免只会写代码不会讲。', weeks: '第 3 周' },
-      { title: '最后进入模拟面试验证', desc: '用面试结果检验这条路径是否真的把短板补起来了。', weeks: '第 4 周' },
-    ]
-  }
+const suggestedSequence = computed(() => [
+  { title: '先梳理当前岗位主线', desc: '把目标岗位真正看重的能力拆出来，避免漫无目的地学。', weeks: '第 1 周' },
+  { title: '围绕关键模块做集中学习', desc: '优先把最影响结果的短板拉到可用水平。', weeks: '第 2-3 周' },
+  { title: '通过项目或练习验证效果', desc: '只有输出过的知识，才更容易在面试里稳定说出来。', weeks: '第 4 周' },
+])
 
-  if (currentCategory.value === 2) {
-    return [
-      { title: '先夯实框架与工程化', desc: '让页面开发能力和项目组织能力同时稳定下来。', weeks: '第 1-2 周' },
-      { title: '再补性能与组件设计', desc: '把中高级面试里更容易追问的内容提前准备好。', weeks: '第 3 周' },
-      { title: '用项目讲解做最终复盘', desc: '确保你能把技术点串成完整叙述，而不是零散知识点。', weeks: '第 4 周' },
-    ]
-  }
-
-  return [
-    { title: '先梳理当前岗位主线', desc: '把目标岗位真正看重的能力拆出来，避免漫无目的地学。', weeks: '第 1 周' },
-    { title: '围绕关键模块做集中学习', desc: '优先把最影响结果的短板拉到可用水平。', weeks: '第 2-3 周' },
-    { title: '通过项目或练习验证效果', desc: '只有输出过的知识，才更容易在面试里稳定说出来。', weeks: '第 4 周' },
-  ]
-})
-
-const loadLearningPaths = async () => {
-  loadingPaths.value = true
+const loadData = async () => {
+  loading.value = true
   try {
-    const res = await getLearningPaths()
-    learningPaths.value = res
-  } catch (err) {
-    console.error('加载学习路径失败', err)
-  } finally {
-    loadingPaths.value = false
-  }
-}
-
-const generatePathFromDiagnosis = async (diagnosisId) => {
-  generatingPath.value = true
-  try {
-    const res = await generateLearningPath(diagnosisId)
-    learningPaths.value = res
-  } catch (err) {
-    console.error('生成学习路径失败', err)
-    alert('生成路径失败，请稍后重试')
-  } finally {
-    generatingPath.value = false
-  }
-}
-
-const loadPathDetail = async (pathId) => {
-  try {
-    const res = await getLearningPathDetail(pathId)
-    currentPathDetail.value = res
-  } catch (err) {
-    console.error('加载路径详情失败', err)
-  }
-}
-
-const markTaskComplete = async (pathId, taskId) => {
-  try {
-    await completeTask(pathId, taskId)
-    if (currentPathDetail.value) {
-      const task = currentPathDetail.value.tasks.find(t => t.id === taskId)
-      if (task) task.is_completed = true
+    const res = await listPaths()
+    if (res.code === 0 && res.data) {
+      apiPaths.value = res.data
     }
-  } catch (err) {
-    console.error('标记任务完成失败', err)
-    alert('操作失败，请稍后重试')
+  } catch {
+    apiPaths.value = []
+  } finally {
+    loading.value = false
   }
 }
 
-const loadRecommendedResources = async () => {
-  try {
-    const res = await getRecommendedResources()
-    recommendedResources.value = res
-  } catch (err) {
-    console.error('加载推荐资源失败', err)
-  }
-}
-
-onMounted(() => {
-  loadLearningPaths()
-  loadRecommendedResources()
-})
+onMounted(() => loadData())
 </script>

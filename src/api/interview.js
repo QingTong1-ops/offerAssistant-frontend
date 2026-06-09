@@ -29,15 +29,18 @@ async function streamFetch(url, method, body) {
 
 /**
  * 读取 SSE 流，每收到一个 token 调用 onToken(token)
+ * 首条消息中的非 token 字段（如 session_id）会通过 onMeta(meta) 回调
  * @param {string} url
  * @param {string} method
  * @param {object|null} body
  * @param {function} onToken
+ * @param {function} [onMeta] - 可选，收到首条元数据时回调
  */
-export async function streamText(url, method, body, onToken) {
+export async function streamText(url, method, body, onToken, onMeta) {
   const reader = await streamFetch(url, method, body)
   const decoder = new TextDecoder()
   let buffer = ''
+  let metaSent = false
 
   while (true) {
     const { done, value } = await reader.read()
@@ -53,6 +56,16 @@ export async function streamText(url, method, body, onToken) {
         if (data === '[DONE]') return
         try {
           const parsed = JSON.parse(data)
+          if (!metaSent && onMeta) {
+            const meta = {}
+            for (const key of Object.keys(parsed)) {
+              if (key !== 'token') meta[key] = parsed[key]
+            }
+            if (Object.keys(meta).length) {
+              onMeta(meta)
+              metaSent = true
+            }
+          }
           if (parsed.token) onToken(parsed.token)
         } catch {}
       }

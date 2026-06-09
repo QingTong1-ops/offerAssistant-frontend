@@ -23,6 +23,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/diagnose/report/:id',
+    name: 'diagnosis-report',
+    component: () => import('@/views/DiagnosisReportView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/ai-interview',
     name: 'ai-interview',
     component: () => import('@/views/AIInterviewView.vue'),
@@ -85,6 +91,28 @@ const routes = [
     name: 'dashboard',
     component: () => import('@/views/DashboardView.vue'),
     meta: { requiresAuth: true },
+  },
+  {
+    path: '/community',
+    name: 'community',
+    component: () => import('@/views/CommunityView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/community/create',
+    name: 'create-post',
+    component: () => import('@/views/CreatePostView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/community/:id',
+    name: 'post-detail',
+    component: () => import('@/views/PostDetailView.vue'),
+  },
+  {
+    path: '/job-requirements',
+    name: 'job-requirements',
+    component: () => import('@/views/JobRequirementsView.vue'),
   },
 ]
 

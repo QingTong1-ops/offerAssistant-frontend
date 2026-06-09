@@ -24,6 +24,11 @@
         </nav>
 
         <div class="ml-auto flex items-center gap-3 shrink-0">
+          <!-- 社区入口 -->
+          <router-link to="/community" class="hidden sm:inline-flex items-center justify-center h-10 w-10 rounded-full transition-colors hover:bg-surface-100" title="社区">
+            <iconify-icon icon="mdi:forum-outline" class="text-xl text-surface-500 hover:text-primary-600"></iconify-icon>
+          </router-link>
+
           <template v-if="auth.isLoggedIn">
             <router-link to="/profile" class="group hidden items-center gap-3 rounded-full px-3 py-2 transition-all duration-300 hover:bg-surface-50 md:flex" style="border: 1px solid rgba(221, 227, 236, 0.6);">
               <img :src="avatarSrc" class="h-9 w-9 rounded-full object-cover ring-2 ring-white shadow-sm" alt="用户头像">
@@ -77,12 +82,14 @@ const BASE_URL = 'http://localhost:8000'
 const navItems = [
   { path: '/', name: '首页' },
   { path: '/diagnose', name: '诊断' },
-  { path: '/ai-interview', name: 'AI 面试' },
-  { path: '/resume', name: '简历优化' },
-  { path: '/interview-practice', name: '练习' },
-  { path: '/skills', name: '技能库' },
+  { path: '/job-requirements', name: '岗位门槛' },
   { path: '/roadmap', name: '学习路径' },
-  { path: '/interview-history', name: '历史记录' },
+  { path: '/ai-interview', name: 'AI 面试' },
+  { path: '/interview-history', name: '面试记录' },
+  { path: '/resume', name: '简历优化' },
+  { path: '/questions', name: '题库' },
+  { path: '/mock-answer', name: '答题训练' },
+  { path: '/skills', name: '技能库' },
 ]
 
 const avatarSrc = computed(() => {

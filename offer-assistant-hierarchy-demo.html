@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OfferAssistant 层级优化示例</title>
+    <style>
+      :root {
+        --bg: #f3f5fb;
+        --bg-accent: #eef4ff;
+        --panel: rgba(255, 255, 255, 0.9);
+        --panel-strong: #ffffff;
+        --line: rgba(105, 122, 155, 0.16);
+        --text: #1f2a44;
+        --muted: #6f7a92;
+        --primary: #275df2;
+        --primary-soft: rgba(39, 93, 242, 0.12);
+        --teal: #1b9c95;
+        --warm: #f59f00;
+        --danger: #e05d52;
+        --shadow: 0 18px 40px rgba(33, 55, 104, 0.12);
+        --radius-xl: 28px;
+        --radius-lg: 20px;
+        --radius-md: 14px;
+        --content-width: 1380px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at top left, rgba(39, 93, 242, 0.12), transparent 24%),
+          radial-gradient(circle at top right, rgba(27, 156, 149, 0.08), transparent 20%),
+          linear-gradient(180deg, #f7f9fe 0%, #eff3fb 100%);
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: linear-gradient(rgba(39, 93, 242, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(39, 93, 242, 0.03) 1px, transparent 1px);
+        background-size: 36px 36px;
+        pointer-events: none;
+        mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.48), transparent 92%);
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .page {
+        max-width: calc(var(--content-width) + 48px);
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 20px;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 14px 18px;
+        margin-bottom: 28px;
+        background: rgba(255, 255, 255, 0.82);
+        backdrop-filter: blur(18px);
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        border-radius: 24px;
+        box-shadow: 0 14px 32px rgba(35, 56, 99, 0.12);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .brand-badge {
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #3569ff, #173ea9);
+        color: #fff;
+        font-size: 20px;
+        box-shadow: 0 10px 24px rgba(39, 93, 242, 0.35);
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+
+      .brand p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .nav-pills,
+      .tab-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .pill {
+        padding: 10px 14px;
+        border-radius: 999px;
+        font-size: 13px;
+        color: var(--muted);
+        background: rgba(105, 122, 155, 0.08);
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+      }
+
+      .pill:hover {
+        transform: translateY(-1px);
+        background: rgba(105, 122, 155, 0.14);
+      }
+
+      .pill.active {
+        background: linear-gradient(135deg, rgba(39, 93, 242, 0.18), rgba(39, 93, 242, 0.08));
+        color: var(--primary);
+        border-color: rgba(39, 93, 242, 0.14);
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.45fr 0.9fr;
+        gap: 22px;
+        margin-bottom: 24px;
+      }
+
+      .hero-main,
+      .hero-side,
+      .panel,
+      .glass {
+        background: var(--panel);
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow);
+      }
+
+      .hero-main {
+        overflow: hidden;
+        position: relative;
+        padding: 30px;
+        min-height: 264px;
+        background:
+          radial-gradient(circle at 82% 22%, rgba(96, 160, 255, 0.22), transparent 22%),
+          linear-gradient(135deg, #ffffff 0%, #eff5ff 100%);
+      }
+
+      .hero-main::after {
+        content: "";
+        position: absolute;
+        width: 280px;
+        height: 280px;
+        right: -82px;
+        bottom: -108px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(39, 93, 242, 0.16), rgba(27, 156, 149, 0.14));
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        margin-bottom: 18px;
+        border-radius: 999px;
+        background: rgba(39, 93, 242, 0.1);
+        color: var(--primary);
+        font-weight: 600;
+        font-size: 13px;
+      }
+
+      .hero-main h2 {
+        margin: 0;
+        max-width: 9em;
+        font-size: 42px;
+        line-height: 1.08;
+      }
+
+      .hero-main p {
+        max-width: 44em;
+        margin: 14px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.75;
+      }
+
+      .hero-actions,
+      .hero-metrics,
+      .stack,
+      .mini-row,
+      .toolbar,
+      .chip-row,
+      .item-meta,
+      .feed-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .hero-actions {
+        margin-top: 22px;
+      }
+
+      .button {
+        padding: 12px 18px;
+        border: none;
+        border-radius: 14px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 160ms ease, box-shadow 160ms ease;
+      }
+
+      .button:hover {
+        transform: translateY(-1px);
+      }
+
+      .button.primary {
+        color: #fff;
+        background: linear-gradient(135deg, #3569ff, #1741bb);
+        box-shadow: 0 14px 30px rgba(39, 93, 242, 0.28);
+      }
+
+      .button.secondary {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.86);
+        border: 1px solid rgba(39, 93, 242, 0.12);
+      }
+
+      .hero-metrics {
+        margin-top: 24px;
+      }
+
+      .metric {
+        min-width: 112px;
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid rgba(39, 93, 242, 0.08);
+      }
+
+      .metric strong {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 24px;
+      }
+
+      .metric span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .hero-side {
+        display: grid;
+        gap: 16px;
+        padding: 22px;
+      }
+
+      .side-card {
+        padding: 18px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.74);
+        border: 1px solid rgba(39, 93, 242, 0.08);
+      }
+
+      .side-card h3,
+      .section-head h3,
+      .block-title {
+        margin: 0;
+        font-size: 16px;
+      }
+
+      .side-card p,
+      .hint,
+      .soft,
+      .side-card li,
+      .list-line span {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .side-card ul {
+        margin: 12px 0 0;
+        padding-left: 18px;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        margin: 28px 0 16px;
+      }
+
+      .section-head p {
+        margin: 6px 0 0;
+        color: var(--muted);
+      }
+
+      .layout-demo {
+        display: none;
+        animation: fadeUp 360ms ease;
+      }
+
+      .layout-demo.active {
+        display: block;
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: 286px minmax(0, 1fr) 292px;
+        gap: 18px;
+      }
+
+      .panel {
+        padding: 20px;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 116px;
+        align-self: start;
+      }
+
+      .toolbar {
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+
+      .toolbar-main {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .select-chip,
+      .tag,
+      .status,
+      .score {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .select-chip {
+        color: var(--text);
+        background: rgba(105, 122, 155, 0.08);
+      }
+
+      .tag {
+        color: var(--primary);
+        background: rgba(39, 93, 242, 0.1);
+      }
+
+      .tag.warm {
+        color: #ba7300;
+        background: rgba(245, 159, 0, 0.13);
+      }
+
+      .tag.teal {
+        color: #0f7e77;
+        background: rgba(27, 156, 149, 0.12);
+      }
+
+      .tag.rose {
+        color: #b14566;
+        background: rgba(224, 93, 82, 0.11);
+      }
+
+      .count-chip {
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: rgba(39, 93, 242, 0.08);
+        color: var(--primary);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .stack {
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .nav-card {
+        padding: 16px;
+        border-radius: 20px;
+        background: rgba(243, 246, 252, 0.95);
+        border: 1px solid var(--line);
+      }
+
+      .block-title {
+        margin-bottom: 12px;
+      }
+
+      .nav-list,
+      .simple-list,
+      .rank-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .nav-item,
+      .list-card,
+      .question-card,
+      .feed-card,
+      .rank-item,
+      .insight-card {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--panel-strong);
+      }
+
+      .nav-item {
+        padding: 14px;
+      }
+
+      .nav-item.active {
+        background: linear-gradient(135deg, rgba(39, 93, 242, 0.12), rgba(39, 93, 242, 0.03));
+        border-color: rgba(39, 93, 242, 0.18);
+      }
+
+      .nav-item strong,
+      .list-card strong,
+      .question-card strong,
+      .feed-card strong {
+        display: block;
+        font-size: 14px;
+      }
+
+      .nav-item span,
+      .soft {
+        margin-top: 6px;
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .content-main {
+        min-width: 0;
+      }
+
+      .lead-panel {
+        padding: 22px;
+        margin-bottom: 18px;
+        background:
+          linear-gradient(135deg, rgba(39, 93, 242, 0.12), rgba(27, 156, 149, 0.08)),
+          #fff;
+      }
+
+      .lead-panel h3 {
+        margin: 0 0 8px;
+        font-size: 24px;
+      }
+
+      .lead-panel p {
+        margin: 0;
+        max-width: 48em;
+        color: var(--muted);
+        line-height: 1.75;
+      }
+
+      .highlight-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+      }
+
+      .list-card,
+      .question-card,
+      .feed-card,
+      .insight-card {
+        padding: 18px;
+        transition: transform 180ms ease, box-shadow 180ms ease;
+      }
+
+      .list-card:hover,
+      .question-card:hover,
+      .feed-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 16px 28px rgba(36, 57, 102, 0.1);
+      }
+
+      .item-head {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .item-head h4 {
+        margin: 0 0 6px;
+        font-size: 18px;
+      }
+
+      .item-company,
+      .question-card p,
+      .feed-card p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.75;
+      }
+
+      .divider {
+        height: 1px;
+        margin: 14px 0;
+        background: rgba(105, 122, 155, 0.14);
+      }
+
+      .list-line {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .list-line strong {
+        min-width: 68px;
+        font-size: 13px;
+      }
+
+      .status {
+        color: var(--primary);
+        background: rgba(39, 93, 242, 0.09);
+      }
+
+      .score {
+        color: #0f7e77;
+        background: rgba(27, 156, 149, 0.12);
+      }
+
+      .insight-card {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(243, 247, 255, 0.95));
+      }
+
+      .insight-card h4 {
+        margin: 0 0 10px;
+        font-size: 15px;
+      }
+
+      .progress {
+        height: 10px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(105, 122, 155, 0.12);
+      }
+
+      .progress > span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #3569ff, #4bc3bf);
+      }
+
+      .mini-grid {
+        display: grid;
+        gap: 12px;
+      }
+
+      .question-card {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 16px;
+        align-items: center;
+      }
+
+      .question-main h4,
+      .feed-card h4 {
+        margin: 0 0 10px;
+        font-size: 17px;
+      }
+
+      .question-actions {
+        display: grid;
+        justify-items: end;
+        gap: 12px;
+      }
+
+      .mini-button {
+        padding: 9px 14px;
+        border-radius: 12px;
+        border: none;
+        background: rgba(39, 93, 242, 0.1);
+        color: var(--primary);
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .section-group {
+        display: grid;
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      .section-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 20px;
+      }
+
+      .section-label strong {
+        font-size: 15px;
+      }
+
+      .section-label span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .feed-card {
+        padding: 20px;
+      }
+
+      .feed-top {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .feed-stats {
+        justify-content: flex-end;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .author {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .avatar {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        color: #fff;
+        font-weight: 700;
+        background: linear-gradient(135deg, #2d61f3, #0f7e77);
+      }
+
+      .rank-item {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 12px;
+        align-items: center;
+        padding: 14px;
+      }
+
+      .rank-no {
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--primary);
+        background: rgba(39, 93, 242, 0.1);
+      }
+
+      .muted-number {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .footer-note {
+        margin-top: 26px;
+        padding: 18px 20px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.7);
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.8;
+        border: 1px solid rgba(39, 93, 242, 0.08);
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 1160px) {
+        .hero,
+        .shell {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          position: static;
+        }
+
+        .highlight-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .page {
+          padding: 16px;
+        }
+
+        .topbar {
+          position: static;
+          border-radius: 20px;
+          padding: 16px;
+        }
+
+        .hero-main,
+        .hero-side,
+        .panel {
+          padding: 18px;
+        }
+
+        .hero-main h2 {
+          font-size: 32px;
+        }
+
+        .question-card,
+        .feed-top,
+        .item-head,
+        .toolbar {
+          grid-template-columns: 1fr;
+          display: grid;
+        }
+
+        .question-actions {
+          justify-items: start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-badge">针</div>
+          <div>
+            <h1>OfferAssistant</h1>
+            <p>把页面从“平铺列表”升级成“有决策路径的界面”</p>
+          </div>
+        </div>
+        <nav class="nav-pills" aria-label="全局导航">
+          <a class="pill active" href="#strategy">改版建议</a>
+          <a class="pill" href="#demo">层级原型</a>
+          <a class="pill" href="#notes">落地说明</a>
+        </nav>
+      </header>
+
+      <section class="hero" id="strategy">
+        <article class="hero-main">
+          <div class="eyebrow">核心建议：从“平铺内容流”改成“三段式信息架构”</div>
+          <h2>先给用户方向，再给操作，最后再给内容列表。</h2>
+          <p>
+            你现在的页面更像是把标题、筛选器和列表顺序摆在一起，所以视觉重心不够稳定。更建议统一成同一套骨架：第一层放页面目标和关键动作，第二层放筛选与状态，第三层把内容区拆成主内容区和洞察侧栏。这样既保留 Material
+            的轻感，也能把页面结构“压”得更有力量。
+          </p>
+          <div class="hero-actions">
+            <button class="button primary" type="button" data-target="jobs">看岗位门槛库示例</button>
+            <button class="button secondary" type="button" data-target="questions">看题库示例</button>
+            <button class="button secondary" type="button" data-target="community">看社区示例</button>
+          </div>
+          <div class="hero-metrics">
+            <div class="metric">
+              <strong>01</strong>
+              <span>使命区：明确页面价值与主 CTA</span>
+            </div>
+            <div class="metric">
+              <strong>02</strong>
+              <span>控制区：筛选、分组、统计前置</span>
+            </div>
+            <div class="metric">
+              <strong>03</strong>
+              <span>内容区：主次分栏，建立阅读顺序</span>
+            </div>
+          </div>
+        </article>
+
+        <aside class="hero-side">
+          <div class="side-card">
+            <h3>为什么你当前界面会显得“结构偏弱”</h3>
+            <ul>
+              <li>页面头部和内容区权重接近，用户第一眼难以形成聚焦。</li>
+              <li>筛选器只是“摆在上面”，没有成为一层独立控制面板。</li>
+              <li>列表项密度一致，缺少首屏重点推荐、摘要、洞察辅助。</li>
+            </ul>
+          </div>
+          <div class="side-card">
+            <h3>适合保留的 Material 气质</h3>
+            <p>保留圆角、柔和阴影、轻量标签和大留白，但需要更强的模块边界和更明显的主次列。</p>
+          </div>
+        </aside>
+      </section>
+
+      <section id="demo">
+        <div class="section-head">
+          <div>
+            <h3>层级原型</h3>
+            <p>同一套骨架分别映射到岗位门槛库、题库、社区三个场景。</p>
+          </div>
+          <div class="tab-pills" role="tablist" aria-label="页面示例切换">
+            <button class="pill active" type="button" data-tab="jobs">岗位门槛库</button>
+            <button class="pill" type="button" data-tab="questions">题库</button>
+            <button class="pill" type="button" data-tab="community">社区</button>
+          </div>
+        </div>
+
+        <section class="layout-demo active" id="jobs">
+          <div class="shell">
+            <aside class="panel sidebar">
+              <div class="stack">
+                <div class="nav-card">
+                  <div class="block-title">方向导航</div>
+                  <div class="nav-list">
+                    <div class="nav-item active">
+                      <strong>后端开发</strong>
+                      <span>以 Java / Go / Python 岗位画像为主线，适合建立能力地图。</span>
+                    </div>
+                    <div class="nav-item">
+                      <strong>算法与大模型</strong>
+                      <span>强调数学基础、工程实践和实验能力的组合要求。</span>
+                    </div>
+                    <div class="nav-item">
+                      <strong>前端与客户端</strong>
+                      <span>更突出项目表达、工程化和交互实现能力。</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="nav-card">
+                  <div class="block-title">筛选层</div>
+                  <div class="mini-grid">
+                    <div class="select-chip">2026 届</div>
+                    <div class="select-chip">城市：杭州 / 上海 / 深圳</div>
+                    <div class="select-chip">梯度：中厂以上</div>
+                    <div class="select-chip">目标：实习转正优先</div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <main class="content-main">
+              <section class="panel lead-panel">
+                <h3>岗位门槛库不该只是职位列表，而要先回答“为了拿到这个方向的 offer，我还差什么”。</h3>
+                <p>
+                  所以主区顶部先放一个“目标岗位摘要面板”，把典型学历门槛、核心技术栈、经验偏好和加分项直接前置；下方再进入岗位卡片。用户会先获得判断，再进入逐条浏览。
+                </p>
+                <div class="highlight-grid">
+                  <div class="insight-card">
+                    <h4>目标画像</h4>
+                    <div class="chip-row">
+                      <span class="tag">后端</span>
+                      <span class="tag warm">中厂</span>
+                      <span class="tag teal">2026 春招</span>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="list-line">
+                      <strong>必备：</strong>
+                      <span>Java / MySQL / Redis / Linux / 网络基础 / 项目表达</span>
+                    </div>
+                    <div class="list-line">
+                      <strong>加分：</strong>
+                      <span>高并发、消息队列、线上排障、实习经历、性能优化案例</span>
+                    </div>
+                  </div>
+                  <div class="insight-card">
+                    <h4>当前差距</h4>
+                    <p class="soft">建议补齐两段能量化结果的项目描述，并且强化 Redis 和消息队列在真实业务中的使用深度。</p>
+                    <div class="divider"></div>
+                    <div class="progress"><span style="width: 68%"></span></div>
+                    <p class="soft">岗位匹配度 68%，适合继续筛看中厂后端实习岗位。</p>
+                  </div>
+                </div>
+              </section>
+
+              <div class="toolbar">
+                <div class="toolbar-main">
+                  <span class="select-chip">全部方向</span>
+                  <span class="select-chip">全部梯度</span>
+                  <span class="select-chip">按匹配度排序</span>
+                </div>
+                <div class="count-chip">候选岗位 18 个</div>
+              </div>
+
+              <div class="simple-list">
+                <article class="list-card">
+                  <div class="item-head">
+                    <div>
+                      <h4>后端开发工程师 - 出行方向</h4>
+                      <p class="item-company">滴滴 | 后端 | 中厂</p>
+                    </div>
+                    <span class="status">匹配度 82%</span>
+                  </div>
+                  <div class="chip-row">
+                    <span class="tag">Java</span>
+                    <span class="tag">MySQL</span>
+                    <span class="tag">Redis</span>
+                    <span class="tag warm">高并发</span>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="list-line">
+                    <strong>门槛概览</strong>
+                    <span>本科及以上，偏好计科背景，有服务开发与可用性意识。</span>
+                  </div>
+                  <div class="list-line">
+                    <strong>经验偏好</strong>
+                    <span>熟悉微服务架构、缓存一致性和线上问题定位，有实习更佳。</span>
+                  </div>
+                </article>
+
+                <article class="list-card">
+                  <div class="item-head">
+                    <div>
+                      <h4>AI 工程师 - 大模型方向</h4>
+                      <p class="item-company">华为 | 算法 | 大厂</p>
+                    </div>
+                    <span class="status">匹配度 74%</span>
+                  </div>
+                  <div class="chip-row">
+                    <span class="tag">Python</span>
+                    <span class="tag">PyTorch</span>
+                    <span class="tag">Transformer</span>
+                    <span class="tag rose">分布式训练</span>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="list-line">
+                    <strong>门槛概览</strong>
+                    <span>硕士优先，需要数学基础、训练调优经验和实验复盘能力。</span>
+                  </div>
+                  <div class="list-line">
+                    <strong>经验偏好</strong>
+                    <span>看重论文理解、训练监控、推理部署和 GPU 资源使用经验。</span>
+                  </div>
+                </article>
+              </div>
+            </main>
+
+            <aside class="panel sidebar">
+              <div class="stack">
+                <div class="insight-card">
+                  <h4>这页右侧该承担什么</h4>
+                  <p class="soft">不要再放重复内容，而是放“读完列表后能帮用户下决定的信息”，比如缺口、建议、热门方向和收藏夹。</p>
+                </div>
+                <div class="insight-card">
+                  <h4>热门门槛词</h4>
+                  <div class="chip-row">
+                    <span class="tag">项目深度</span>
+                    <span class="tag">高并发</span>
+                    <span class="tag">线上排障</span>
+                    <span class="tag warm">业务理解</span>
+                  </div>
+                </div>
+                <div class="insight-card">
+                  <h4>推荐动作</h4>
+                  <div class="simple-list">
+                    <div class="nav-item">
+                      <strong>补一段 Redis 实战项目</strong>
+                      <span>用于解释缓存穿透、击穿和一致性处理。</span>
+                    </div>
+                    <div class="nav-item">
+                      <strong>针对滴滴岗位刷后端题单</strong>
+                      <span>优先网络、MySQL 索引、MQ、Linux 这四组。</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="layout-demo" id="questions">
+          <div class="shell">
+            <aside class="panel sidebar">
+              <div class="stack">
+                <div class="nav-card">
+                  <div class="block-title">练习路径</div>
+                  <div class="nav-list">
+                    <div class="nav-item active">
+                      <strong>面试高频题</strong>
+                      <span>先刷短题，保证面试现场能在 1 分钟内起答。</span>
+                    </div>
+                    <div class="nav-item">
+                      <strong>场景题与开放题</strong>
+                      <span>适合复试、主管面和项目深挖场景。</span>
+                    </div>
+                    <div class="nav-item">
+                      <strong>错题回炉</strong>
+                      <span>从答错原因反推知识薄弱点和表达漏洞。</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="nav-card">
+                  <div class="block-title">筛选层</div>
+                  <div class="mini-grid">
+                    <div class="select-chip">方向：后端 / 算法</div>
+                    <div class="select-chip">难度：中等</div>
+                    <div class="select-chip">分类：Java 基础</div>
+                    <div class="select-chip">来源：高频面经</div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <main class="content-main">
+              <section class="panel lead-panel">
+                <h3>题库首页应该更像“训练台”，而不是单纯的题目流水。</h3>
+                <p>
+                  所以顶部先给用户一条明确训练目标，比如“今天补齐 JVM 高频口述题”；再用章节化列表替代纯平铺列表，让用户知道自己在刷哪一段、这一段刷完有什么收益。
+                </p>
+                <div class="highlight-grid">
+                  <div class="insight-card">
+                    <h4>今日目标</h4>
+                    <p class="soft">完成 8 题 JVM 高频题，正确率稳定在 75% 以上，重点提升答题结构。</p>
+                  </div>
+                  <div class="insight-card">
+                    <h4>训练提醒</h4>
+                    <p class="soft">每题都先给结论，再补机制，最后举例。页面层级也应该服务这个答题节奏。</p>
+                  </div>
+                </div>
+              </section>
+
+              <div class="toolbar">
+                <div class="toolbar-main">
+                  <span class="select-chip">全部方向</span>
+                  <span class="select-chip">全部分类</span>
+                  <span class="select-chip">全部难度</span>
+                </div>
+                <div class="count-chip">今日待练 12 题</div>
+              </div>
+
+              <div class="section-label">
+                <strong>章节一：JVM 高频必答</strong>
+                <span>先建立稳态表达，再进入扩展题</span>
+              </div>
+              <div class="section-group">
+                <article class="question-card">
+                  <div class="question-main">
+                    <h4>以下关于 JVM 内存模型的说法，哪些是面试里最常追问的点？</h4>
+                    <div class="chip-row">
+                      <span class="tag teal">简单</span>
+                      <span class="tag">Java 基础</span>
+                      <span class="tag">后端</span>
+                    </div>
+                    <p>建议答题顺序：线程私有区 -> 共享区 -> 垃圾回收重点区域 -> 常见误区。</p>
+                  </div>
+                  <div class="question-actions">
+                    <span class="score">10 分</span>
+                    <button class="mini-button" type="button">作答</button>
+                  </div>
+                </article>
+
+                <article class="question-card">
+                  <div class="question-main">
+                    <h4>为什么 Full GC 会影响线上服务？常见定位路径是什么？</h4>
+                    <div class="chip-row">
+                      <span class="tag warm">中等</span>
+                      <span class="tag">性能调优</span>
+                      <span class="tag">后端</span>
+                    </div>
+                    <p>这类题适合放在第二层，因为它是“高频 + 场景”的衔接点。</p>
+                  </div>
+                  <div class="question-actions">
+                    <span class="score">15 分</span>
+                    <button class="mini-button" type="button">作答</button>
+                  </div>
+                </article>
+              </div>
+
+              <div class="section-label">
+                <strong>章节二：场景拓展题</strong>
+                <span>把知识点放进真实项目环境里</span>
+              </div>
+              <div class="section-group">
+                <article class="question-card">
+                  <div class="question-main">
+                    <h4>训练数据和真实数据分布不一致时，模型上线会出现什么问题？如何应对？</h4>
+                    <div class="chip-row">
+                      <span class="tag warm">中等</span>
+                      <span class="tag">计算机基础</span>
+                      <span class="tag">算法</span>
+                    </div>
+                    <p>这题适合被放进“迁移能力”章节，而不是和基础题完全混在一起。</p>
+                  </div>
+                  <div class="question-actions">
+                    <span class="score">20 分</span>
+                    <button class="mini-button" type="button">作答</button>
+                  </div>
+                </article>
+              </div>
+            </main>
+
+            <aside class="panel sidebar">
+              <div class="stack">
+                <div class="insight-card">
+                  <h4>训练进度</h4>
+                  <div class="progress"><span style="width: 56%"></span></div>
+                  <p class="soft">本周已完成 34 / 60 题，JVM 板块正确率提升最快。</p>
+                </div>
+                <div class="insight-card">
+                  <h4>薄弱项</h4>
+                  <div class="simple-list">
+                    <div class="nav-item">
+                      <strong>项目表达不够结构化</strong>
+                      <span>回答时容易直接跳细节，建议固定“结论 - 原因 - 示例”框架。</span>
+                    </div>
+                    <div class="nav-item">
+                      <strong>场景题结尾较弱</strong>
+                      <span>需要补“监控指标、灰度策略、风险控制”这一层。</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="insight-card">
+                  <h4>推荐下一组题</h4>
+                  <div class="chip-row">
+                    <span class="tag">MySQL 索引</span>
+                    <span class="tag">Redis</span>
+                    <span class="tag warm">系统设计</span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="layout-demo" id="community">
+          <div class="shell">
+            <aside class="panel sidebar">
+              <div class="stack">
+                <div class="nav-card">
+                  <div class="block-title">社区频道</div>
+                  <div class="nav-list">
+                    <div class="nav-item active">
+                      <strong>全部</strong>
+                      <span>默认混合“面经、讨论、求助、岗位观察”四种内容。</span>
+                    </div>
+                    <div class="nav-item">
+                      <strong>面经分享</strong>
+                      <span>适合沉淀真实流程和问答复盘。</span>
+                    </div>
+                    <div class="nav-item">
+                      <strong>技术讨论</strong>
+                      <span>偏知识问题和项目延伸讨论。</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="nav-card">
+                  <div class="block-title">操作层</div>
+                  <div class="mini-grid">
+                    <div class="select-chip">搜索帖子</div>
+                    <div class="select-chip">最新</div>
+                    <div class="select-chip">热门</div>
+                    <div class="select-chip">发布帖子</div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <main class="content-main">
+              <section class="panel lead-panel">
+                <h3>社区页建议从“纯列表”升级成“推荐位 + 信息流”。</h3>
+                <p>
+                  现在的帖子列表太均匀，所有内容都一个权重。优化后可以让主区顶部出现一条精选贴，把最有价值的内容先打出来；其余帖子再进入信息流，社区才会显得活。
+                </p>
+                <div class="highlight-grid">
+                  <div class="insight-card">
+                    <h4>精选帖子</h4>
+                    <p class="soft">把“高互动、高收藏、近期发布”的内容推到头部，强化社区价值感。</p>
+                  </div>
+                  <div class="insight-card">
+                    <h4>发帖动机</h4>
+                    <p class="soft">在右侧提供一个明确的发布入口和模板提示，提升社区参与率。</p>
+                  </div>
+                </div>
+              </section>
+
+              <div class="toolbar">
+                <div class="toolbar-main">
+                  <span class="select-chip">全部</span>
+                  <span class="select-chip">面经分享</span>
+                  <span class="select-chip">技术讨论</span>
+                  <span class="select-chip">职场杂谈</span>
+                </div>
+                <div class="count-chip">本周新增 62 帖</div>
+              </div>
+
+              <div class="simple-list">
+                <article class="feed-card">
+                  <div class="feed-top">
+                    <div>
+                      <div class="chip-row">
+                        <span class="tag rose">精选</span>
+                        <span class="tag">面经分享</span>
+                      </div>
+                      <h4>华为 OD Java 岗位面经：从笔试、主管面到 HR 面，我是怎么准备的</h4>
+                      <p>这类帖子适合被拉到主区顶部，因为它能同时承载经验、流程和心态建议，信息密度明显高于普通帖子。</p>
+                    </div>
+                    <div class="feed-stats">
+                      <span>👁 1.2k</span>
+                      <span>♡ 86</span>
+                      <span>💬 24</span>
+                    </div>
+                  </div>
+                  <div class="author">
+                    <div class="avatar">O</div>
+                    <span>OD 指南 · 2026-06-08 · 7 分钟阅读</span>
+                  </div>
+                </article>
+
+                <article class="feed-card">
+                  <div class="feed-top">
+                    <div>
+                      <div class="chip-row">
+                        <span class="tag">技术讨论</span>
+                      </div>
+                      <h4>爱学习集团一面：Java 开发实习常见追问汇总</h4>
+                      <p>信息流中的帖子可以更紧凑，但要保留标签、摘要和互动数据，方便快速筛选。</p>
+                    </div>
+                    <div class="feed-stats">
+                      <span>👁 312</span>
+                      <span>♡ 15</span>
+                      <span>💬 6</span>
+                    </div>
+                  </div>
+                  <div class="author">
+                    <div class="avatar">李</div>
+                    <span>鱼鱼 Code · 15 小时前</span>
+                  </div>
+                </article>
+
+                <article class="feed-card">
+                  <div class="feed-top">
+                    <div>
+                      <div class="chip-row">
+                        <span class="tag warm">职场杂谈</span>
+                      </div>
+                      <h4>深圳小厂 Java 后端实习，值得去吗？我更看重成长还是 title？</h4>
+                      <p>如果社区只有同样形态的列表，它很容易像公告栏；加入精选位和侧栏榜单后，才更像一个有组织的内容场。</p>
+                    </div>
+                    <div class="feed-stats">
+                      <span>👁 145</span>
+                      <span>♡ 12</span>
+                      <span>💬 18</span>
+                    </div>
+                  </div>
+                  <div class="author">
+                    <div class="avatar">苏</div>
+                    <span>初开无爱 · 19 小时前</span>
+                  </div>
+                </article>
+              </div>
+            </main>
+
+            <aside class="panel sidebar">
+              <div class="stack">
+                <div class="insight-card">
+                  <h4>右侧重点</h4>
+                  <p class="soft">社区页右侧很适合承载“热门榜单 + 发布入口 + 今日话题”，这会比重复过滤器更有价值。</p>
+                </div>
+                <div class="insight-card">
+                  <h4>热帖榜</h4>
+                  <div class="rank-list">
+                    <div class="rank-item">
+                      <div class="rank-no">1</div>
+                      <div>大模型岗位暑期实习如何准备作品集</div>
+                      <div class="muted-number">893</div>
+                    </div>
+                    <div class="rank-item">
+                      <div class="rank-no">2</div>
+                      <div>字节后端二面复盘：场景题怎么答更像工程师</div>
+                      <div class="muted-number">741</div>
+                    </div>
+                    <div class="rank-item">
+                      <div class="rank-no">3</div>
+                      <div>秋招前最后两个月，刷题和投递怎么分配时间</div>
+                      <div class="muted-number">603</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="insight-card">
+                  <h4>发布提示</h4>
+                  <p class="soft">建议发帖模板：岗位背景、面试轮次、问题列表、自己的复盘和建议，这样更容易形成高质量内容。</p>
+                  <div class="hero-actions">
+                    <button class="button primary" type="button">发布帖子</button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </section>
+
+      <section class="footer-note" id="notes">
+        这个示例 HTML 的重点不是还原你当前截图，而是把“页面层级怎么更强”具象化。你后续如果要继续落到真实项目里，可以优先保留三点：顶部使命区、左侧控制区、右侧洞察区。这样三类页面会有统一骨架，用户也更容易形成稳定的使用习惯。
+      </section>
+    </div>
+
+    <script>
+      const tabs = document.querySelectorAll("[data-tab]");
+      const panels = document.querySelectorAll(".layout-demo");
+      const quickButtons = document.querySelectorAll("[data-target]");
+
+      function activateTab(tabId) {
+        panels.forEach((panel) => {
+          panel.classList.toggle("active", panel.id === tabId);
+        });
+
+        tabs.forEach((tab) => {
+          tab.classList.toggle("active", tab.dataset.tab === tabId);
+        });
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => activateTab(tab.dataset.tab));
+      });
+
+      quickButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          activateTab(button.dataset.target);
+          document.getElementById("demo").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -134,7 +134,7 @@
                 >
                   <div class="flex items-center gap-3">
                     <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="tier.iconBg">
-                      <Icon :icon="tier.icon" class="text-xl" :class="tier.iconColor" />
+                      <iconify-icon :icon="tier.icon" class="text-xl" :class="tier.iconColor"></iconify-icon>
                     </div>
                     <div>
                       <p class="text-sm font-semibold text-surface-900">{{ tier.name }}</p>
@@ -188,6 +188,22 @@
               </div>
             </div>
           </section>
+
+          <!-- 历史诊断报告 -->
+          <section v-if="recentReports.length" class="surface-panel px-5 py-5">
+            <p class="text-sm font-semibold text-surface-900">历史诊断</p>
+            <div class="section-divider mt-4 pt-4">
+              <div v-for="r in recentReports" :key="r.id" class="list-row cursor-pointer hover:bg-surface-50 rounded-xl -mx-2 px-2 transition-colors" @click="viewReport(r)">
+                <div>
+                  <p class="text-sm font-semibold text-surface-900">综合匹配度 {{ r.overall_score }}%</p>
+                  <p class="mt-1 text-xs text-surface-500">{{ r.created_at?.slice(0, 10) || '' }} · {{ r.target_position || '' }}</p>
+                </div>
+                <span class="text-xs font-semibold" :class="r.overall_score >= 70 ? 'text-secondary-700' : r.overall_score >= 50 ? 'text-accent-600' : 'text-rose-600'">
+                  {{ r.overall_score >= 70 ? '良好' : r.overall_score >= 50 ? '一般' : '待提升' }}
+                </span>
+              </div>
+            </div>
+          </section>
         </aside>
       </div>
 
@@ -201,22 +217,29 @@
                 这里展示的是岗位能力结构，不是简单列技能清单。你可以先选目标方向，再看每一类要求与你当前准备状态的关系。
               </p>
             </div>
-            <div class="min-w-[220px]">
+            <div class="min-w-[260px]">
               <label class="mb-2 block text-sm font-medium text-surface-700">目标岗位模板</label>
-              <select v-model="selectedBenchmark" class="select-field">
-                <option v-for="role in jobRoles" :key="role.key" :value="role.key">{{ role.name }}</option>
-              </select>
+              <div class="flex items-center gap-2">
+                <select v-model="selectedBenchmarkId" class="select-field" @change="initMatchChart">
+                  <option v-if="loadingBenchmarks" value="">加载中...</option>
+                  <option v-else-if="!jobRequirements.length" value="">暂无门槛数据</option>
+                  <option v-for="jr in jobRequirements" :key="jr.id" :value="jr.id">
+                    [{{ jr.company_tier }}] {{ jr.position_name }}{{ jr.company_name ? ' @' + jr.company_name : '' }}
+                  </option>
+                </select>
+                <iconify-icon v-if="loadingBenchmarks" icon="mdi:loading" class="animate-spin text-primary-600 shrink-0"></iconify-icon>
+              </div>
             </div>
           </div>
 
           <div class="section-divider mt-8 pt-8">
             <div class="surface-subtle px-5 py-5">
-              <p class="text-sm font-semibold text-surface-900">{{ activeBenchmark.summary }}</p>
-              <p class="mt-2 text-sm leading-7 text-surface-600">{{ activeBenchmark.detail }}</p>
+              <p class="text-sm font-semibold text-surface-900">{{ activeBenchmark?.summary || '请选择岗位模板' }}</p>
+              <p class="mt-2 text-sm leading-7 text-surface-600">{{ activeBenchmark?.detail || '从下拉框中选择一个目标岗位，系统将对比你的当前能力与岗位要求。' }}</p>
             </div>
 
-            <div class="mt-6">
-              <div v-for="item in activeBenchmark.requirements" :key="item.title" class="list-row">
+            <div v-if="activeBenchmark" class="mt-6">
+              <div v-for="item in activeBenchmark.requirements" :key="item._key || item.title" class="list-row">
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
                     <p class="text-sm font-semibold text-surface-900">{{ item.title }}</p>
@@ -226,13 +249,9 @@
                 </div>
                 <span
                   class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold"
-                  :class="item.status === '已具备'
-                    ? 'bg-secondary-50 text-secondary-700'
-                    : item.status === '接近'
-                      ? 'bg-accent-50 text-accent-600'
-                      : 'bg-rose-50 text-rose-600'"
+                  :class="getReqStatus(item).class"
                 >
-                  {{ item.status }}
+                  {{ getReqStatus(item).label }}
                 </span>
               </div>
             </div>
@@ -396,63 +415,76 @@
         <section class="rounded-[32px] border border-surface-200 bg-white px-6 py-8 md:px-10 md:py-10">
           <div class="max-w-3xl">
             <p class="metric-label">STEP 5</p>
-            <h2 class="mt-3 text-3xl font-bold text-surface-900">诊断结果已经整理成一份可执行结论。</h2>
+            <h2 class="mt-3 text-3xl font-bold text-surface-900">{{ reportData ? '诊断结果已经整理成一份可执行结论。' : '生成你的专属诊断报告' }}</h2>
             <p class="mt-4 text-base leading-8 text-surface-600">
-              这里保留少量真正有用的结果块：总体判断、关键缺口和接下来几周的动作建议。结果页不再被无意义的装饰卡片占满。
+              {{ reportData ? '以下数据来自 AI 对你的五维自评和岗位门槛的综合分析。' : '点击下方按钮，AI 将根据你的自评数据和目标岗位生成分析报告。' }}
             </p>
           </div>
 
           <div class="metric-strip mt-8">
             <div class="metric-item">
               <p class="metric-label">综合匹配度</p>
-              <p class="metric-value">{{ finalMatch }}%</p>
-              <p class="mt-2 text-sm text-surface-500">当前背景与目标岗位要求的整体重合程度。</p>
+              <p class="metric-value">{{ reportData?.overall_score ?? '—' }}%</p>
+              <p class="mt-2 text-sm text-surface-500">AI 评估你当前能力与目标岗位的综合重合度。</p>
             </div>
             <div class="metric-item">
               <p class="metric-label">关键缺口</p>
-              <p class="metric-value">{{ topGapCount }} 项</p>
-              <p class="mt-2 text-sm text-surface-500">优先补齐这些内容，收益最高。</p>
+              <p class="metric-value">{{ reportData?.gap_count_critical ?? '—' }} 项</p>
+              <p class="mt-2 text-sm text-surface-500">差距最大的维度，优先补齐收益最高。</p>
             </div>
             <div class="metric-item">
               <p class="metric-label">建议冲刺周期</p>
-              <p class="metric-value">{{ sprintWeeks }} 周</p>
+              <p class="metric-value">{{ reportData?.suggested_weeks ?? '—' }} 周</p>
               <p class="mt-2 text-sm text-surface-500">用短周期迭代更容易看到进步。</p>
             </div>
+          </div>
+
+          <!-- 雷达图：用户分 vs 目标分 -->
+          <div v-if="reportData?.details?.length" class="section-divider mt-10 pt-10">
+            <h3 class="text-xl font-semibold text-surface-900">维度对照</h3>
+            <div ref="reportRadarRef" class="mt-5 h-72 w-full max-w-lg mx-auto"></div>
           </div>
 
           <div class="section-divider mt-10 pt-10">
             <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
               <div>
                 <h3 class="text-xl font-semibold text-surface-900">优先行动列表</h3>
-                <div class="mt-5">
-                  <div v-for="plan in studyPlan" :key="plan.title" class="list-row">
+                <div v-if="reportData?.improvement_plan?.length" class="mt-5">
+                  <div v-for="(plan, i) in reportData.improvement_plan" :key="plan.dimension + i" class="list-row">
                     <div class="flex gap-4">
-                      <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-sm font-semibold text-primary-700">{{ plan.index }}</span>
+                      <span class="flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold"
+                            :class="plan.priority === 'high' ? 'bg-rose-50 text-rose-600' : plan.priority === 'medium' ? 'bg-accent-50 text-accent-600' : 'bg-surface-100 text-surface-600'">
+                        {{ i + 1 }}
+                      </span>
                       <div>
-                        <p class="text-sm font-semibold text-surface-900">{{ plan.title }}</p>
-                        <p class="mt-1 text-sm leading-6 text-surface-500">{{ plan.desc }}</p>
+                        <p class="text-sm font-semibold text-surface-900">{{ dimLabel(plan.dimension) }} — {{ plan.suggestion }}</p>
                       </div>
                     </div>
-                    <span class="info-tag">{{ plan.weeks }}</span>
+                    <span :class="['info-tag', plan.priority === 'high' ? '!bg-rose-50 !text-rose-600' : plan.priority === 'medium' ? '!bg-accent-50 !text-accent-600' : '']">
+                      {{ plan.priority === 'high' ? '高优先' : plan.priority === 'medium' ? '中优先' : '低优先' }}
+                    </span>
                   </div>
+                </div>
+                <div v-else class="mt-5 py-8 text-center">
+                  <p class="text-sm text-surface-500">{{ reportData ? '暂无行动建议，点击生成获取 AI 分析。' : '点击下方按钮生成诊断报告。' }}</p>
                 </div>
               </div>
 
               <aside class="surface-subtle px-5 py-5">
                 <p class="text-sm font-semibold text-surface-900">结论摘要</p>
-                <p class="mt-4 text-sm leading-7 text-surface-600">
-                  你的基础能力已经能够支撑一部分校招岗位，但在 {{ weakestDimension.title }} 和 {{ gapItems[0].title }} 上仍有明显短板。
-                  如果把未来 {{ sprintWeeks }} 周聚焦在前三项行动上，拿到更稳定的面试表现是有机会的。
-                </p>
+                <p class="mt-4 text-sm leading-7 text-surface-600">{{ reportSummary }}</p>
               </aside>
             </div>
           </div>
 
           <div class="mt-10 flex flex-wrap gap-3">
             <button class="btn-secondary" @click="currentStep = 4">返回调整</button>
-            <button class="btn-secondary">保存报告</button>
-            <button class="btn-primary">分享报告</button>
+            <button class="btn-primary" :disabled="submitting" @click="handleSubmitDiagnosis">
+              <iconify-icon v-if="submitting" icon="mdi:loading" class="animate-spin"></iconify-icon>
+              {{ submitting ? '生成中...' : reportData ? '重新生成' : '生成诊断报告' }}
+            </button>
           </div>
+          <p v-if="submitMsg" class="mt-4 text-sm" :class="submitMsg.includes('成功') ? 'text-secondary-700' : 'text-rose-600'">{{ submitMsg }}</p>
         </section>
       </div>
     </main>
@@ -461,10 +493,11 @@
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
-import { getJobRequirements } from '@/api/jobRequirements'
-import { submitDiagnosis, getDiagnosisReports, getDiagnosisReportDetail, cognitiveAcknowledge } from '@/api/diagnosis'
+import { submitDiagnosis, listReports } from '@/api/diagnosis'
+import { listJobRequirements } from '@/api/jobRequirement'
 
 const palette = {
   primary: '#315FD6',
@@ -475,15 +508,14 @@ const palette = {
 }
 
 const currentStep = ref(1)
+const submitting = ref(false)
+const submitMsg = ref('')
+const reportData = ref(null)  // API 返回的诊断报告
+const recentReports = ref([]) // 历史报告列表
 const radarChart1Ref = ref(null)
 const matchChartRef = ref(null)
 const gapChartRef = ref(null)
-
-const jobRequirements = ref([])
-const diagnosisReports = ref([])
-const currentReport = ref(null)
-const submittingDiagnosis = ref(false)
-const diagnosisResult = ref(null)
+const reportRadarRef = ref(null)
 
 let radarChart = null
 let matchChart = null
@@ -527,6 +559,99 @@ const dimScores = reactive({
   soft: [8, 7, 8, 7],
 })
 
+// ── Step 2 门槛数据（从 API 加载）──
+const jobRequirements = ref([])
+const loadingBenchmarks = ref(false)
+const selectedBenchmarkId = ref(null)
+
+// 岗位方向映射
+const mapPositionToDirection = (pos) => {
+  if (pos?.includes('后端') || pos?.includes('Java') || pos?.includes('Go')) return '后端'
+  if (pos?.includes('前端') || pos?.includes('JavaScript')) return '前端'
+  if (pos?.includes('算法')) return '算法'
+  if (pos?.includes('测试')) return '测试'
+  return ''
+}
+
+// 解析技能 JSON
+const parseSkills = (raw) => {
+  if (!raw) return []
+  try { const arr = JSON.parse(raw); return Array.isArray(arr) ? arr : [] } catch { return [] }
+}
+
+// 推导目标雷达值 [基础背景, 语言框架, 项目经历, 系统工程, 综合准备]
+const deriveTargetRadar = (jr) => {
+  const tier = jr.company_tier || '中厂'
+  const skills = parseSkills(jr.skill_requirements)
+  const base = tier === '大厂' ? 85 : tier === '中厂' ? 75 : 65
+
+  const bg = Math.min(92, base + (jr.education_requirement?.includes('硕士') ? 5 : 0))
+  const langKw = ['Java', 'Python', 'Go', 'C++', 'JavaScript', 'TypeScript', 'Rust']
+  const langScore = Math.min(92, base - 5 + skills.filter(s => langKw.some(k => s.includes(k))).length * 6)
+  const exp = jr.experience_requirement?.includes('实习') ? base : base - 5
+  const sysKw = ['Redis', 'Kafka', 'MQ', 'Docker', 'K8s', '微服务', '分布式', 'MySQL', 'Spring']
+  const sysScore = Math.min(92, base - 8 + skills.filter(s => sysKw.some(k => s.includes(k))).length * 5)
+  const avg = Math.round((bg + langScore + exp + sysScore) / 4)
+  return [bg, langScore, exp, sysScore, avg]
+}
+
+// 推导门槛要求列表
+const deriveRequirements = (jr) => {
+  const skills = parseSkills(jr.skill_requirements)
+  const reqs = []
+  if (jr.education_requirement) {
+    reqs.push({ title: '学历背景', level: '硬性要求', desc: jr.education_requirement, _key: 'edu' })
+  }
+  if (jr.experience_requirement) {
+    reqs.push({ title: '项目/实习', level: '高优先级', desc: jr.experience_requirement, _key: 'exp' })
+  }
+  skills.slice(0, 5).forEach(s => {
+    reqs.push({ title: s, level: '技能要求', desc: `需掌握 ${s} 相关技术栈`, _key: s })
+  })
+  if (jr.bonus_items) {
+    const bonus = parseSkills(jr.bonus_items)
+    bonus.slice(0, 2).forEach(b => {
+      reqs.push({ title: b, level: '加分项', desc: `掌握 ${b} 可加分`, _key: `bonus_${b}` })
+    })
+  }
+  return reqs
+}
+
+// 推导摘要
+const deriveSummary = (jr) => {
+  const tier = jr.company_tier || '中厂'
+  return `${tier} ${jr.position_name}${jr.company_name ? ' @' + jr.company_name : ''} 校招门槛`
+}
+
+// 加载门槛列表
+const loadBenchmarks = async () => {
+  loadingBenchmarks.value = true
+  try {
+    const direction = mapPositionToDirection(profile.position)
+    const res = await listJobRequirements(direction ? { direction } : {})
+    if (res.code === 0 && res.data) {
+      const list = Array.isArray(res.data) ? res.data : (res.data.items || [])
+      jobRequirements.value = list.map(jr => ({
+        ...jr,
+        targetRadar: deriveTargetRadar(jr),
+        requirements: deriveRequirements(jr),
+        summary: deriveSummary(jr),
+        detail: `${jr.company_tier || ''} ${jr.position_name}，要求 ${jr.education_requirement || '学历不限'}。${jr.experience_requirement ? '经验：' + jr.experience_requirement : ''}`,
+      }))
+      if (jobRequirements.value.length && !selectedBenchmarkId.value) {
+        selectedBenchmarkId.value = jobRequirements.value[0].id
+      }
+    }
+  } catch { jobRequirements.value = [] }
+  finally { loadingBenchmarks.value = false }
+}
+
+// 当前选中的门槛
+const activeBenchmark = computed(() => {
+  const found = jobRequirements.value.find(j => j.id === selectedBenchmarkId.value)
+  return found || jobRequirements.value[0] || null
+})
+
 const stepItems = [
   { step: 1, title: '背景校准', desc: '梳理教育背景、岗位目标和能力基线。' },
   { step: 2, title: '岗位对照', desc: '把当前能力放到目标岗位门槛上看。' },
@@ -535,59 +660,15 @@ const stepItems = [
   { step: 5, title: '结果生成', desc: '输出一份可执行的行动建议。' },
 ]
 
-const jobRoles = [
-  {
-    key: 'backend',
-    name: '后端开发工程师',
-    summary: '后端岗的核心不只是会写 CRUD，而是对数据流、服务边界和高并发问题有基本工程判断。',
-    detail: '如果目标是头部互联网或高成长科技公司，系统设计、数据库与缓存、微服务协作能力的要求会明显更高。',
-    targetRadar: [88, 82, 78, 86, 80],
-    requirements: [
-      { title: '计算机基础', level: '高优先级', status: '接近', desc: '操作系统、网络和数据库基础需要能讲清关键原理。' },
-      { title: '工程实践', level: '高优先级', status: '需补齐', desc: '需要有能说明架构取舍、性能优化和问题排查的项目案例。' },
-      { title: '系统设计', level: '高优先级', status: '需补齐', desc: '至少要具备缓存、消息队列、服务拆分等常见问题的判断能力。' },
-      { title: '编码表达', level: '中优先级', status: '已具备', desc: '语言和框架基础相对稳定，重点是把思路表达得更结构化。' },
-    ],
-  },
-  {
-    key: 'frontend',
-    name: '前端开发工程师',
-    summary: '前端岗更看重交互实现、状态管理和工程化，不只是会写页面。',
-    detail: '如果目标岗位偏中后台或复杂业务系统，性能优化、组件抽象和协作能力会是判断重点。',
-    targetRadar: [76, 85, 80, 68, 82],
-    requirements: [
-      { title: '基础能力', level: '高优先级', status: '已具备', desc: 'HTML、CSS、JavaScript 基础需要能解释原理和场景。' },
-      { title: '工程化', level: '高优先级', status: '接近', desc: '构建工具、组件化和状态管理能力需要用项目说明。' },
-      { title: '性能优化', level: '中优先级', status: '需补齐', desc: '对首屏、缓存策略和渲染优化的认知还需要深化。' },
-      { title: '交互表达', level: '中优先级', status: '已具备', desc: '用户体验、协作和问题定位能力适合作为优势强调。' },
-    ],
-  },
-  {
-    key: 'algorithm',
-    name: '算法工程师',
-    summary: '算法岗对数学基础、模型理解和实验复盘能力要求更高，项目表达要能讲出数据和指标。',
-    detail: '如果目标偏推荐、搜索或大模型应用方向，还需要把工程落地与业务指标联系起来。',
-    targetRadar: [90, 78, 72, 74, 84],
-    requirements: [
-      { title: '算法基础', level: '高优先级', status: '接近', desc: '刷题只是底线，更重要的是能解释复杂度和模型取舍。' },
-      { title: '实验设计', level: '高优先级', status: '需补齐', desc: '需要能说明数据处理、指标选择和实验对比过程。' },
-      { title: '工程落地', level: '中优先级', status: '接近', desc: '模型服务化、推理优化和部署经验会拉开差距。' },
-      { title: '论文与业务理解', level: '中优先级', status: '已具备', desc: '如果能讲清论文与业务之间的联系，会明显加分。' },
-    ],
-  },
-]
-
-const selectedBenchmark = ref('backend')
-
-const activeBenchmark = computed(() => jobRoles.find((item) => item.key === selectedBenchmark.value) || jobRoles[0])
-
-const currentRadar = computed(() => [
-  profile.schoolTier.includes('985') ? 86 : profile.schoolTier.includes('211') ? 78 : 70,
-  scores.lang,
-  scores.proj + 8,
-  scores.sys,
-  Math.round((scores.algo + scores.lang + scores.proj + scores.sys) / 4),
-])
+const currentRadar = computed(() => {
+  // 用户自评雷达：[基础背景, 语言框架, 项目经历, 系统工程, 综合准备]
+  const bg = profile.schoolTier.includes('985') ? 86 : profile.schoolTier.includes('211') ? 78 : 70
+  const lang = scores.lang
+  const proj = Math.min(100, scores.proj + 8)
+  const sys = scores.sys
+  const avg = Math.round((scores.algo + scores.lang + scores.proj + scores.sys) / 4)
+  return [bg, lang, proj, sys, avg]
+})
 
 const currentScore = computed(() => Math.round((scores.algo + scores.lang + scores.proj + scores.sys) / 4))
 
@@ -618,13 +699,15 @@ const profileTips = computed(() => [
 ])
 
 const matchScore = computed(() => {
+  if (!activeBenchmark.value?.targetRadar) return 0
   const current = currentRadar.value
   const target = activeBenchmark.value.targetRadar
-  const values = current.map((value, index) => Math.max(0, 100 - Math.abs(target[index] - value)))
+  const values = current.map((value, index) => Math.max(0, 100 - Math.abs((target[index] || 70) - value)))
   return Math.round(values.reduce((sum, item) => sum + item, 0) / values.length)
 })
 
 const matchSummary = computed(() => {
+  if (!activeBenchmark.value) return '请先选择一个岗位门槛进行对照。'
   if (matchScore.value >= 80) return '整体匹配度已经进入可冲刺区间，重点是把亮点表达和案例深度再打磨一层。'
   if (matchScore.value >= 65) return '你和目标岗位之间已经有可见重合，但关键差距仍集中在工程深度和项目说服力上。'
   return '当前更适合先聚焦补短板，再进入高强度投递，否则会在技术追问环节承压。'
@@ -712,98 +795,103 @@ const gapItems = computed(() => {
     .map((item, index) => ({ ...item, rank: index + 1 }))
 })
 
-const studyPlan = computed(() => [
-  {
-    index: 1,
-    title: `优先补齐 ${gapItems.value[0]?.title || '系统与工程'}`,
-    desc: '围绕目标岗位最常见的追问场景准备可讲清的案例和原理。',
-    weeks: '2 周',
-  },
-  {
-    index: 2,
-    title: '把项目经历重新整理成可复盘叙述',
-    desc: '把背景、问题、动作、结果和指标串成更有说服力的故事线。',
-    weeks: '1 周',
-  },
-  {
-    index: 3,
-    title: '进入高频模拟面试与复盘',
-    desc: '一边练表达，一边验证补短板后的效果，避免准备和输出脱节。',
-    weeks: '1 周',
-  },
-])
+// ── 报告相关 ──
+const dimLabelMap = {
+  computer_basic: '计算机基础', coding: '编码与框架', project: '项目与实习',
+  architecture: '系统与工程', soft_skill: '表达与软技能',
+}
+const dimLabel = (key) => dimLabelMap[key] || key
 
-const sprintWeeks = computed(() => 4)
-const finalMatch = computed(() => Math.round((matchScore.value * 0.6) + (dimensionAverage.value * 10 * 0.4)))
-const topGapCount = computed(() => gapItems.value.filter((item) => item.gap >= 1.5).length)
+const reportSummary = computed(() => {
+  const r = reportData.value
+  if (!r) return '点击下方"生成诊断报告"按钮，AI 将根据你的自评数据与目标岗位门槛进行综合分析。'
+  const highItems = r.improvement_plan?.filter(p => p.priority === 'high').map(p => dimLabel(p.dimension)).join('、') || ''
+  return `综合匹配度 ${r.overall_score}%，存在 ${r.gap_count_critical} 项关键缺口、${r.gap_count_moderate} 项一般缺口。建议在 ${r.suggested_weeks} 周内集中冲刺${highItems ? '，优先处理：' + highItems : ''}。`
+})
+
+// 加载历史报告列表
+const loadRecentReports = async () => {
+  try {
+    const res = await listReports()
+    if (res.code === 0 && res.data?.length) {
+      recentReports.value = res.data.slice(0, 3) // 最近 3 份
+    }
+  } catch { recentReports.value = [] }
+}
+
+const router = useRouter()
+
+// 查看某份历史报告 → 跳转到报告详情页
+const viewReport = (r) => {
+  router.push(`/diagnose/report/${r.id}`)
+}
+
+// 加载最新历史报告
+const loadLatestReport = async () => {
+  try {
+    const res = await listReports()
+    if (res.code === 0 && res.data?.length) {
+      reportData.value = res.data[0]
+      await nextTick()
+      initReportRadar()
+    }
+  } catch {}
+}
+
+// Step 5 报告雷达图
+const initReportRadar = () => {
+  const details = reportData.value?.details
+  if (!details?.length || !reportRadarRef.value) return
+  const dimKeys = ['computer_basic', 'coding', 'project', 'architecture', 'soft_skill']
+  const avgByDim = (dim) => {
+    const items = details.filter(d => d.dimension === dim)
+    return items.length ? items.reduce((s, i) => s + i.user_score, 0) / items.length : 0
+  }
+  const tgtByDim = (dim) => {
+    const items = details.filter(d => d.dimension === dim)
+    return items.length ? items.reduce((s, i) => s + i.target_score, 0) / items.length : 0
+  }
+
+  const chart = echarts.init(reportRadarRef.value)
+  chart.setOption({
+    radar: {
+      indicator: dimKeys.map(k => ({ name: dimLabel(k), max: 10 })),
+      shape: 'circle', splitNumber: 4,
+      axisName: { color: palette.text, fontSize: 12 },
+      splitLine: { lineStyle: { color: palette.border } },
+      axisLine: { lineStyle: { color: palette.border } },
+      splitArea: { show: false },
+    },
+    series: [
+      {
+        type: 'radar',
+        data: [
+          { value: dimKeys.map(avgByDim), name: '我的得分', itemStyle: { color: palette.primary }, lineStyle: { color: palette.primary, width: 2.4 }, areaStyle: { color: 'rgba(49, 95, 214, 0.12)' } },
+          { value: dimKeys.map(tgtByDim), name: '目标分', itemStyle: { color: palette.secondary }, lineStyle: { color: palette.secondary, width: 2.2 }, areaStyle: { color: 'rgba(23, 128, 107, 0.06)' } },
+        ],
+      },
+    ],
+  })
+  // 存到闭包以便 resize
+  if (!reportRadarRef._chart) reportRadarRef._chart = chart
+  else { reportRadarRef._chart?.dispose(); reportRadarRef._chart = chart }
+}
+
+const getReqStatus = (item) => {
+  const avgScore = (scores.algo + scores.lang + scores.proj + scores.sys) / 4
+  const tier = activeBenchmark.value?.company_tier || '中厂'
+  const threshold = tier === '大厂' ? 75 : tier === '中厂' ? 65 : 55
+  if (avgScore >= threshold + 8) return { label: '已具备', class: 'bg-secondary-50 text-secondary-700' }
+  if (avgScore >= threshold - 5) return { label: '接近', class: 'bg-accent-50 text-accent-600' }
+  return { label: '需补齐', class: 'bg-rose-50 text-rose-600' }
+}
 
 const goToStep = (step) => {
-  if (step >= 1 && step <= 5) currentStep.value = step
-}
-
-const loadJobRequirements = async () => {
-  try {
-    const res = await getJobRequirements({
-      direction: profile.position,
-      tier: profile.companyTier
-    })
-    jobRequirements.value = res
-  } catch (err) {
-    console.error('加载岗位门槛失败', err)
-  }
-}
-
-const submitDiagnosisFn = async () => {
-  submittingDiagnosis.value = true
-  try {
-    const dimensions = Object.entries(dimScores).map(([dimension, subScores]) => {
-      return Object.entries(subScores).map(([sub_dimension, score]) => ({
-        dimension,
-        sub_dimension,
-        score
-      }))
-    }).flat()
-
-    const res = await submitDiagnosis({
-      target_position: profile.position,
-      target_company_tier: profile.companyTier,
-      dimensions
-    })
-    diagnosisResult.value = res
-    currentStep.value = 5
-  } catch (err) {
-    console.error('提交诊断失败', err)
-    alert('诊断失败，请稍后重试')
-  } finally {
-    submittingDiagnosis.value = false
-  }
-}
-
-const loadDiagnosisReports = async () => {
-  try {
-    const res = await getDiagnosisReports()
-    diagnosisReports.value = res
-  } catch (err) {
-    console.error('加载历史报告失败', err)
-  }
-}
-
-const loadReportDetail = async (reportId) => {
-  try {
-    const res = await getDiagnosisReportDetail(reportId)
-    currentReport.value = res
-  } catch (err) {
-    console.error('加载报告详情失败', err)
-  }
-}
-
-const acknowledgeReport = async (reportId) => {
-  try {
-    await cognitiveAcknowledge(reportId)
-    alert('认知校准确认已完成')
-  } catch (err) {
-    console.error('确认失败', err)
-    alert('确认失败，请稍后重试')
+  if (step >= 1 && step <= 5) {
+    currentStep.value = step
+    if (step === 1) loadRecentReports()
+    if (step === 2 && !jobRequirements.value.length) loadBenchmarks()
+    if (step === 5 && !reportData.value) loadLatestReport()
   }
 }
 
@@ -917,13 +1005,67 @@ const refreshVisibleCharts = async () => {
   if (currentStep.value === 4) initGapChart()
 }
 
+const handleSubmitDiagnosis = async () => {
+  submitting.value = true
+  submitMsg.value = ''
+  try {
+    // 构建维度数据
+    const dimensions = []
+    const sectionLabels = {
+      basic: 'computer_basic', coding: 'coding', project: 'project',
+      arch: 'architecture', soft: 'soft_skill',
+    }
+    for (const [sectionKey, subItems] of Object.entries({
+      basic: ['数据结构', '操作系统', '计算机网络', '数据库基础'],
+      coding: ['语言熟练度', '代码质量', '框架理解', '问题定位'],
+      project: ['项目复杂度', '业务理解', '结果指标', '复盘表达'],
+      arch: ['架构意识', '性能优化', '稳定性设计', '工程协作'],
+      soft: ['逻辑表达', '沟通协作', '追问应对', '学习反馈'],
+    })) {
+      const scores = dimScores[sectionKey]
+      subItems.forEach((sub, i) => {
+        dimensions.push({
+          dimension: sectionLabels[sectionKey],
+          sub_dimension: sub,
+          score: scores[i] || 5,
+        })
+      })
+    }
+
+    const res = await submitDiagnosis({
+      target_position: profile.position,
+      target_company_tier: profile.companyTier,
+      dimensions,
+    })
+
+    if (res.code === 0) {
+      reportData.value = res.data
+      submitMsg.value = '诊断报告已生成成功！'
+      await nextTick()
+      initReportRadar()
+    } else {
+      submitMsg.value = res.message || '生成失败'
+    }
+  } catch (e) {
+    submitMsg.value = '提交失败，请检查后端服务是否正常'
+  } finally {
+    submitting.value = false
+  }
+}
+
 const resizeCharts = () => {
   radarChart?.resize()
   matchChart?.resize()
   gapChart?.resize()
+  reportRadarRef._chart?.resize()
 }
 
-watch(currentStep, refreshVisibleCharts)
+watch(currentStep, (step) => {
+  if (step === 1) loadRecentReports()
+  if (step === 2 && !jobRequirements.value.length) loadBenchmarks()
+  if (step === 5 && !reportData.value) loadLatestReport()
+  refreshVisibleCharts()
+})
 
 watch(
   () => [
@@ -931,7 +1073,7 @@ watch(
     scores.lang,
     scores.proj,
     scores.sys,
-    selectedBenchmark.value,
+    selectedBenchmarkId.value,
     ...dimScores.basic,
     ...dimScores.coding,
     ...dimScores.project,
@@ -946,6 +1088,7 @@ watch(
 )
 
 onMounted(() => {
+  loadRecentReports()
   refreshVisibleCharts()
   window.addEventListener('resize', resizeCharts)
 })
@@ -954,6 +1097,7 @@ onUnmounted(() => {
   radarChart?.dispose()
   matchChart?.dispose()
   gapChart?.dispose()
+  reportRadarRef._chart?.dispose()
   window.removeEventListener('resize', resizeCharts)
 })
 

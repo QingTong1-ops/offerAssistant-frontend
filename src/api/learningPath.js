@@ -1,32 +1,38 @@
-/** 路径规划 API：学习路径生成、任务管理、资源推荐 */
+/** 学习路径 API：路径生成、任务管理、学习资源查询与推荐 */
 import client from './client'
 
-// AI生成学习路径（基于诊断报告）
-export function generateLearningPath(diagnosisId) {
-  return client.post('/learning-paths/generate', { diagnosis_id: diagnosisId })
+// ── 路径管理 ──
+
+/** 基于诊断报告 AI 生成主路径 + 备选方案 */
+export function generatePath(diagnosisId) {
+  return client.post('/learning-paths/generate', null, {
+    params: { diagnosis_id: diagnosisId },
+  })
 }
 
-// 用户所有路径列表
-export function getLearningPaths() {
+/** 获取当前用户所有路径列表 */
+export function listPaths() {
   return client.get('/learning-paths')
 }
 
-// 路径详情
-export function getLearningPathDetail(pathId) {
+/** 获取路径详情（含周任务分解） */
+export function getPath(pathId) {
   return client.get(`/learning-paths/${pathId}`)
 }
 
-// 标记任务完成
+/** 标记路径中的某个任务为已完成 */
 export function completeTask(pathId, taskId) {
   return client.put(`/learning-paths/${pathId}/tasks/${taskId}/complete`)
 }
 
-// 学习资源列表（公开）
-export function getLearningResources(params) {
+// ── 学习资源 ──
+
+/** 查询学习资源列表，支持按方向和主题筛选 */
+export function listResources(params) {
   return client.get('/learning-resources', { params })
 }
 
-// AI个性化资源推荐
-export function getRecommendedResources() {
+/** 基于用户最新诊断报告，AI 个性化推荐学习资源 */
+export function recommendResources() {
   return client.get('/learning-resources/recommend')
 }

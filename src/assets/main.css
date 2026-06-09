@@ -105,7 +105,66 @@ a {
   }
 
   .page-shell {
-    @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-10;
+    @apply mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-10 xl:px-12;
+  }
+
+  /* ── 三列层级骨架：左导航 · 主内容 · 右洞察 ── */
+  .layout-shell {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr) 260px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .layout-sidebar {
+    position: sticky;
+    top: 92px;
+    align-self: start;
+  }
+
+  /* 主内容区内的使命面板 */
+  .lead-panel {
+    @apply rounded-[28px] border border-surface-200 bg-white px-6 py-7;
+    background: linear-gradient(135deg, rgba(49, 95, 214, 0.055), rgba(23, 128, 107, 0.035)), #fff;
+  }
+
+  /* ── 响应式：三列折叠为单列 ── */
+  @media (max-width: 1160px) {
+    .layout-shell {
+      grid-template-columns: 1fr;
+    }
+    .layout-sidebar {
+      position: static !important;
+    }
+  }
+
+  /* ── Scroll Reveal 进场动画 ── */
+  .reveal-item {
+    opacity: 0;
+    transition: none;
+  }
+
+  .reveal-up {
+    transform: translateY(32px);
+  }
+
+  .reveal-right {
+    transform: translateX(32px);
+  }
+
+  .reveal-scale {
+    transform: scale(0.98);
+  }
+
+  .reveal-item.revealed {
+    animation: revealIn 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes revealIn {
+    to {
+      opacity: 1;
+      transform: translate(0) scale(1);
+    }
   }
 
   .section-block {

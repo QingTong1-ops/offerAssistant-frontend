@@ -442,6 +442,7 @@ const isThinking = ref(false)
 const isSending = ref(false)
 const chatContainerRef = ref(null)
 const questionCount = ref(0)
+const sessionId = ref(null)  // 面试会话 ID，start 返回后设置
 
 const elapsedTime = ref('00:00:00')
 let timerSeconds = 0
@@ -534,13 +535,16 @@ const processFile = async (file) => {
 const startInterview = async () => {
   phase.value = 'interviewing'
   startTimer()
+  sessionId.value = null
 
   await nextTick()
   initPerformanceChart()
 
   isThinking.value = true
   try {
-    await streamAIMessage('/interview/start', 'POST', { resume_text: resumeText.value })
+    await streamAIMessage('/interview/start', 'POST', { resume_text: resumeText.value }, (meta) => {
+      if (meta.session_id) sessionId.value = meta.session_id
+    })
   } catch (error) {
     messages.value.push({ isUser: false, content: '抱歉，当前面试服务暂时不可用，请稍后重试。' })
   }
@@ -569,6 +573,7 @@ const sendMessage = async () => {
       resume_text: resumeText.value,
       history: history.slice(0, -1),
       user_message: text,
+      session_id: sessionId.value,
     })
   } catch (error) {
     messages.value.push({ isUser: false, content: '抱歉，这一轮回答生成失败了，请稍后重试。' })
@@ -602,6 +607,7 @@ const endInterview = async () => {
         resume_text: resumeText.value,
         history,
         resume_file_name: uploadedFile.value?.name || null,
+        session_id: sessionId.value,
       },
       (token) => {
         jsonText += token
@@ -629,7 +635,7 @@ const endInterview = async () => {
   saveToLocalStorage()
 }
 
-const streamAIMessage = async (url, method, body) => {
+const streamAIMessage = async (url, method, body, onMeta) => {
   const messageIndex = messages.value.length
   messages.value.push({ isUser: false, content: '' })
   scrollToBottom()
@@ -637,7 +643,7 @@ const streamAIMessage = async (url, method, body) => {
   await streamText(url, method, body, (token) => {
     messages.value[messageIndex].content += token
     scrollToBottom()
-  })
+  }, onMeta)
 }
 
 const startTimer = () => {

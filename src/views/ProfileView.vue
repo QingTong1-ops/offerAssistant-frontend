@@ -15,11 +15,11 @@
               <div class="relative group">
                 <img :src="avatarSrc" alt="用户头像" class="h-24 w-24 rounded-full object-cover ring-4 ring-surface-100">
                 <label class="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-black/35 opacity-0 transition-opacity group-hover:opacity-100" title="更换头像">
-                  <Icon icon="mdi:camera-plus" class="text-2xl text-white" />
+                  <iconify-icon icon="mdi:camera-plus" class="text-2xl text-white"></iconify-icon>
                   <input type="file" accept="image/*" class="hidden" @change="handleAvatarChange">
                 </label>
                 <div v-if="uploadingAvatar" class="absolute inset-0 flex items-center justify-center rounded-full bg-black/30">
-                  <Icon icon="mdi:loading" class="animate-spin text-2xl text-white" />
+                  <iconify-icon icon="mdi:loading" class="animate-spin text-2xl text-white"></iconify-icon>
                 </div>
               </div>
 
@@ -36,7 +36,6 @@
                   <button class="btn-primary px-4 py-2.5" @click="saveProfile">保存修改</button>
                   <button class="btn-secondary px-4 py-2.5" @click="cancelEdit">取消</button>
                 </template>
-                <button class="btn-tonal px-4 py-2.5" @click="loadMaskedProfile">查看脱敏资料</button>
               </div>
 
               <p v-if="savingMsg" class="mt-4 text-sm" :class="savingMsg.includes('成功') ? 'text-secondary-700' : 'text-rose-600'">{{ savingMsg }}</p>
@@ -87,6 +86,33 @@
         </aside>
 
         <div class="space-y-6">
+          <!-- Tab 切换 -->
+          <div class="flex gap-2">
+            <button
+              class="rounded-full px-5 py-2.5 text-sm font-medium transition-colors"
+              :class="profileTab === 'info' ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'"
+              @click="profileTab = 'info'"
+            >
+              个人信息
+            </button>
+            <button
+              class="rounded-full px-5 py-2.5 text-sm font-medium transition-colors"
+              :class="profileTab === 'dashboard' ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'"
+              @click="profileTab = 'dashboard'; loadDashboard()"
+            >
+              求职看板
+            </button>
+            <button
+              class="rounded-full px-5 py-2.5 text-sm font-medium transition-colors"
+              :class="profileTab === 'feedback' ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'"
+              @click="profileTab = 'feedback'"
+            >
+              我的反馈
+            </button>
+          </div>
+
+          <!-- 个人信息 Tab -->
+          <template v-if="profileTab === 'info'">
           <section class="rounded-[32px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-8">
             <div class="flex flex-col gap-4 border-b border-surface-200 pb-6 lg:flex-row lg:items-end lg:justify-between">
               <div>
@@ -200,7 +226,7 @@
                 <div v-for="activity in activities" :key="activity.id" class="list-row">
                   <div class="flex gap-4">
                     <div class="flex h-10 w-10 items-center justify-center rounded-2xl" :class="activity.iconBg">
-                      <Icon :icon="activity.icon" :class="['text-xl', activity.iconColor]" />
+                      <iconify-icon :icon="activity.icon" :class="['text-xl', activity.iconColor]"></iconify-icon>
                     </div>
                     <div>
                       <p class="text-sm font-semibold text-surface-900">{{ activity.title }}</p>
@@ -226,6 +252,170 @@
               </div>
             </div>
           </section>
+          </template>
+
+          <!-- 求职看板 Tab -->
+          <template v-if="profileTab === 'dashboard'">
+            <section class="metric-strip">
+              <div v-for="metric in dashboardMetrics" :key="metric.label" class="metric-item">
+                <p class="metric-label">{{ metric.label }}</p>
+                <p class="metric-value">{{ metric.value }}</p>
+                <p class="mt-2 text-sm text-surface-500">{{ metric.desc }}</p>
+              </div>
+            </section>
+
+            <section class="mt-10 rounded-[32px] bg-white px-6 py-8 md:px-8" style="border: 1px solid rgba(221, 227, 236, 0.6); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02), 0 8px 24px rgba(15, 23, 42, 0.04);">
+              <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div>
+                  <h2 class="text-2xl font-bold text-surface-900" style="letter-spacing: -0.02em;">接下来最值得做的三件事</h2>
+                  <div class="mt-6">
+                    <div v-for="item in dashboardActions" :key="item.title" class="list-row">
+                      <div class="flex gap-4">
+                        <span class="flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold text-primary-700" style="background: linear-gradient(135deg, rgba(49, 95, 214, 0.1), rgba(49, 95, 214, 0.04));">{{ item.index }}</span>
+                        <div>
+                          <p class="text-sm font-semibold text-surface-900">{{ item.title }}</p>
+                          <p class="mt-1 text-sm leading-6 text-surface-500">{{ item.desc }}</p>
+                        </div>
+                      </div>
+                      <span class="info-tag">{{ item.tag }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <aside class="surface-subtle px-5 py-5">
+                  <p class="text-sm font-semibold text-surface-900">看板说明</p>
+                  <p class="mt-4 text-sm leading-7 text-surface-600 text-pretty">
+                    诊断匹配度、面试评分变化和路径完成度会随你的使用自动更新。结构上不再默认所有内容都变成卡片，而是保留主次清晰的阅读区域。
+                  </p>
+                </aside>
+              </div>
+            </section>
+
+            <!-- 诊断历史 -->
+            <section v-if="diagnosisHistory.length" class="mt-10 rounded-[32px] bg-white px-6 py-8 md:px-8" style="border: 1px solid rgba(221, 227, 236, 0.6);">
+              <h2 class="text-xl font-bold text-surface-900">诊断历史</h2>
+              <p class="mt-1 text-sm leading-6 text-surface-500">最近几次能力诊断的得分和关键结论。</p>
+              <div class="mt-5">
+                <div v-for="r in diagnosisHistory" :key="r.id" class="list-row">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <p class="text-sm font-semibold text-surface-900">综合匹配度 {{ r.overall_score }}%</p>
+                      <span :class="['rounded-full px-2.5 py-0.5 text-xs font-medium', r.overall_score >= 70 ? 'bg-secondary-50 text-secondary-700' : r.overall_score >= 50 ? 'bg-accent-50 text-accent-600' : 'bg-rose-50 text-rose-600']">
+                        {{ r.overall_score >= 70 ? '良好' : r.overall_score >= 50 ? '一般' : '待提升' }}
+                      </span>
+                    </div>
+                    <p class="mt-1 text-xs text-surface-500">
+                      {{ r.created_at?.slice(0, 10) || '' }}
+                      · {{ r.target_position || '' }}
+                      · {{ r.gap_count_critical || 0 }} 项关键缺口
+                      · 建议 {{ r.suggested_weeks || '—' }} 周冲刺
+                    </p>
+                  </div>
+                  <router-link :to="`/diagnose/report/${r.id}`" class="btn-tonal shrink-0 text-xs">查看详情</router-link>
+                </div>
+              </div>
+            </section>
+          </template>
+
+          <!-- 我的反馈 Tab -->
+          <template v-if="profileTab === 'feedback'">
+            <!-- 提交反馈 -->
+            <section class="rounded-[32px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-8">
+              <h2 class="text-xl font-bold text-surface-900">提交反馈</h2>
+              <p class="mt-1 text-sm leading-6 text-surface-500">告诉我们你的使用体验、Bug 报告或功能建议。</p>
+
+              <div class="section-divider mt-6 pt-6 space-y-5">
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-surface-700">反馈类型</label>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      v-for="ft in feedbackTypes"
+                      :key="ft.key"
+                      class="rounded-full px-4 py-2 text-sm font-medium transition-colors"
+                      :class="fbForm.type === ft.key ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'"
+                      @click="fbForm.type = ft.key"
+                    >
+                      {{ ft.label }}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-surface-700">标题</label>
+                  <input v-model="fbForm.title" class="input-field" placeholder="简要描述你的反馈">
+                </div>
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-surface-700">详细描述</label>
+                  <textarea v-model="fbForm.content" class="textarea-field" placeholder="请详细描述你的问题或建议..." rows="5"></textarea>
+                </div>
+                <button class="btn-primary" :disabled="fbSubmitting || !fbForm.title.trim() || !fbForm.content.trim()" @click="submitFeedback">
+                  <iconify-icon v-if="fbSubmitting" icon="mdi:loading" class="animate-spin"></iconify-icon>
+                  {{ fbSubmitting ? '提交中...' : '提交反馈' }}
+                </button>
+                <p v-if="fbMsg" class="text-sm" :class="fbMsg.includes('成功') ? 'text-secondary-700' : 'text-rose-600'">{{ fbMsg }}</p>
+              </div>
+            </section>
+
+            <!-- 我的反馈列表 -->
+            <section class="rounded-[32px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-8">
+              <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                  <h2 class="text-xl font-bold text-surface-900">我的反馈记录</h2>
+                  <p class="mt-1 text-sm text-surface-500">你提交过的所有反馈及其处理状态。</p>
+                </div>
+                <div class="flex gap-3">
+                  <select v-model="fbFilter.type" class="select-field max-w-[160px]">
+                    <option value="">全部类型</option>
+                    <option value="bug">Bug 报告</option>
+                    <option value="feature">功能建议</option>
+                    <option value="experience">使用体验</option>
+                    <option value="other">其他</option>
+                  </select>
+                  <select v-model="fbFilter.status" class="select-field max-w-[160px]">
+                    <option value="">全部状态</option>
+                    <option value="pending">待处理</option>
+                    <option value="reviewing">处理中</option>
+                    <option value="resolved">已解决</option>
+                    <option value="declined">已拒绝</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="section-divider mt-6 pt-6">
+                <div v-if="fbLoading" class="py-10 text-center">
+                  <iconify-icon icon="mdi:loading" class="animate-spin text-2xl text-primary-600"></iconify-icon>
+                </div>
+                <div v-else-if="!feedbacks.length" class="py-10 text-center">
+                  <p class="text-sm text-surface-500">暂无反馈记录</p>
+                </div>
+                <div v-else>
+                  <div v-for="fb in feedbacks" :key="fb.id" class="list-row cursor-pointer" @click="fb.showDetail = !fb.showDetail">
+                    <div class="flex-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-sm font-semibold text-surface-900">{{ fb.title }}</p>
+                        <span class="info-tag">{{ fb.type }}</span>
+                        <span :class="['rounded-full px-2.5 py-0.5 text-xs font-medium', statusClass(fb.status)]">{{ statusLabel(fb.status) }}</span>
+                      </div>
+                      <p class="mt-1 text-xs text-surface-500">{{ fb.created_at?.slice(0, 10) || '' }}</p>
+                      <div v-if="fb.showDetail" class="mt-3 rounded-[20px] bg-surface-50 px-4 py-3">
+                        <p class="text-sm leading-6 text-surface-600">{{ fb.content }}</p>
+                        <div v-if="fb.admin_reply" class="mt-3 rounded-[16px] bg-primary-50/60 px-4 py-3">
+                          <p class="text-xs font-medium text-primary-700">管理员回复</p>
+                          <p class="mt-1 text-sm leading-6 text-surface-600">{{ fb.admin_reply }}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 分页 -->
+                  <div v-if="fbTotal > 20" class="mt-6 flex items-center justify-center gap-3">
+                    <button class="btn-secondary px-3 py-2 text-sm" :disabled="fbPage <= 1" @click="fbPage--; loadFeedbacks()">上一页</button>
+                    <span class="text-sm text-surface-500">{{ fbPage }} / {{ Math.ceil(fbTotal / 20) }}</span>
+                    <button class="btn-secondary px-3 py-2 text-sm" :disabled="fbPage >= Math.ceil(fbTotal / 20)" @click="fbPage++; loadFeedbacks()">下一页</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </template>
         </div>
       </section>
     </main>
@@ -236,7 +426,10 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
-import { getProfile, updateProfile, uploadAvatar, getMaskedProfile } from '@/api/auth'
+import { getProfile, updateProfile, uploadAvatar } from '@/api/auth'
+import { createFeedback, listMyFeedbacks } from '@/api/feedback'
+import { getTrainingStats, getPathProgress } from '@/api/dashboard'
+import { listReports } from '@/api/diagnosis'
 import { useAuthStore } from '@/stores/auth'
 
 const BASE_URL = 'http://localhost:8000'
@@ -245,8 +438,6 @@ const auth = useAuthStore()
 const editing = ref(false)
 const savingMsg = ref('')
 const uploadingAvatar = ref(false)
-const showMaskedProfile = ref(false)
-const maskedProfile = ref(null)
 
 const user = reactive({
   name: '',
@@ -449,27 +640,140 @@ const handleAvatarChange = async (event) => {
   }
 }
 
-const loadMaskedProfile = async () => {
-  try {
-    const res = await getMaskedProfile()
-    maskedProfile.value = res
-    showMaskedProfile.value = true
-  } catch (err) {
-    console.error('获取脱敏资料失败', err)
-    alert('获取脱敏资料失败，请稍后重试')
-  }
-}
-
 const radarChartRef = ref(null)
 const growthChartRef = ref(null)
 let radarChart = null
 let growthChart = null
 
-const chartPalette = {
-  primary: '#315FD6',
-  border: '#DDE3EC',
-  text: '#64748B',
+// ── Tab 切换 ──
+const profileTab = ref('info')
+
+// ── 看板数据 ──
+const dashboardMetrics = ref([
+  { label: '诊断匹配度', value: '—', desc: '你的当前能力与目标岗位的综合重合度。' },
+  { label: '最近面试评分', value: '—', desc: '最近一次 AI 面试的总体表现。' },
+  { label: '路径完成度', value: '—', desc: '学习路径中已完成的内容比例。' },
+])
+
+const dashboardActions = ref([
+  { index: 1, title: '完成一次能力诊断', desc: '先看清差距，再投入针对性练习。', tag: '高优先级' },
+  { index: 2, title: '把项目经历重写成面试叙述', desc: '确保能说清背景、动作、结果和指标。', tag: '本周' },
+  { index: 3, title: '继续两轮模拟面试', desc: '用练习验证补短板后的表达效果和追问应对。', tag: '建议' },
+])
+
+// ── 诊断历史 ──
+const diagnosisHistory = ref([])
+
+const loadDiagnosisHistory = async () => {
+  try {
+    const res = await listReports()
+    if (res.code === 0 && res.data?.length) {
+      diagnosisHistory.value = res.data.slice(0, 5)
+    }
+  } catch { diagnosisHistory.value = [] }
 }
+
+const loadDashboard = async () => {
+  try {
+    const [statsRes, progressRes] = await Promise.all([
+      getTrainingStats(),
+      getPathProgress(),
+      loadDiagnosisHistory(),
+    ])
+    if (statsRes.code === 0 && statsRes.data) {
+      const s = statsRes.data
+      dashboardMetrics.value[0].value = s.completion_rate ? `${Math.round(s.completion_rate * 100)}%` : '—'
+      dashboardMetrics.value[1].value = s.mock_interview_count ? `${s.mock_interview_count} 次` : '—'
+    }
+    if (progressRes.code === 0 && progressRes.data) {
+      const p = progressRes.data
+      dashboardMetrics.value[2].value = p.progress_pct ? `${p.progress_pct}%` : '—'
+    }
+  } catch {}
+}
+
+// ── 反馈模块 ──
+const feedbackTypes = [
+  { key: 'bug', label: 'Bug 报告' },
+  { key: 'feature', label: '功能建议' },
+  { key: 'experience', label: '使用体验' },
+  { key: 'other', label: '其他' },
+]
+
+const fbForm = reactive({ type: 'bug', title: '', content: '' })
+const fbSubmitting = ref(false)
+const fbMsg = ref('')
+const feedbacks = ref([])
+const fbLoading = ref(false)
+const fbPage = ref(1)
+const fbTotal = ref(0)
+const fbFilter = reactive({ type: '', status: '' })
+
+const submitFeedback = async () => {
+  if (!fbForm.title.trim() || !fbForm.content.trim()) return
+  fbSubmitting.value = true
+  fbMsg.value = ''
+  try {
+    const res = await createFeedback({
+      type: fbForm.type,
+      title: fbForm.title,
+      content: fbForm.content,
+    })
+    if (res.code === 0) {
+      fbMsg.value = '反馈提交成功，感谢你的建议！'
+      fbForm.title = ''
+      fbForm.content = ''
+      fbForm.type = 'bug'
+      await loadFeedbacks()
+    } else {
+      fbMsg.value = res.message || '提交失败'
+    }
+  } catch (e) {
+    fbMsg.value = '提交失败，请稍后重试'
+  } finally {
+    fbSubmitting.value = false
+  }
+}
+
+const loadFeedbacks = async () => {
+  fbLoading.value = true
+  try {
+    const params = { page: fbPage.value, size: 20 }
+    if (fbFilter.type) params.type = fbFilter.type
+    if (fbFilter.status) params.status = fbFilter.status
+    const res = await listMyFeedbacks(params)
+    if (res.code === 0 && res.data) {
+      feedbacks.value = (res.data.items || []).map(f => ({ ...f, showDetail: false }))
+      fbTotal.value = res.data.total || feedbacks.value.length
+    }
+  } catch {
+    feedbacks.value = []
+  } finally {
+    fbLoading.value = false
+  }
+}
+
+const statusClass = (s) => {
+  switch (s) {
+    case 'resolved': return 'bg-secondary-50 text-secondary-700'
+    case 'reviewing': return 'bg-primary-50 text-primary-700'
+    case 'pending': return 'bg-accent-50 text-accent-600'
+    case 'declined': return 'bg-rose-50 text-rose-600'
+    default: return 'bg-surface-100 text-surface-600'
+  }
+}
+const statusLabel = (s) => {
+  switch (s) {
+    case 'pending': return '待处理'
+    case 'reviewing': return '处理中'
+    case 'resolved': return '已解决'
+    case 'declined': return '已拒绝'
+    case 'duplicate': return '重复反馈'
+    default: return s
+  }
+}
+
+let chartPalette = { primary: '#315FD6', border: '#DDE3EC', text: '#64748B' }
 
 const initRadarChart = () => {
   if (!radarChartRef.value) return
@@ -546,6 +850,15 @@ const resizeCharts = () => {
 watch(selectedTrack, () => {
   initRadarChart()
   initGrowthChart()
+})
+
+watch(() => [fbFilter.type, fbFilter.status], () => {
+  fbPage.value = 1
+  if (profileTab.value === 'feedback') loadFeedbacks()
+})
+
+watch(profileTab, (tab) => {
+  if (tab === 'feedback') loadFeedbacks()
 })
 
 onMounted(async () => {
