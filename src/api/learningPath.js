@@ -3,7 +3,7 @@ import client from './client'
 
 // AI生成学习路径（基于诊断报告）
 export function generateLearningPath(diagnosisId) {
-  return client.post('/learning-paths/generate', { diagnosis_id: diagnosisId })
+  return client.post(`/learning-paths/generate?diagnosis_id=${diagnosisId}`)
 }
 
 // 用户所有路径列表

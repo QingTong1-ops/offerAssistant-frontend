@@ -92,6 +92,17 @@ const routes = [
     component: () => import('@/views/AdminView.vue'),
     meta: { requiresAdmin: true },
   },
+  {
+    path: '/community',
+    name: 'community',
+    component: () => import('@/views/CommunityView.vue'),
+  },
+  {
+    path: '/feedback',
+    name: 'feedback',
+    component: () => import('@/views/FeedbackView.vue'),
+    meta: { requiresAuth: true },
+  },
 ]
 
 const router = createRouter({
