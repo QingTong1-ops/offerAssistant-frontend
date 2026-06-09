@@ -31,60 +31,88 @@
 
           <div class="mt-6 flex rounded-2xl p-1" style="background: linear-gradient(145deg, #F3F5FA, #EEF1F6);">
             <button
-              v-for="tab in tabs"
-              :key="tab.key"
+              v-for="role in roles"
+              :key="role.key"
               class="flex-1 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-300"
-              :class="loginMode === tab.key ? 'bg-white text-primary-700' : 'text-surface-500 hover:text-surface-800'"
-              :style="loginMode === tab.key ? 'box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);' : ''"
-              @click="loginMode = tab.key"
+              :class="userRole === role.key ? 'bg-white text-primary-700' : 'text-surface-500 hover:text-surface-800'"
+              :style="userRole === role.key ? 'box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);' : ''"
+              @click="switchRole(role.key)"
             >
-              {{ tab.label }}
+              {{ role.label }}
             </button>
           </div>
 
-          <form class="mt-6 space-y-4" @submit.prevent="handleLogin">
+          <template v-if="userRole === 'user'">
+            <div class="mt-6 flex rounded-2xl p-1" style="background: linear-gradient(145deg, #F3F5FA, #EEF1F6);">
+              <button
+                v-for="tab in tabs"
+                :key="tab.key"
+                class="flex-1 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-300"
+                :class="loginMode === tab.key ? 'bg-white text-primary-700' : 'text-surface-500 hover:text-surface-800'"
+                :style="loginMode === tab.key ? 'box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);' : ''"
+                @click="loginMode = tab.key"
+              >
+                {{ tab.label }}
+              </button>
+            </div>
+          </template>
+
+          <form class="mt-6 space-y-4" @submit.prevent="handleSubmit">
             <div>
-              <label class="mb-2 block text-sm font-medium text-surface-700">账号</label>
+              <label class="mb-2 block text-sm font-medium text-surface-700">{{ userRole === 'admin' ? '管理员用户名' : '账号' }}</label>
               <input
                 v-model="form.account"
                 type="text"
-                placeholder="手机号或邮箱"
+                :placeholder="userRole === 'admin' ? '请输入管理员用户名' : '手机号或邮箱'"
                 class="input-field"
                 required
               />
             </div>
 
-            <div v-if="loginMode === 'password'">
+            <div v-if="userRole === 'admin'">
               <label class="mb-2 block text-sm font-medium text-surface-700">密码</label>
               <input
                 v-model="form.password"
                 type="password"
-                placeholder="请输入密码"
+                placeholder="请输入管理员密码"
                 class="input-field"
                 required
               />
             </div>
 
-            <div v-else>
-              <label class="mb-2 block text-sm font-medium text-surface-700">验证码</label>
-              <div class="flex gap-3">
+            <template v-else>
+              <div v-if="loginMode === 'password'">
+                <label class="mb-2 block text-sm font-medium text-surface-700">密码</label>
                 <input
-                  v-model="form.code"
-                  type="text"
-                  placeholder="请输入验证码"
-                  class="input-field flex-1"
+                  v-model="form.password"
+                  type="password"
+                  placeholder="请输入密码"
+                  class="input-field"
                   required
                 />
-                <button
-                  type="button"
-                  :disabled="sendingCode || countdown > 0"
-                  class="btn-tonal shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
-                  @click="handleSendCode"
-                >
-                  {{ countdown > 0 ? `${countdown}s` : '发送验证码' }}
-                </button>
               </div>
-            </div>
+
+              <div v-else>
+                <label class="mb-2 block text-sm font-medium text-surface-700">验证码</label>
+                <div class="flex gap-3">
+                  <input
+                    v-model="form.code"
+                    type="text"
+                    placeholder="请输入验证码"
+                    class="input-field flex-1"
+                    required
+                  />
+                  <button
+                    type="button"
+                    :disabled="sendingCode || countdown > 0"
+                    class="btn-tonal shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
+                    @click="handleSendCode"
+                  >
+                    {{ countdown > 0 ? `${countdown}s` : '发送验证码' }}
+                  </button>
+                </div>
+              </div>
+            </template>
 
             <p v-if="errorMsg" class="rounded-2xl px-4 py-3 text-sm text-rose-600" style="background: linear-gradient(135deg, rgba(194, 65, 93, 0.06), rgba(194, 65, 93, 0.03)); border: 1px solid rgba(194, 65, 93, 0.1);">{{ errorMsg }}</p>
 
@@ -97,7 +125,7 @@
             </button>
           </form>
 
-          <div class="mt-6 pt-6 text-sm text-surface-500" style="border-top: 1px solid rgba(221, 227, 236, 0.5);">
+          <div v-if="userRole !== 'admin'" class="mt-6 pt-6 text-sm text-surface-500" style="border-top: 1px solid rgba(221, 227, 236, 0.5);">
             还没有账号？
             <router-link to="/register" class="font-semibold text-primary-700 transition-colors hover:text-primary-600">立即注册</router-link>
           </div>
@@ -113,12 +141,14 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { login, loginByCode, sendCode } from '@/api/auth'
+import { adminLogin } from '@/api/admin'
 
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 
 const loginMode = ref('password')
+const userRole = ref('user')
 const loading = ref(false)
 const sendingCode = ref(false)
 const countdown = ref(0)
@@ -129,6 +159,11 @@ const tabs = [
   { key: 'code', label: '验证码登录' },
 ]
 
+const roles = [
+  { key: 'user', label: '普通用户' },
+  { key: 'admin', label: '管理员' },
+]
+
 const form = reactive({
   account: '',
   password: '',
@@ -136,6 +171,40 @@ const form = reactive({
 })
 
 let countdownTimer = null
+
+const switchRole = (role) => {
+  userRole.value = role
+  errorMsg.value = ''
+  form.password = ''
+  form.code = ''
+  if (role === 'admin') {
+    loginMode.value = 'password'
+  }
+}
+
+const handleAdminLogin = async () => {
+  const res = await adminLogin({ username: form.account, password: form.password })
+  if (res.code === 0 && res.data) {
+    auth.setAdminToken(res.data.access_token)
+    router.push('/admin')
+    return true
+  }
+  errorMsg.value = res.message || '管理员登录失败'
+  return false
+}
+
+const handleSubmit = async () => {
+  loading.value = true
+  try {
+    if (userRole.value === 'admin') {
+      await handleAdminLogin()
+    } else {
+      await handleLogin()
+    }
+  } finally {
+    loading.value = false
+  }
+}
 
 const handleSendCode = async () => {
   if (!form.account) {
@@ -162,7 +231,6 @@ const handleSendCode = async () => {
 }
 
 const handleLogin = async () => {
-  loading.value = true
   errorMsg.value = ''
   try {
     const response = loginMode.value === 'password'
@@ -179,8 +247,6 @@ const handleLogin = async () => {
     errorMsg.value = response.message || '登录失败'
   } catch (error) {
     errorMsg.value = error.response?.data?.message || '登录失败，请检查网络连接'
-  } finally {
-    loading.value = false
   }
 }
 </script>

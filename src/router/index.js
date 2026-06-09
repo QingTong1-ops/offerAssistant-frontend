@@ -86,6 +86,12 @@ const routes = [
     component: () => import('@/views/DashboardView.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    path: '/admin',
+    name: 'admin',
+    component: () => import('@/views/AdminView.vue'),
+    meta: { requiresAdmin: true },
+  },
 ]
 
 const router = createRouter({
@@ -96,8 +102,11 @@ const router = createRouter({
 // 导航守卫：需要登录的页面自动跳转登录
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('access_token')
+  const adminToken = localStorage.getItem('admin_token')
   if (to.meta.requiresAuth && !token) {
     next({ name: 'login', query: { redirect: to.fullPath } })
+  } else if (to.meta.requiresAdmin && !adminToken) {
+    next({ name: 'login' })
   } else {
     next()
   }

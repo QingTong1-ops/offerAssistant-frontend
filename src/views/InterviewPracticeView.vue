@@ -8,6 +8,52 @@
         <p class="mt-2 text-sm leading-6 text-surface-500">从题库中随机获取题目进行练习。</p>
       </div>
 
+      <!-- 分类筛选 -->
+      <div class="mt-8 space-y-4">
+        <div>
+          <p class="mb-3 text-sm font-medium text-surface-600">方向</p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="opt in directionOptions"
+              :key="opt.key"
+              @click="currentDirection = opt.key; currentCategory = ''"
+              :class="[
+                'rounded-full px-5 py-2 text-sm font-medium transition-colors',
+                currentDirection === opt.key
+                  ? 'bg-primary-600 text-white shadow-sm'
+                  : 'bg-surface-100 text-surface-600 hover:bg-surface-200'
+              ]"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="currentDirection">
+          <p class="mb-3 text-sm font-medium text-surface-600">科目</p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="cat in categories"
+              :key="cat.id"
+              @click="currentCategory = currentCategory === cat.id ? '' : cat.id"
+              :class="[
+                'rounded-full px-4 py-1.5 text-sm transition-colors',
+                currentCategory === cat.id
+                  ? 'bg-accent-600 text-white shadow-sm'
+                  : 'bg-surface-100 text-surface-600 hover:bg-surface-200'
+              ]"
+            >
+              {{ cat.name }}
+              <span class="ml-1 opacity-60">{{ cat.count }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div v-if="!currentDirection" class="rounded-[20px] bg-surface-100 px-5 py-3 text-sm text-surface-500">
+          请选择方向后，再进行科目细分筛选
+        </div>
+      </div>
+
       <section class="mt-8">
         <!-- 加载状态 -->
         <div v-if="loading" class="rounded-[24px] border border-surface-200 bg-white px-6 py-16 text-center">
@@ -23,7 +69,7 @@
         <!-- 题目列表 -->
         <div v-else class="space-y-4">
           <article
-            v-for="question in questions"
+            v-for="question in filteredQuestions"
             :key="question.id"
             class="rounded-[24px] border border-surface-200 bg-surface-50/70 px-6 py-6 transition-colors hover:border-primary-200 hover:bg-white"
           >
@@ -53,7 +99,7 @@
           </article>
 
           <!-- 空状态 -->
-          <div v-if="!questions.length" class="rounded-[24px] border border-surface-200 bg-white px-6 py-16 text-center">
+          <div v-if="!filteredQuestions.length" class="rounded-[24px] border border-surface-200 bg-white px-6 py-16 text-center">
             <p class="text-surface-500">暂没有可练习的题目</p>
           </div>
         </div>
@@ -92,7 +138,6 @@
               :class="{ 'border-primary-500 bg-primary-50': userAnswer === optionKey }"
             >
               <input v-model="userAnswer" :value="optionKey" type="radio" class="accent-primary-600" />
-              <span class="font-medium text-surface-700">{{ optionKey }}.</span>
               <span class="text-surface-600">{{ optionText }}</span>
             </label>
           </div>
@@ -138,11 +183,12 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import NavBar from '@/components/NavBar.vue'
 import { getQuestions, submitAnswer as submitAnswerApi } from '@/api/question'
 
 const currentDirection = ref('')
+const currentCategory = ref('')
 const selectedDifficulties = ref([])
 const questions = ref([])
 const loading = ref(false)
@@ -163,15 +209,18 @@ const difficultyOptions = [
 ]
 
 const directionOptions = [
-  { key: '后端', label: '后端' },
+  { key: '', label: '全部' },
   { key: '前端', label: '前端' },
-  { key: '全栈', label: '全栈' },
+  { key: '后端', label: '后端' },
 ]
 
 // 动态生成分类（基于题目数据）
 const categories = computed(() => {
   const categoryMap = {}
-  questions.value.forEach((q) => {
+  const sourceQuestions = currentDirection.value
+    ? questions.value.filter((q) => q.direction === currentDirection.value)
+    : questions.value
+  sourceQuestions.forEach((q) => {
     if (!categoryMap[q.category]) {
       categoryMap[q.category] = { count: 0 }
     }
@@ -226,12 +275,13 @@ const loadQuestions = async () => {
       page: 1,
       size: 100,
     }
+    if (currentDirection.value) {
+      params.direction = currentDirection.value
+    }
     if (selectedDifficulties.value.length) {
       params.difficulty = selectedDifficulties.value.join(',')
     }
-    console.log('请求参数:', params)
     const data = await getQuestions(params)
-    console.log('API 返回数据:', data)
     
     // 处理返回数据
     const list = data.data || data.items || data || []
@@ -308,6 +358,8 @@ const submitAnswerFn = async () => {
 
 // 获取选项列表
 const getOptionsList = (optionsStr) => {
+  if (!optionsStr) return {}
+  if (typeof optionsStr === 'object') return optionsStr
   try {
     return JSON.parse(optionsStr)
   } catch {
@@ -317,11 +369,25 @@ const getOptionsList = (optionsStr) => {
 
 onMounted(loadQuestions)
 
-const currentCategoryName = computed(() => currentDirection.value || '全部方向')
+watch(currentDirection, () => {
+  loadQuestions()
+})
+
+const currentCategoryName = computed(() => {
+  if (currentCategory.value) return currentCategory.value
+  if (currentDirection.value) return currentDirection.value
+  return '全部题目'
+})
 
 const currentCategoryQuestions = computed(() => {
-  if (!currentDirection.value) return questions.value
-  return questions.value.filter((item) => item.direction === currentDirection.value)
+  let list = questions.value
+  if (currentDirection.value) {
+    list = list.filter((item) => item.direction === currentDirection.value)
+  }
+  if (currentCategory.value) {
+    list = list.filter((item) => item.category === currentCategory.value)
+  }
+  return list
 })
 
 const filteredQuestions = computed(() => {

@@ -5,15 +5,30 @@ import { getProfile } from '@/api/auth'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem('access_token') || '')
+  const adminToken = ref(localStorage.getItem('admin_token') || '')
   const user = ref(null)
 
   const isLoggedIn = computed(() => !!token.value)
+  const isAdmin = computed(() => !!adminToken.value)
   const displayName = computed(() => {
     if (user.value?.name) return user.value.name
     if (user.value?.phone) return user.value.phone
     if (user.value?.email) return user.value.email
     return '用户'
   })
+
+  function setAdminToken(newToken) {
+    adminToken.value = newToken
+    if (newToken) {
+      localStorage.setItem('admin_token', newToken)
+    } else {
+      localStorage.removeItem('admin_token')
+    }
+  }
+
+  function adminLogout() {
+    setAdminToken('')
+  }
 
   function setToken(newToken) {
     token.value = newToken
@@ -50,5 +65,5 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { token, user, isLoggedIn, displayName, setToken, setUser, login, fetchUser, logout }
+  return { token, adminToken, user, isLoggedIn, isAdmin, displayName, setToken, setAdminToken, setUser, login, fetchUser, logout, adminLogout }
 })
