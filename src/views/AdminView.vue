@@ -636,18 +636,61 @@
     <!-- ═══════════ 删除确认弹窗 ═══════════ -->
     <Teleport to="body">
       <Transition name="modal">
-        <div v-if="showDeleteDialog" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm" @click.self="showDeleteDialog = false">
-          <div class="w-full max-w-sm rounded-[24px] bg-white p-6 shadow-lift text-center">
-            <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-50">
-              <Icon icon="mdi:alert-outline" class="text-2xl text-rose-500" />
+        <div v-if="showDeleteDialog" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm" @click.self="!deleting && (showDeleteDialog = false)">
+          <div class="w-full max-w-md overflow-hidden rounded-[28px] bg-white shadow-lift">
+            <!-- 头部 -->
+            <div class="flex items-center gap-4 border-b border-rose-100 bg-rose-50/60 px-6 py-5">
+              <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-rose-100">
+                <Icon icon="mdi:delete-alert-outline" class="text-2xl text-rose-600" />
+              </div>
+              <div>
+                <h3 class="text-lg font-bold text-surface-900">确认删除</h3>
+                <p class="text-xs text-rose-600 font-medium">此操作不可撤销</p>
+              </div>
             </div>
-            <h3 class="mt-4 text-lg font-bold text-surface-900">确认删除</h3>
-            <p class="mt-2 text-sm text-surface-500">{{ deleteMessage }}</p>
-            <div class="mt-6 flex justify-center gap-3">
-              <button class="btn-secondary px-5 py-2.5 text-sm" @click="showDeleteDialog = false">取消</button>
-              <button class="rounded-2xl bg-rose-500 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-rose-600 hover:shadow-lg hover:shadow-rose-200 active:scale-[0.97]" @click="executeDelete">
-                <Icon icon="mdi:delete-outline" class="text-base" />
-                确认删除
+
+            <!-- 内容 -->
+            <div class="px-6 py-5">
+              <!-- 删除对象信息 -->
+              <div class="rounded-2xl border border-surface-200 bg-surface-50 p-4">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="rounded-lg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider" :class="deleteTargetType === 'question' ? 'bg-primary-50 text-primary-600' : 'bg-secondary-50 text-secondary-600'">
+                    {{ deleteTargetType === 'question' ? '题目' : '门槛' }}
+                  </span>
+                  <span v-if="deleteTargetId" class="text-[11px] text-surface-400 font-mono">#{{ deleteTargetId }}</span>
+                </div>
+                <p class="text-sm font-semibold text-surface-900 leading-snug">{{ deleteTargetTitle }}</p>
+                <!-- 题目额外信息 -->
+                <div v-if="deleteTargetType === 'question'" class="mt-2.5 flex flex-wrap gap-1.5">
+                  <span v-if="deleteTargetDirection" class="info-tag !bg-primary-50 !text-primary-600 !border-primary-100 !text-[10px]">{{ deleteTargetDirection }}</span>
+                  <span v-if="deleteTargetCategory" class="info-tag !text-[10px]">{{ deleteTargetCategory }}</span>
+                  <span v-if="deleteTargetDifficulty" class="info-tag !text-[10px]" :class="difficultyTagClass(deleteTargetDifficulty)">{{ getDifficultyText(deleteTargetDifficulty) }}</span>
+                </div>
+                <!-- 门槛额外信息 -->
+                <div v-if="deleteTargetType === 'requirement'" class="mt-2.5 flex flex-wrap gap-1.5">
+                  <span v-if="deleteTargetDirection" class="info-tag !bg-primary-50 !text-primary-600 !border-primary-100 !text-[10px]">{{ deleteTargetDirection }}</span>
+                  <span v-if="deleteTargetTier" class="info-tag !text-[10px]" :class="tierTagClass(deleteTargetTier)">{{ deleteTargetTier }}</span>
+                </div>
+              </div>
+
+              <!-- 警告文字 -->
+              <div class="mt-4 flex items-start gap-2.5 rounded-xl bg-rose-50/70 px-4 py-3">
+                <Icon icon="mdi:alert" class="mt-0.5 text-rose-500 flex-shrink-0" />
+                <p class="text-xs leading-5 text-rose-700">删除后将无法恢复，相关的数据也会被清除。请确认这是你想要的操作。</p>
+              </div>
+            </div>
+
+            <!-- 底部按钮 -->
+            <div class="flex items-center justify-end gap-3 border-t border-surface-100 px-6 py-4">
+              <button class="btn-secondary px-5 py-2.5 text-sm" :disabled="deleting" @click="showDeleteDialog = false">取消</button>
+              <button
+                class="flex items-center gap-2 rounded-2xl bg-rose-500 px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-rose-600 hover:shadow-lg hover:shadow-rose-200 active:scale-[0.97] disabled:opacity-60"
+                :disabled="deleting"
+                @click="executeDelete"
+              >
+                <Icon v-if="deleting" icon="mdi:loading" class="animate-spin text-base" />
+                <Icon v-else icon="mdi:delete-outline" class="text-base" />
+                {{ deleting ? '删除中...' : '确认删除' }}
               </button>
             </div>
           </div>
@@ -673,9 +716,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { getAdminDashboard, getUserList, getUserStats, updateSemester, createQuestion, updateQuestion, deleteQuestion } from '@/api/admin'
+import { getAdminDashboard, getUserList, getUserStats, updateSemester, createQuestion, updateQuestion, deleteQuestion, getAdminQuestions } from '@/api/admin'
 import { getJobRequirements, createJobRequirement, updateJobRequirement, deleteJobRequirement } from '@/api/jobRequirements'
-import { getQuestions } from '@/api/question'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -748,7 +790,7 @@ const loadDashboard = async () => {
     const [dashboard, stats, questions, reqRes] = await Promise.all([
       getAdminDashboard(),
       getUserStats(),
-      getQuestions({ page: 1, size: 1 }),
+      getAdminQuestions({ page: 1, size: 1 }),
       getJobRequirements().catch(() => ({ data: [] })),
     ])
     const d = dashboard.data || dashboard
@@ -915,25 +957,20 @@ const optionLabelColors = [
 const loadQuestions = async () => {
   loadingQuestions.value = true
   try {
-    // 先拉第一页获取 total
-    const first = await getQuestions({ page: 1, size: 100 })
-    const items = first.data || first.items || first || []
-    const total = first.total ?? items.length
-    allQuestions.value = Array.isArray(items) ? [...items] : []
+    const size = 100
+    let allItems = []
+    let p = 1
 
-    // 如果还有剩余页，并行拉取
-    if (total > 100) {
-      const totalPages = Math.ceil(total / 100)
-      const promises = []
-      for (let p = 2; p <= totalPages; p++) {
-        promises.push(getQuestions({ page: p, size: 100 }))
-      }
-      const results = await Promise.all(promises)
-      results.forEach(res => {
-        const batch = res.data || res.items || res || []
-        if (Array.isArray(batch)) allQuestions.value.push(...batch)
-      })
+    while (true) {
+      const res = await getAdminQuestions({ page: p, size })
+      const batch = res.data || res.items || res || []
+      if (!Array.isArray(batch) || !batch.length) break
+      allItems.push(...batch)
+      if (batch.length < size) break
+      p++
     }
+
+    allQuestions.value = allItems
   } catch (err) {
     console.error('加载题库失败', err)
     showToast('题库加载失败，请刷新重试', 'error')
@@ -1031,11 +1068,24 @@ const handleSaveQuestion = async () => {
 
 // ── 删除确认 ──
 const showDeleteDialog = ref(false)
-const deleteMessage = ref('')
+const deleting = ref(false)
+const deleteTargetType = ref('question')
+const deleteTargetId = ref(null)
+const deleteTargetTitle = ref('')
+const deleteTargetDirection = ref('')
+const deleteTargetCategory = ref('')
+const deleteTargetDifficulty = ref('')
+const deleteTargetTier = ref('')
 let pendingDelete = null
 
 const confirmDeleteQuestion = (q) => {
-  deleteMessage.value = `确定要删除题目「${q.title?.slice(0, 30)}${(q.title?.length || 0) > 30 ? '...' : ''}」吗？此操作不可撤销。`
+  deleteTargetType.value = 'question'
+  deleteTargetId.value = q.id
+  deleteTargetTitle.value = q.title || '未知题目'
+  deleteTargetDirection.value = q.direction || ''
+  deleteTargetCategory.value = q.category || ''
+  deleteTargetDifficulty.value = q.difficulty || ''
+  deleteTargetTier.value = ''
   pendingDelete = () => handleDeleteQuestion(q.id)
   showDeleteDialog.value = true
 }
@@ -1051,16 +1101,28 @@ const handleDeleteQuestion = async (id) => {
 }
 
 const confirmDeleteRequirement = (r) => {
-  const name = r.position_name || r.title || '未知'
-  deleteMessage.value = `确定要删除门槛「${name}」吗？此操作不可撤销。`
+  deleteTargetType.value = 'requirement'
+  deleteTargetId.value = r.id
+  deleteTargetTitle.value = r.position_name || r.title || '未知门槛'
+  deleteTargetDirection.value = r.direction || ''
+  deleteTargetCategory.value = ''
+  deleteTargetDifficulty.value = ''
+  deleteTargetTier.value = r.company_tier || r.tier || ''
   pendingDelete = () => handleDeleteRequirement(r.id)
   showDeleteDialog.value = true
 }
 
 const executeDelete = async () => {
-  showDeleteDialog.value = false
-  if (pendingDelete) await pendingDelete()
-  pendingDelete = null
+  deleting.value = true
+  try {
+    if (pendingDelete) await pendingDelete()
+  } catch {
+    // error handled in individual handlers
+  } finally {
+    deleting.value = false
+    showDeleteDialog.value = false
+    pendingDelete = null
+  }
 }
 
 // ── Requirements ──

@@ -49,6 +49,11 @@ export function updateSemester(data) {
   return adminClient.put('/admin/content/semester', data)
 }
 
+// 获取题目列表（管理员 Token）
+export function getAdminQuestions(params) {
+  return adminClient.get('/questions', { params })
+}
+
 // 创建题目（管理员）
 export function createQuestion(data) {
   return adminClient.post('/admin/questions', data)

@@ -349,23 +349,32 @@ function toggleDifficulty(key) {
 async function loadAllQuestions() {
   loading.value = true; error.value = null
   try {
-    const params = { page: 1, size: 100 }
-    if (currentDirection.value) params.direction = currentDirection.value
-    // 仅单选时传 backend，多选或全选时前端过滤
-    if (currentCategories.value.length === 1) params.category = currentCategories.value[0]
-    if (selectedDifficulties.value.length === 1) params.difficulty = selectedDifficulties.value[0]
-    const data = await getQuestions(params)
-    const rawList = (data.data || data || []).map(q => ({
-      ...q,
-      difficultyText: { easy: '简单', medium: '中等', hard: '困难', expert: '专家' }[q.difficulty] || q.difficulty,
-      time: Math.ceil((q.score || 10) / 2),
-      correctRate: Math.floor(Math.random() * 40) + 60,
-    }))
-    // 提取科目列表（客户端过滤之前，保证完整）
+    const size = 100
+    let rawList = []
+    let p = 1
+    const baseParams = {}
+    if (currentDirection.value) baseParams.direction = currentDirection.value
+    if (currentCategories.value.length === 1) baseParams.category = currentCategories.value[0]
+    if (selectedDifficulties.value.length === 1) baseParams.difficulty = selectedDifficulties.value[0]
+
+    while (true) {
+      const data = await getQuestions({ ...baseParams, page: p, size })
+      const pageItems = data.data || data || []
+      if (!pageItems.length) break
+      rawList = rawList.concat(pageItems.map(q => ({
+        ...q,
+        difficultyText: { easy: '简单', medium: '中等', hard: '困难', expert: '专家' }[q.difficulty] || q.difficulty,
+        time: Math.ceil((q.score || 10) / 2),
+        correctRate: Math.floor(Math.random() * 40) + 60,
+      })))
+      if (pageItems.length < size) break
+      p++
+    }
+
     const catMap = {}
     rawList.forEach(q => { if (!catMap[q.category]) catMap[q.category] = 0; catMap[q.category]++ })
     allCategories.value = Object.entries(catMap).map(([name, count]) => ({ id: name, name, count }))
-    // 前端补充过滤
+
     let list = rawList
     if (currentCategories.value.length > 1) {
       list = list.filter(q => currentCategories.value.includes(q.category))

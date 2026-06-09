@@ -264,12 +264,25 @@
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-sm font-semibold text-surface-900">{{ resource.title }}</p>
-                  <p v-if="resource.description" class="mt-1 text-xs text-surface-500 line-clamp-2">{{ resource.description }}</p>
-                  <div class="mt-2 flex items-center gap-2">
+                  <div class="mt-2 flex flex-wrap items-center gap-1.5">
                     <span v-if="resource.resource_type" class="rounded-full bg-surface-100 px-2 py-0.5 text-[10px] font-medium text-surface-500">
                       {{ resource.resource_type }}
                     </span>
-                    <span class="flex items-center gap-1 text-[11px] text-primary-500">
+                    <span v-if="resource.direction" class="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-medium text-primary-600">
+                      {{ resource.direction }}
+                    </span>
+                    <span v-if="resource.topic" class="rounded-full bg-secondary-50 px-2 py-0.5 text-[10px] font-medium text-secondary-600">
+                      {{ resource.topic }}
+                    </span>
+                    <span v-if="resource.difficulty" class="rounded-full bg-surface-100 px-2 py-0.5 text-[10px] font-medium text-surface-500">
+                      {{ resource.difficulty }}
+                    </span>
+                    <span v-if="resource.cost" class="rounded-full px-2 py-0.5 text-[10px] font-medium" :class="resource.cost === '免费' ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'">
+                      {{ resource.cost }}
+                    </span>
+                  </div>
+                  <div class="mt-2">
+                    <span class="inline-flex items-center gap-1 text-[11px] text-primary-500">
                       <Icon icon="mdi:open-in-new" class="text-xs" />
                       查看资源
                     </span>
@@ -570,7 +583,12 @@ const generatePathFromDiagnosis = async (diagnosisId) => {
   generatingPath.value = true
   try {
     const res = await generateLearningPath(diagnosisId)
-    learningPaths.value = res
+    if (res.code && res.code !== 0) {
+      alert(res.message || '生成路径失败，请稍后重试')
+      return
+    }
+    learningPaths.value = res.data || res || []
+    currentCategory.value = 'main'
   } catch (err) {
     console.error('生成学习路径失败', err)
     alert('生成路径失败，请稍后重试')
