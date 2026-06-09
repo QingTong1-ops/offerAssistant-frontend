@@ -19,7 +19,7 @@
             <iconify-icon icon="mdi:file-pdf-box" :class="{ 'animate-spin': parsing }"></iconify-icon>
             {{ parsing ? '解析中...' : '导入 PDF' }}
           </button>
-          <button class="btn-primary" :disabled="creating" @click="handleCreateDraft">
+          <button class="btn-primary" :disabled="creating" @click="startCreateDraft">
             <iconify-icon icon="mdi:plus" :class="{ 'animate-spin': creating }"></iconify-icon>
             {{ creating ? '创建中...' : '新建草稿' }}
           </button>
@@ -70,7 +70,7 @@
         </p>
         <p v-else-if="parseStatus === 'done'" class="flex items-center gap-2 text-sm text-secondary-700">
           <iconify-icon icon="mdi:check-circle"></iconify-icon>
-          简历解析完成，共 {{ resumePageCount }} 页，已自动创建草稿。
+          简历解析完成，共 {{ resumePageCount }} 页，{{ parsedText.length }} 字，已自动创建草稿。
         </p>
         <p v-else-if="parseStatus === 'error'" class="flex items-center gap-2 text-sm text-rose-600">
           <iconify-icon icon="mdi:alert-circle"></iconify-icon>
@@ -101,7 +101,7 @@
               <iconify-icon icon="mdi:file-pdf-box"></iconify-icon>
               导入 PDF
             </button>
-            <button class="btn-primary" :disabled="creating" @click="handleCreateDraft">
+            <button class="btn-primary" :disabled="creating" @click="startCreateDraft">
               <iconify-icon icon="mdi:plus"></iconify-icon>
               空白创建
             </button>
@@ -109,43 +109,79 @@
         </div>
       </div>
 
-      <!-- 草稿列表 -->
-      <div v-else class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <!-- 草稿列表 — 升级版卡片 -->
+      <div v-else class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <article
           v-for="draft in drafts"
           :key="draft.id"
-          class="surface-panel group relative cursor-pointer px-6 py-6 transition-all duration-300 hover:-translate-y-1"
+          class="surface-panel group flex cursor-pointer flex-col gap-0 px-5 py-5 transition-all duration-300 hover:-translate-y-1"
+          :class="selectedDraftId === draft.id ? 'ring-2 ring-primary-300 shadow-[0_4px_20px_rgba(49,95,214,0.1)]' : ''"
+          @click="openDraft(draft)"
         >
-          <!-- 删除按钮 -->
-          <button
-            class="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-xl text-surface-400 opacity-0 transition-all hover:bg-rose-50 hover:text-rose-500 group-hover:opacity-100"
-            title="删除草稿"
-            @click.stop="confirmDeleteDraft(draft)"
-          >
-            <iconify-icon icon="mdi:delete-outline" class="text-lg"></iconify-icon>
-          </button>
-
-          <div @click="openDraft(draft)">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
-                <iconify-icon icon="mdi:file-document-outline" class="text-xl"></iconify-icon>
+          <!-- 卡片头部：图标 + 版本标题 | 状态标签 -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" :class="getDraftIconBg(draft)">
+                <iconify-icon :icon="getDraftIcon(draft)" class="text-lg" :class="getDraftIconColor(draft)"></iconify-icon>
               </div>
-              <span
-                :class="[
-                  'rounded-full px-3 py-1 text-xs font-medium',
-                  draft.status === 'finalized' ? 'bg-secondary-50 text-secondary-700' : 'bg-surface-100 text-surface-600',
-                ]"
-              >
-                {{ draft.status === 'finalized' ? '已定稿' : '草稿' }}
+              <h3 class="min-w-0 truncate text-base font-semibold text-surface-900 transition-colors group-hover:text-primary-700">
+                {{ draft.version || '未命名版本' }}
+              </h3>
+            </div>
+            <!-- 状态标签组 — 只放标签 -->
+            <div class="flex shrink-0 flex-wrap items-center gap-1.5" style="max-width: 130px;">
+              <span :class="getDraftStatusBadge(draft).class" class="inline-block max-w-[75px] truncate">
+                {{ getDraftStatusBadge(draft).text }}
+              </span>
+              <span v-if="getDraftSource(draft)" class="inline-block max-w-[65px] truncate rounded-full bg-surface-100 px-2 py-0.5 text-[10px] font-medium text-surface-500">
+                {{ getDraftSource(draft) }}
               </span>
             </div>
-            <h3 class="mt-4 text-base font-semibold text-surface-900 transition-colors group-hover:text-primary-700">
-              {{ draft.version || '未命名版本' }}
-            </h3>
-            <p class="mt-2 text-sm leading-6 text-surface-500">
-              {{ draft.sections?.length || 0 }} 个模块 ·
-              {{ formatDate(draft.updated_at || draft.created_at) }}
-            </p>
+          </div>
+
+          <!-- 完整度进度条 -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-medium text-surface-500">完整度</span>
+              <span class="text-[11px] font-semibold" :class="getCompletenessColor(draft)">{{ getCompleteness(draft) }}%</span>
+            </div>
+            <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-100">
+              <div
+                class="h-full rounded-full transition-all duration-500"
+                :class="getCompletenessBarColor(draft)"
+                :style="{ width: getCompleteness(draft) + '%' }"
+              ></div>
+            </div>
+          </div>
+
+          <!-- 最近模块摘要 -->
+          <p class="mt-3 min-h-[20px] text-xs leading-5 text-surface-500">
+            <span v-if="getModuleSummary(draft)">{{ getModuleSummary(draft) }}</span>
+            <span v-else class="italic">暂无模块</span>
+          </p>
+
+          <!-- 底部：日期模块信息 + 操作按钮（独立行） -->
+          <div class="mt-auto flex items-center justify-between gap-3 pt-4">
+            <div class="flex min-w-0 items-center gap-3 text-xs text-surface-400">
+              <span class="truncate">{{ formatDate(draft.updated_at || draft.created_at) }}</span>
+              <span class="shrink-0">{{ draft.sections?.length || 0 }} 个模块</span>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <button
+                class="flex h-7 w-7 items-center justify-center rounded-lg text-surface-400 transition-all hover:bg-surface-100 hover:text-surface-600"
+                title="复制版本"
+                @click.stop="handleCopyDraft(draft)"
+              >
+                <iconify-icon icon="mdi:content-copy" class="text-base"></iconify-icon>
+              </button>
+              <button
+                class="flex h-7 w-7 items-center justify-center rounded-lg text-surface-400 transition-all hover:bg-rose-50 hover:text-rose-500"
+                title="删除草稿"
+                @click.stop="confirmDeleteDraft(draft)"
+              >
+                <iconify-icon icon="mdi:delete-outline" class="text-base"></iconify-icon>
+              </button>
+            </div>
           </div>
         </article>
       </div>
@@ -154,7 +190,7 @@
     <!-- ══════════════════════════════════════════════════════
          草稿编辑器
          ══════════════════════════════════════════════════════ -->
-    <main v-else-if="phase === 'edit' && currentDraft" class="page-shell py-10 md:py-12">
+    <main v-else-if="phase === 'edit' && currentDraft" class="page-shell py-8 md:py-10">
       <!-- 顶部操作栏 -->
       <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -168,32 +204,45 @@
               </h1>
               <p class="mt-1 text-sm text-surface-500">
                 {{ currentDraft.sections?.length || 0 }} 个模块 ·
+                完整度 {{ getCompleteness(currentDraft) }}% ·
                 {{ currentDraft.status === 'finalized' ? '已定稿' : '编辑中' }}
               </p>
             </div>
           </div>
         </div>
-        <div class="flex flex-wrap gap-3">
-          <button class="btn-secondary px-4 py-2.5" :disabled="parsing" @click.stop="triggerFileInput">
+        <div class="flex flex-wrap gap-2.5">
+          <button class="btn-secondary px-3.5 py-2.5 text-sm" :disabled="parsing" @click.stop="triggerFileInput">
             <iconify-icon icon="mdi:file-pdf-box" :class="{ 'animate-spin': parsing }"></iconify-icon>
-            {{ parsing ? '解析中...' : '导入 PDF' }}
+            导入 PDF
           </button>
-          <button class="btn-secondary px-4 py-2.5" :disabled="saving" @click="backToList">
-            <iconify-icon icon="mdi:content-save-outline"></iconify-icon>
-            返回列表
+          <button
+            class="btn-secondary px-3.5 py-2.5 text-sm"
+            :disabled="optimizingAll"
+            @click="handleOptimizeAll"
+          >
+            <iconify-icon icon="mdi:auto-fix" :class="{ 'animate-spin': optimizingAll }"></iconify-icon>
+            {{ optimizingAll ? '优化中...' : 'AI 优化全部' }}
           </button>
-          <button class="btn-secondary px-4 py-2.5" @click="openPreview">
+          <button v-if="rawPdfText" class="btn-secondary px-3.5 py-2.5 text-sm" :disabled="saving" @click="handleReparseModules">
+            <iconify-icon icon="mdi:file-document-refresh-outline"></iconify-icon>
+            重新识别
+          </button>
+          <button class="btn-secondary px-3.5 py-2.5 text-sm" @click="openPreview">
             <iconify-icon icon="mdi:eye-outline"></iconify-icon>
             预览导出
+          </button>
+          <button class="btn-primary px-3.5 py-2.5 text-sm" :disabled="saving" @click="handleSaveSection">
+            <iconify-icon icon="mdi:content-save-outline"></iconify-icon>
+            {{ saving ? '保存中...' : '保存' }}
           </button>
         </div>
       </div>
 
-      <!-- 编辑区：左侧边栏 + 主内容 -->
-      <section class="mt-8 grid gap-8 xl:grid-cols-[280px_minmax(0,1fr)]">
+      <!-- 编辑区：左侧边栏 + 主内容（三栏工作台） -->
+      <section class="mt-6 grid gap-6 xl:grid-cols-[260px_minmax(0,1fr)]">
         <!-- 左侧：模块列表 -->
-        <aside class="space-y-5">
-          <div class="surface-panel px-5 py-5">
+        <aside class="space-y-4">
+          <div class="surface-panel px-4 py-4">
             <div class="flex items-center justify-between gap-2">
               <p class="text-sm font-semibold text-surface-900">简历模块</p>
               <button
@@ -204,63 +253,57 @@
                 <iconify-icon icon="mdi:plus" class="text-lg"></iconify-icon>
               </button>
             </div>
-            <div class="section-divider mt-4 pt-4">
-              <div
+            <div class="section-divider mt-3 pt-3 space-y-1.5">
+              <button
                 v-for="section in currentDraft.sections"
                 :key="section.id"
-                class="group/section mb-3 flex w-full items-center gap-3 rounded-[20px] px-4 py-4 text-left transition-colors last:mb-0"
-                :class="currentSectionId === section.id ? 'bg-primary-50 text-primary-700' : 'bg-surface-50 text-surface-700 hover:bg-surface-100'"
+                class="group/section flex w-full items-center gap-3 rounded-[16px] px-3 py-3 text-left transition-colors"
+                :class="currentSectionId === section.id ? 'bg-primary-50 text-primary-700' : 'text-surface-700 hover:bg-surface-50'"
+                @click="selectSection(section)"
               >
-                <button
-                  class="flex min-w-0 flex-1 items-center gap-3"
-                  @click="selectSection(section)"
-                >
-                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" :class="getSectionMeta(section.section_type).iconBg">
-                    <iconify-icon :icon="getSectionMeta(section.section_type).icon" :class="['text-xl', getSectionMeta(section.section_type).iconColor]"></iconify-icon>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <p class="text-sm font-semibold">{{ getSectionMeta(section.section_type).name }}</p>
-                    <p class="mt-1 truncate text-xs text-surface-500">
-                      {{ section.optimized_text || section.original_text || '暂无内容' }}
-                    </p>
-                  </div>
-                </button>
-                <button
-                  class="ml-1 shrink-0 rounded-lg p-1 text-surface-400 opacity-0 transition-all hover:bg-rose-50 hover:text-rose-500 group-hover/section:opacity-100"
-                  title="删除此模块"
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" :class="getSectionMeta(section.section_type).iconBg">
+                  <iconify-icon :icon="getSectionMeta(section.section_type).icon" :class="['text-lg', getSectionMeta(section.section_type).iconColor]"></iconify-icon>
+                </div>
+                <div class="min-w-0 flex-1 text-left">
+                  <p class="text-[13px] font-semibold leading-tight">{{ getSectionMeta(section.section_type).displayName }}</p>
+                  <p class="mt-0.5 truncate text-[11px] text-surface-400">
+                    {{ getSectionSummary(section) }}
+                  </p>
+                </div>
+                <span
+                  class="ml-auto shrink-0 rounded-lg p-1 text-surface-300 opacity-0 transition-all hover:bg-rose-50 hover:text-rose-500 group-hover/section:opacity-100"
+                  title="删除模块"
                   @click.stop="deleteSection(section)"
                 >
-                  <iconify-icon icon="mdi:close-circle" class="text-base"></iconify-icon>
-                </button>
-              </div>
+                  <iconify-icon icon="mdi:close" class="text-sm"></iconify-icon>
+                </span>
+              </button>
 
-              <p v-if="!currentDraft.sections?.length" class="text-sm leading-6 text-surface-500">
-                还没有添加任何模块，点击右上角 + 开始构建简历。
+              <p v-if="!currentDraft.sections?.length" class="px-1 py-4 text-center text-xs leading-5 text-surface-400">
+                还没有添加任何模块，<br>点击右上角 + 开始构建简历。
               </p>
             </div>
           </div>
 
           <!-- AI 优化小贴士 -->
-          <div class="surface-subtle px-5 py-5">
+          <div class="surface-subtle px-4 py-4">
             <p class="text-sm font-semibold text-surface-900">AI 优化建议</p>
-            <div class="section-divider mt-4 pt-4">
-              <div v-for="(tip, index) in tips" :key="tip.title" class="list-row">
-                <div class="flex gap-4">
-                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-sm font-semibold text-primary-700">{{ index + 1 }}</span>
-                  <div>
-                    <p class="text-sm font-semibold text-surface-900">{{ tip.title }}</p>
-                    <p class="mt-1 text-sm leading-6 text-surface-500">{{ tip.desc }}</p>
-                  </div>
+            <div class="section-divider mt-3 pt-3 space-y-3">
+              <div v-for="(tip, index) in tips" :key="tip.title" class="flex gap-3">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-[11px] font-semibold text-primary-700">{{ index + 1 }}</span>
+                <div>
+                  <p class="text-[13px] font-semibold text-surface-900">{{ tip.title }}</p>
+                  <p class="mt-0.5 text-[12px] leading-5 text-surface-500">{{ tip.desc }}</p>
                 </div>
               </div>
             </div>
           </div>
         </aside>
 
-        <!-- 右侧：模块编辑器 -->
-        <div class="space-y-6">
+        <!-- 右侧：模块编辑器 + AI 结果 -->
+        <div class="space-y-5">
           <!-- 无选中模块 -->
-          <section v-if="!currentSection" class="surface-panel px-8 py-12 text-center">
+          <section v-if="!currentSection" class="surface-panel px-8 py-16 text-center">
             <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-surface-100 text-surface-400">
               <iconify-icon icon="mdi:file-document-edit-outline" class="text-5xl"></iconify-icon>
             </div>
@@ -271,16 +314,27 @@
           </section>
 
           <!-- 模块编辑表单 -->
-          <section v-else class="rounded-[32px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-8">
+          <section v-else class="rounded-[28px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-7">
             <!-- 模块头部 -->
-            <div class="flex flex-col gap-4 border-b border-surface-200 pb-6 lg:flex-row lg:items-end lg:justify-between">
+            <div class="flex flex-col gap-4 border-b border-surface-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <p class="metric-label">当前模块</p>
-                <h2 class="mt-2 text-2xl font-bold text-surface-900">{{ getSectionMeta(currentSection.section_type).name }}</h2>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-surface-400">当前模块</p>
+                <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                  <h2 class="text-xl font-bold text-surface-900">
+                    {{ getSectionMeta(currentSection.section_type).displayName }}
+                  </h2>
+                  <select
+                    class="rounded-full border border-surface-200 bg-surface-50 px-2.5 py-1 text-xs font-medium text-surface-600 outline-none transition-colors hover:bg-surface-100 focus:border-primary-300"
+                    :value="currentSection.section_type"
+                    @change="handleChangeSectionType($event.target.value)"
+                  >
+                    <option v-for="t in allSectionTypes" :key="t.value" :value="t.value">{{ t.displayName }}</option>
+                  </select>
+                </div>
               </div>
-              <div class="flex flex-wrap gap-3">
+              <div class="flex flex-wrap gap-2.5">
                 <button
-                  class="btn-secondary px-4 py-2.5"
+                  class="btn-secondary px-3.5 py-2.5 text-sm"
                   :disabled="optimizing || riskChecking"
                   @click="handleOptimize"
                 >
@@ -288,22 +342,18 @@
                   {{ optimizing ? 'AI 润色中...' : 'AI 润色' }}
                 </button>
                 <button
-                  class="btn-secondary px-4 py-2.5"
+                  class="btn-secondary px-3.5 py-2.5 text-sm"
                   :disabled="optimizing || riskChecking"
                   @click="handleRiskCheck"
                 >
                   <iconify-icon icon="mdi:shield-alert-outline" :class="{ 'animate-spin': riskChecking }"></iconify-icon>
                   {{ riskChecking ? '检测中...' : '风险检测' }}
                 </button>
-                <button class="btn-primary px-4 py-2.5" :disabled="saving" @click="handleSaveSection">
-                  <iconify-icon icon="mdi:content-save-outline"></iconify-icon>
-                  {{ saving ? '保存中...' : '保存' }}
-                </button>
               </div>
             </div>
 
-            <!-- 基本信息 -->
-            <div v-if="currentSection.section_type === 'basic_info'" class="grid gap-5 pt-6 md:grid-cols-2">
+            <!-- ============ 个人信息 ============ -->
+            <div v-if="currentSection.section_type === 'basic_info'" class="grid gap-5 pt-5 md:grid-cols-2">
               <div>
                 <label class="mb-2 block text-sm font-medium text-surface-700">姓名</label>
                 <input v-model="editForm.name" class="input-field" placeholder="输入姓名">
@@ -320,31 +370,84 @@
                 <label class="mb-2 block text-sm font-medium text-surface-700">邮箱</label>
                 <input v-model="editForm.email" class="input-field" placeholder="输入邮箱">
               </div>
+              <div class="md:col-span-2">
+                <label class="mb-2 block text-sm font-medium text-surface-700">城市 / 地址</label>
+                <input v-model="editForm.city" class="input-field" placeholder="如：北京市">
+              </div>
+              <div class="md:col-span-2">
+                <label class="mb-2 block text-sm font-medium text-surface-700">GitHub / 作品集链接</label>
+                <input v-model="editForm.portfolio" class="input-field" placeholder="如：https://github.com/xxx">
+              </div>
             </div>
 
-            <!-- 教育背景 -->
-            <div v-else-if="currentSection.section_type === 'education'" class="space-y-5 pt-6">
+            <!-- ============ 求职意向 ============ -->
+            <div v-else-if="currentSection.section_type === 'job_intention'" class="grid gap-5 pt-5 md:grid-cols-2">
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">期望职位</label>
+                <input v-model="editForm.intention_position" class="input-field" placeholder="如：后端开发工程师">
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">期望城市</label>
+                <input v-model="editForm.intention_city" class="input-field" placeholder="如：北京市">
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">期望薪资</label>
+                <input v-model="editForm.intention_salary" class="input-field" placeholder="如：15-20K">
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-surface-700">工作性质</label>
+                <select v-model="editForm.intention_type" class="select-field">
+                  <option value="">请选择</option>
+                  <option value="全职">全职</option>
+                  <option value="实习">实习</option>
+                  <option value="校招">校招</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- ============ 教育经历 ============ -->
+            <div v-else-if="currentSection.section_type === 'education'" class="space-y-5 pt-5">
               <div class="rounded-[24px] bg-surface-50 px-5 py-5">
                 <p class="text-sm font-semibold text-surface-900">教育背景</p>
                 <div class="mt-5 grid gap-4 md:grid-cols-[minmax(0,1fr)_180px]">
                   <input v-model="editForm.school" class="input-field" placeholder="学校名称">
-                  <input v-model="editForm.period" class="input-field" placeholder="就读时间">
+                  <input v-model="editForm.period" class="input-field" placeholder="就读时间（如 2020.09-2024.06）">
                 </div>
                 <div class="mt-4 grid gap-4 md:grid-cols-2">
                   <input v-model="editForm.major" class="input-field" placeholder="专业">
-                  <input v-model="editForm.degree" class="input-field" placeholder="学位">
+                  <input v-model="editForm.degree" class="input-field" placeholder="学位（如 本科 / 硕士）">
                 </div>
-                <div class="mt-4">
+                <div class="mt-4 grid gap-4 md:grid-cols-2">
                   <input v-model="editForm.gpa" class="input-field" placeholder="GPA / 排名（可选）">
+                  <input v-model="editForm.courses" class="input-field" placeholder="相关课程（逗号分隔，可选）">
                 </div>
               </div>
             </div>
 
-            <!-- 项目/实习 (STAR) -->
-            <div v-else-if="currentSection.section_type === 'project' || currentSection.section_type === 'internship'" class="space-y-5 pt-6">
+            <!-- ============ 项目经历 / 实习/工作经历 (STAR) ============ -->
+            <div v-else-if="currentSection.section_type === 'project' || currentSection.section_type === 'internship' || currentSection.section_type === 'work_experience'" class="space-y-5 pt-5">
               <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_180px]">
-                <input v-model="editForm.title" class="input-field" :placeholder="currentSection.section_type === 'project' ? '项目名称' : '实习公司/岗位'">
-                <input v-model="editForm.period" class="input-field" placeholder="时间范围">
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-surface-700">
+                    {{ currentSection.section_type === 'project' ? '项目名称' : '公司 / 岗位' }}
+                  </label>
+                  <input v-model="editForm.title" class="input-field" :placeholder="currentSection.section_type === 'project' ? '如：电商推荐系统' : '如：XX科技有限公司 · 后端开发实习生'">
+                </div>
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-surface-700">时间范围</label>
+                  <input v-model="editForm.period" class="input-field" placeholder="如 2023.06-2023.09">
+                </div>
+              </div>
+
+              <div v-if="currentSection.section_type === 'project'" class="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-surface-700">我的角色</label>
+                  <input v-model="editForm.role" class="input-field" placeholder="如：后端开发负责人">
+                </div>
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-surface-700">技术栈</label>
+                  <input v-model="editForm.tech_stack" class="input-field" placeholder="如：Python / Django / MySQL / Redis">
+                </div>
               </div>
 
               <div class="rounded-[24px] border border-surface-200 bg-surface-50/70 px-5 py-5">
@@ -375,10 +478,32 @@
               </div>
             </div>
 
-            <!-- 专业技能 -->
-            <div v-else-if="currentSection.section_type === 'skill'" class="space-y-5 pt-6">
+            <!-- ============ 专业技能 ============ -->
+            <div v-else-if="currentSection.section_type === 'skill'" class="space-y-5 pt-5">
+              <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-surface-700">技能分类</label>
+                  <select v-model="editForm.skill_category" class="select-field">
+                    <option value="">选择分类</option>
+                    <option value="编程语言">编程语言</option>
+                    <option value="框架/库">框架 / 库</option>
+                    <option value="数据库">数据库</option>
+                    <option value="工具/平台">工具 / 平台</option>
+                    <option value="其他">其他</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-surface-700">熟练度</label>
+                  <select v-model="editForm.skill_level" class="select-field">
+                    <option value="">选择熟练度</option>
+                    <option value="精通">精通</option>
+                    <option value="熟练">熟练</option>
+                    <option value="了解">了解</option>
+                  </select>
+                </div>
+              </div>
               <div>
-                <label class="mb-3 block text-sm font-medium text-surface-700">专业技能</label>
+                <label class="mb-2 block text-sm font-medium text-surface-700">技能关键词</label>
                 <div class="flex flex-wrap gap-2">
                   <span
                     v-for="(skill, index) in editForm.skills"
@@ -405,37 +530,77 @@
               </div>
             </div>
 
-            <!-- 证书荣誉 -->
-            <div v-else-if="currentSection.section_type === 'certificate'" class="space-y-4 pt-6">
+            <!-- ============ 荣誉奖项 ============ -->
+            <div v-else-if="currentSection.section_type === 'certificate'" class="space-y-5 pt-5">
               <div
                 v-for="(cert, index) in editForm.certificates"
                 :key="index"
-                class="flex items-center gap-3 rounded-[20px] border border-surface-200 bg-surface-50 px-4 py-4"
+                class="flex flex-col gap-3 rounded-[20px] border border-surface-200 bg-surface-50 px-4 py-4 sm:flex-row sm:items-center"
               >
-                <input v-model="cert.name" class="input-field flex-1" placeholder="证书/荣誉名称">
-                <input v-model="cert.time" class="input-field w-40" placeholder="获得时间">
-                <button class="text-surface-400 transition-colors hover:text-rose-500" @click="removeCertificate(index)">
+                <input v-model="cert.name" class="input-field flex-1" placeholder="奖项名称">
+                <input v-model="cert.level" class="input-field sm:w-32" placeholder="级别（如国家级）">
+                <input v-model="cert.time" class="input-field sm:w-36" placeholder="获得时间">
+                <button class="text-surface-400 transition-colors hover:text-rose-500 self-end sm:self-center" @click="removeCertificate(index)">
                   <iconify-icon icon="mdi:close-circle" class="text-xl"></iconify-icon>
                 </button>
               </div>
               <button class="btn-secondary w-full justify-center" @click="addCertificate">添加证书/荣誉</button>
             </div>
 
-            <!-- 其他类型：通用文本编辑（PDF 解析文本等，扩大编辑区） -->
-            <div v-else class="space-y-5 pt-6">
+            <!-- ============ 自我评价 ============ -->
+            <div v-else-if="currentSection.section_type === 'self_evaluation'" class="space-y-5 pt-5">
               <div>
-                <label class="mb-2 block text-sm font-medium text-surface-700">内容描述</label>
+                <label class="mb-2 block text-sm font-medium text-surface-700">自我评价</label>
+                <textarea
+                  v-model="editForm.self_eval_text"
+                  class="textarea-field min-h-[200px]"
+                  placeholder="简要描述你的专业背景、核心能力、职业规划等..."
+                  style="min-height: 200px;"
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- ============ 其他类型 / PDF 解析文本（大编辑区） ============ -->
+            <div v-else class="space-y-5 pt-5">
+              <div>
+                <div class="mb-2 flex items-center justify-between">
+                  <label class="text-sm font-medium text-surface-700">内容描述</label>
+                  <span class="text-xs text-surface-400">{{ editForm.original_text?.length || 0 }} 字</span>
+                </div>
                 <textarea
                   v-model="editForm.original_text"
-                  class="textarea-field min-h-[280px]"
+                  class="textarea-field"
                   placeholder="输入或粘贴简历内容，例如从 PDF 解析得到的文本..."
-                  style="min-height: 280px;"
+                  :style="{ minHeight: textareaHeight + 'px', resize: 'vertical' }"
+                ></textarea>
+                <div class="mt-2 flex items-center justify-between text-xs text-surface-400">
+                  <span>支持拖拽右下角调整高度</span>
+                  <button class="text-primary-600 hover:text-primary-700 transition-colors" @click="textareaHeight = Math.max(520, textareaHeight + 200)">展开更多</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 自由文本 ↔ 结构化表单切换 -->
+            <div v-if="currentSection.section_type !== 'other'" class="mt-4 border-t border-surface-100 pt-4">
+              <button
+                class="flex items-center gap-2 text-xs text-surface-400 transition-colors hover:text-surface-600"
+                @click="togglePlainTextMode"
+              >
+                <iconify-icon :icon="showPlainTextEditor ? 'mdi:form-select' : 'mdi:card-text-outline'"></iconify-icon>
+                {{ showPlainTextEditor ? '切换到结构化表单' : '切换到纯文本模式' }}
+              </button>
+              <div v-if="showPlainTextEditor" class="mt-3">
+                <textarea
+                  v-model="editForm.original_text"
+                  class="textarea-field"
+                  placeholder="以纯文本方式编辑此模块内容..."
+                  :style="{ minHeight: textareaHeight + 'px', resize: 'vertical' }"
                 ></textarea>
               </div>
             </div>
           </section>
 
-          <!-- AI 润色结果 -->
+          <!-- ========== AI 润色结果（单模块） ========== -->
           <section v-if="optimizedText || optimizeSuggestions.length" class="surface-panel px-6 py-6">
             <div class="flex items-center gap-2">
               <div class="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-50 text-secondary-700">
@@ -459,7 +624,51 @@
             </button>
           </section>
 
-          <!-- 风险检测结果 -->
+          <!-- ========== 全量优化结果（多模块） ========== -->
+          <section v-if="allOptimizeResults.length" class="surface-panel px-6 py-6">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-secondary-50 text-secondary-700">
+                  <iconify-icon icon="mdi:auto-fix" class="text-lg"></iconify-icon>
+                </div>
+                <p class="text-sm font-semibold text-surface-900">全量优化结果（{{ allOptimizeResults.filter(r => r.optimized_text).length }}/{{ allOptimizeResults.length }} 个模块）</p>
+              </div>
+              <button class="btn-primary px-3 py-2 text-sm" @click="adoptAllOptimizations">
+                <iconify-icon icon="mdi:check-all"></iconify-icon>
+                全部采纳
+              </button>
+            </div>
+            <div v-if="allOptimizePartial" class="mt-3 rounded-[16px] border border-amber-200 bg-amber-50 px-4 py-3">
+              <p class="text-sm text-amber-700">仅完成部分模块优化，未完成的模块可能因为内容过短或 AI 服务暂时不可用，可稍后重试。</p>
+            </div>
+            <div class="mt-4 space-y-3">
+              <div
+                v-for="(result, i) in allOptimizeResults"
+                :key="i"
+                class="rounded-[20px] border border-surface-200 bg-surface-50 px-4 py-4"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-sm font-semibold text-surface-900">
+                    {{ getSectionMeta(result.section_type).displayName }}
+                    <span v-if="!result.optimized_text" class="ml-2 text-xs font-normal text-surface-400">（优化失败）</span>
+                  </p>
+                  <button
+                    v-if="result.optimized_text"
+                    class="btn-tonal px-3 py-1.5 text-xs"
+                    @click="adoptOneOptimization(result)"
+                  >
+                    应用到此模块
+                  </button>
+                </div>
+                <p v-if="result.optimized_text" class="mt-2 text-sm leading-6 text-surface-600">{{ result.optimized_text }}</p>
+                <div v-if="result.suggestions?.length" class="mt-2 space-y-1">
+                  <p v-for="(s, j) in result.suggestions" :key="j" class="text-xs text-surface-500">· {{ s }}</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ========== 风险检测结果 ========== -->
           <section v-if="riskResult" class="surface-panel px-6 py-6">
             <div class="flex items-center gap-2">
               <div
@@ -581,15 +790,22 @@
               class="mb-3 text-base font-bold text-surface-900 pb-2"
               style="border-bottom: 2px solid #315FD6; letter-spacing: 0.01em;"
             >
-              {{ getSectionMeta(section.section_type).name }}
+              {{ getSectionMeta(section.section_type).displayName }}
             </h3>
 
-            <!-- 基本信息 -->
+            <!-- 个人信息 -->
             <div v-if="section.section_type === 'basic_info'" class="flex flex-wrap gap-x-10 gap-y-1">
               <span v-if="getSectionField(section, 'name')"><strong>姓名：</strong>{{ getSectionField(section, 'name') }}</span>
               <span v-if="getSectionField(section, 'position')"><strong>求职意向：</strong>{{ getSectionField(section, 'position') }}</span>
               <span v-if="getSectionField(section, 'phone')"><strong>手机：</strong>{{ getSectionField(section, 'phone') }}</span>
               <span v-if="getSectionField(section, 'email')"><strong>邮箱：</strong>{{ getSectionField(section, 'email') }}</span>
+            </div>
+
+            <!-- 求职意向 -->
+            <div v-else-if="section.section_type === 'job_intention'">
+              <p v-if="getSectionField(section, 'intention_position')"><strong>期望职位：</strong>{{ getSectionField(section, 'intention_position') }}</p>
+              <p v-if="getSectionField(section, 'intention_city')"><strong>期望城市：</strong>{{ getSectionField(section, 'intention_city') }}</p>
+              <p v-if="getSectionField(section, 'intention_salary')"><strong>期望薪资：</strong>{{ getSectionField(section, 'intention_salary') }}</p>
             </div>
 
             <!-- 教育背景 -->
@@ -599,13 +815,14 @@
             </div>
 
             <!-- 项目/实习 (显示优化后版本或 STAR 拼接) -->
-            <div v-else-if="section.section_type === 'project' || section.section_type === 'internship'">
+            <div v-else-if="section.section_type === 'project' || section.section_type === 'internship' || section.section_type === 'work_experience'">
               <p class="font-semibold" v-if="getSectionField(section, 'title')">{{ getSectionField(section, 'title') }}<span v-if="getSectionField(section, 'period')" class="ml-3 text-sm font-normal text-surface-500">{{ getSectionField(section, 'period') }}</span></p>
               <p class="mt-2 text-pretty">{{ section.optimized_text || buildStarText(section) }}</p>
             </div>
 
-            <!-- 技能（逗号列表） -->
+            <!-- 技能 -->
             <div v-else-if="section.section_type === 'skill'">
+              <p v-if="getSectionField(section, 'skill_category')" class="text-xs text-surface-500 mb-1">{{ getSectionField(section, 'skill_category') }} · {{ getSectionField(section, 'skill_level') || '熟练' }}</p>
               <p>{{ getSectionField(section, 'skills') || section.original_text || '' }}</p>
             </div>
 
@@ -613,9 +830,14 @@
             <div v-else-if="section.section_type === 'certificate'">
               <ul class="list-disc pl-5 space-y-1">
                 <li v-for="(cert, i) in parseSectionJson(section, 'certificates')" :key="i">
-                  {{ cert.name }}<span v-if="cert.time" class="ml-2 text-surface-500">{{ cert.time }}</span>
+                  {{ cert.name }}<span v-if="cert.level" class="ml-1 text-surface-400">（{{ cert.level }}）</span><span v-if="cert.time" class="ml-2 text-surface-500">{{ cert.time }}</span>
                 </li>
               </ul>
+            </div>
+
+            <!-- 自我评价 -->
+            <div v-else-if="section.section_type === 'self_evaluation'">
+              <p class="whitespace-pre-wrap text-pretty">{{ section.optimized_text || getSectionField(section, 'self_eval_text') || section.original_text || '' }}</p>
             </div>
 
             <!-- 其他 -->
@@ -632,6 +854,43 @@
         </div>
       </div>
     </main>
+
+    <!-- ══════════════════════════════════════════════════════
+         模板选择弹窗
+         ══════════════════════════════════════════════════════ -->
+    <Teleport to="body">
+      <div
+        v-if="showTemplateSelect"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
+        @click.self="showTemplateSelect = false"
+      >
+        <div class="surface-panel mx-4 w-full max-w-lg px-6 py-8 max-h-[85vh] overflow-y-auto">
+          <h3 class="text-lg font-bold text-surface-900">选择简历模板</h3>
+          <p class="mt-2 text-sm leading-6 text-surface-500">选择与目标岗位匹配的模板，系统将自动创建标准模块结构。</p>
+          <div class="mt-5 grid gap-3">
+            <button
+              v-for="tmpl in resumeTemplates"
+              :key="tmpl.key"
+              class="flex items-center gap-4 rounded-[20px] border border-surface-200 bg-surface-50 px-4 py-4 text-left transition-all hover:border-primary-200 hover:bg-primary-50/30"
+              @click="createDraftWithTemplate(tmpl.key)"
+            >
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" :class="tmpl.iconBg">
+                <iconify-icon :icon="tmpl.icon" :class="['text-xl', tmpl.iconColor]"></iconify-icon>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-surface-900">{{ tmpl.name }}</p>
+                <p class="mt-1 text-xs leading-5 text-surface-500">{{ tmpl.desc }}</p>
+                <p class="mt-1 text-[11px] text-surface-400">{{ tmpl.sections.map(s => getSectionMeta(s.section_type).displayName).join(' · ') }}</p>
+              </div>
+            </button>
+          </div>
+          <div class="mt-5 flex gap-3">
+            <button class="btn-secondary flex-1 justify-center" @click="createBlankDraft">跳过，空白创建</button>
+            <button class="btn-secondary flex-1 justify-center" @click="showTemplateSelect = false">取消</button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
     <!-- ══════════════════════════════════════════════════════
          删除确认弹窗
@@ -670,12 +929,12 @@
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
         @click.self="showAddSection = false"
       >
-        <div class="surface-panel mx-4 w-full max-w-md px-6 py-8">
+        <div class="surface-panel mx-4 w-full max-w-md px-6 py-8 max-h-[85vh] overflow-y-auto">
           <h3 class="text-lg font-bold text-surface-900">添加简历模块</h3>
           <p class="mt-2 text-sm leading-6 text-surface-500">选择要添加的模块类型，STAR 结构推荐用于项目与实习经历。</p>
           <div class="mt-6 grid gap-3">
             <button
-              v-for="type in sectionTypes"
+              v-for="type in allSectionTypes"
               :key="type.value"
               class="flex items-center gap-4 rounded-[20px] border border-surface-200 bg-surface-50 px-4 py-4 text-left transition-colors hover:bg-surface-100"
               @click="addSection(type.value)"
@@ -684,12 +943,41 @@
                 <iconify-icon :icon="type.icon" :class="['text-xl', type.iconColor]"></iconify-icon>
               </div>
               <div>
-                <p class="text-sm font-semibold text-surface-900">{{ type.label }}</p>
+                <p class="text-sm font-semibold text-surface-900">{{ type.displayName }}</p>
                 <p class="mt-1 text-xs text-surface-500">{{ type.desc }}</p>
               </div>
             </button>
           </div>
-          <button class="btn-secondary mt-6 w-full justify-center" @click="showAddSection = false">取消</button>
+          <button class="btn-secondary mt-5 w-full justify-center" @click="showAddSection = false">取消</button>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ══════════════════════════════════════════════════════
+         全量优化进度弹窗
+         ══════════════════════════════════════════════════════ -->
+    <Teleport to="body">
+      <div
+        v-if="optimizingAll"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
+      >
+        <div class="surface-panel mx-4 w-full max-w-md px-6 py-8 text-center">
+          <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 text-primary-600">
+            <iconify-icon icon="mdi:auto-fix" class="text-4xl animate-pulse"></iconify-icon>
+          </div>
+          <h3 class="mt-5 text-lg font-bold text-surface-900">AI 正在优化简历</h3>
+          <p class="mt-2 text-sm text-surface-500">
+            正在分析 <strong>{{ optimizeProgress.current }}</strong> / <strong>{{ optimizeProgress.total }}</strong> 个模块
+          </p>
+          <!-- 进度条 -->
+          <div class="mt-4 h-2 w-full overflow-hidden rounded-full bg-surface-100">
+            <div
+              class="h-full rounded-full bg-primary-500 transition-all duration-500"
+              :style="{ width: (optimizeProgress.total > 0 ? Math.round(optimizeProgress.current / optimizeProgress.total * 100) : 0) + '%' }"
+            ></div>
+          </div>
+          <p class="mt-3 text-xs text-surface-400">{{ optimizeProgress.label || '准备中...' }}</p>
+          <p class="mt-4 text-xs text-surface-400">请耐心等待，完整优化可能需要 30-60 秒</p>
         </div>
       </div>
     </Teleport>
@@ -708,10 +996,10 @@ const loadingDrafts = ref(false)
 const creating = ref(false)
 const saving = ref(false)
 const optimizing = ref(false)
+const optimizingAll = ref(false)
 const riskChecking = ref(false)
-const exporting = ref(false)
-const parsing = ref(false)
 const deleting = ref(false)
+const parsing = ref(false)
 const drafts = ref([])
 const currentDraft = ref(null)
 const currentSection = ref(null)
@@ -722,6 +1010,10 @@ const newSkill = ref('')
 const skillInputRef = ref(null)
 const showDeleteConfirm = ref(false)
 const deleteTarget = ref(null)
+const showTemplateSelect = ref(false)
+const showPlainTextEditor = ref(false)
+const textareaHeight = ref(520)
+const selectedDraftId = ref(null)
 
 // PDF 上传
 const fileInputRef = ref(null)
@@ -736,6 +1028,11 @@ const resumePageCount = ref(0)
 const optimizedText = ref('')
 const optimizeSuggestions = ref([])
 const riskResult = ref(null)
+
+// 全量优化结果
+const allOptimizeResults = ref([])
+const allOptimizePartial = ref(false)
+const optimizeProgress = reactive({ current: 0, total: 0, label: '' })
 
 // 预览
 const sortedSections = computed(() => {
@@ -754,33 +1051,110 @@ const totalChars = computed(() => {
   }
   return count
 })
-// 粗略估算：A4 页约 2500-3000 中文字符（含标题和间距）
 const CHARS_PER_PAGE = 2200
 const estimatedPages = computed(() => Math.max(1, Math.ceil(totalChars.value / CHARS_PER_PAGE)))
 
-// 编辑表单
-const editForm = reactive({
-  name: '', position: '', phone: '', email: '',
-  school: '', degree: '', major: '', gpa: '', period: '',
-  title: '',
+// 编辑表单 — 所有字段集中管理
+const EMPTY_FORM = {
+  // basic_info
+  name: '', position: '', phone: '', email: '', city: '', portfolio: '',
+  // education
+  school: '', degree: '', major: '', gpa: '', period: '', courses: '',
+  // project / internship / work_experience (STAR)
+  title: '', role: '', tech_stack: '',
   situation: '', task: '', action: '', result: '',
   original_text: '',
-  skills: [],
+  // skill
+  skills: [], skill_category: '', skill_level: '',
+  // certificate
   certificates: [],
-})
+  // job_intention
+  intention_position: '', intention_city: '', intention_salary: '', intention_type: '',
+  // self_evaluation
+  self_eval_text: '',
+}
+const editForm = reactive({ ...EMPTY_FORM })
 
-// ── 模块类型元数据 ──
-const sectionTypes = [
-  { value: 'basic_info', label: '基本信息', desc: '姓名、联系方式、求职意向', icon: 'mdi:account-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-700' },
-  { value: 'education', label: '教育背景', desc: '学校、专业、学位、成绩', icon: 'mdi:school-outline', iconBg: 'bg-secondary-50', iconColor: 'text-secondary-700' },
-  { value: 'project', label: '项目经历', desc: 'STAR 结构描述项目', icon: 'mdi:folder-open-outline', iconBg: 'bg-accent-50', iconColor: 'text-accent-600' },
-  { value: 'internship', label: '实习经历', desc: 'STAR 结构描述实习', icon: 'mdi:briefcase-outline', iconBg: 'bg-amber-50', iconColor: 'text-amber-600' },
-  { value: 'skill', label: '专业技能', desc: '技术栈、工具链', icon: 'mdi:lightning-bolt-outline', iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600' },
-  { value: 'certificate', label: '证书荣誉', desc: '证书、奖项、荣誉', icon: 'mdi:certificate-outline', iconBg: 'bg-rose-50', iconColor: 'text-rose-600' },
-  { value: 'other', label: '其他信息', desc: '自由格式补充内容', icon: 'mdi:dots-horizontal-circle-outline', iconBg: 'bg-surface-100', iconColor: 'text-surface-600' },
+// ── 简历模板定义 ──
+const resumeTemplates = [
+  {
+    key: 'campus', name: '校招通用简历', desc: '适合大多数应届生求职场景',
+    icon: 'mdi:school-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-700',
+    sections: [
+      { section_type: 'basic_info', order_index: 0 },
+      { section_type: 'job_intention', order_index: 1 },
+      { section_type: 'education', order_index: 2 },
+      { section_type: 'internship', order_index: 3 },
+      { section_type: 'project', order_index: 4 },
+      { section_type: 'skill', order_index: 5 },
+      { section_type: 'certificate', order_index: 6 },
+      { section_type: 'self_evaluation', order_index: 7 },
+    ],
+  },
+  {
+    key: 'backend', name: '后端开发简历', desc: '突出后端技术栈、系统设计与项目经验',
+    icon: 'mdi:server', iconBg: 'bg-secondary-50', iconColor: 'text-secondary-700',
+    sections: [
+      { section_type: 'basic_info', order_index: 0 },
+      { section_type: 'job_intention', order_index: 1 },
+      { section_type: 'education', order_index: 2 },
+      { section_type: 'skill', order_index: 3 },
+      { section_type: 'internship', order_index: 4 },
+      { section_type: 'project', order_index: 5 },
+      { section_type: 'certificate', order_index: 6 },
+      { section_type: 'self_evaluation', order_index: 7 },
+    ],
+  },
+  {
+    key: 'frontend', name: '前端开发简历', desc: '突出前端框架、项目作品与 UI/UX 能力',
+    icon: 'mdi:monitor-dashboard', iconBg: 'bg-accent-50', iconColor: 'text-accent-600',
+    sections: [
+      { section_type: 'basic_info', order_index: 0 },
+      { section_type: 'job_intention', order_index: 1 },
+      { section_type: 'education', order_index: 2 },
+      { section_type: 'skill', order_index: 3 },
+      { section_type: 'project', order_index: 4 },
+      { section_type: 'internship', order_index: 5 },
+      { section_type: 'certificate', order_index: 6 },
+      { section_type: 'self_evaluation', order_index: 7 },
+    ],
+  },
+  {
+    key: 'pm', name: '产品经理简历', desc: '突出产品思维、数据分析与项目推动能力',
+    icon: 'mdi:lightbulb-group-outline', iconBg: 'bg-amber-50', iconColor: 'text-amber-600',
+    sections: [
+      { section_type: 'basic_info', order_index: 0 },
+      { section_type: 'job_intention', order_index: 1 },
+      { section_type: 'education', order_index: 2 },
+      { section_type: 'internship', order_index: 3 },
+      { section_type: 'project', order_index: 4 },
+      { section_type: 'skill', order_index: 5 },
+      { section_type: 'certificate', order_index: 6 },
+      { section_type: 'self_evaluation', order_index: 7 },
+    ],
+  },
+  {
+    key: 'blank', name: '空白简历', desc: '从零开始自由构建，适合有明确结构的用户',
+    icon: 'mdi:file-document-outline', iconBg: 'bg-surface-100', iconColor: 'text-surface-600',
+    sections: [],
+  },
 ]
 
-const sectionMetaMap = Object.fromEntries(sectionTypes.map((t) => [t.value, t]))
+// ── 模块类型元数据（扩展版） ──
+const allSectionTypes = [
+  { value: 'basic_info', displayName: '个人信息', desc: '姓名、联系方式、求职意向', icon: 'mdi:account-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-700' },
+  { value: 'job_intention', displayName: '求职意向', desc: '期望职位、城市、薪资', icon: 'mdi:target', iconBg: 'bg-blue-50', iconColor: 'text-blue-600' },
+  { value: 'education', displayName: '教育经历', desc: '学校、专业、学位、成绩', icon: 'mdi:school-outline', iconBg: 'bg-secondary-50', iconColor: 'text-secondary-700' },
+  { value: 'project', displayName: '项目经历', desc: 'STAR 结构描述项目', icon: 'mdi:folder-open-outline', iconBg: 'bg-accent-50', iconColor: 'text-accent-600' },
+  { value: 'internship', displayName: '实习经历', desc: 'STAR 结构描述实习', icon: 'mdi:briefcase-outline', iconBg: 'bg-amber-50', iconColor: 'text-amber-600' },
+  { value: 'work_experience', displayName: '工作经历', desc: '全职工作经历描述', icon: 'mdi:office-building-outline', iconBg: 'bg-indigo-50', iconColor: 'text-indigo-600' },
+  { value: 'skill', displayName: '专业技能', desc: '技术栈、工具链', icon: 'mdi:lightning-bolt-outline', iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600' },
+  { value: 'certificate', displayName: '荣誉奖项', desc: '证书、奖项、荣誉', icon: 'mdi:certificate-outline', iconBg: 'bg-rose-50', iconColor: 'text-rose-600' },
+  { value: 'self_evaluation', displayName: '自我评价', desc: '个人优势、职业规划', icon: 'mdi:account-star-outline', iconBg: 'bg-violet-50', iconColor: 'text-violet-600' },
+  { value: 'other', displayName: '其他信息', desc: '自由格式补充内容', icon: 'mdi:dots-horizontal-circle-outline', iconBg: 'bg-surface-100', iconColor: 'text-surface-600' },
+]
+
+const sectionMetaMap = Object.fromEntries(allSectionTypes.map((t) => [t.value, t]))
 
 const starFields = [
   { key: 'situation', short: 'S', label: '情境 Situation', placeholder: '说明项目背景、业务场景或遇到的问题。' },
@@ -802,18 +1176,47 @@ function formatDate(dateStr) {
 }
 function getSectionMeta(type) { return sectionMetaMap[type] || sectionMetaMap['other'] }
 
-/** 解析 section 的 original_text JSON，返回指定字段 */
+/** 获取段落简短摘要（左侧列表用，永远不显示 JSON） */
+function getSectionSummary(section) {
+  if (section.optimized_text) return section.optimized_text.slice(0, 40) + (section.optimized_text.length > 40 ? '...' : '')
+  if (!section.original_text) return '待填写'
+  if (section.original_text.startsWith('{')) {
+    try {
+      const obj = JSON.parse(section.original_text)
+      if (obj.content && typeof obj.content === 'string') {
+        const txt = obj.content.trim()
+        return txt ? txt.slice(0, 40) + (txt.length > 40 ? '...' : '') : '待填写'
+      }
+      // For structured data, show the first non-empty string value
+      const values = Object.values(obj).filter(v => typeof v === 'string' && v.trim())
+      if (values.length) return values[0].slice(0, 40) + (values[0].length > 40 ? '...' : '')
+      // All fields empty — don't show JSON
+      return '待填写'
+    } catch {}
+  }
+  // Plain text — never show if it looks like JSON (edge case: malformed save)
+  const text = section.original_text || ''
+  if (text.startsWith('{') || text.startsWith('[')) return '待填写'
+  if (text.trim()) return text.slice(0, 40) + (text.length > 40 ? '...' : '')
+  return '待填写'
+}
+
+/** 解析 original_text JSON，返回指定字段 */
 function getSectionField(section, field) {
   try {
     if (section.original_text?.startsWith('{')) {
       const parsed = JSON.parse(section.original_text)
+      // Handle PDF content wrapper format: return content text for display
+      if (parsed.source === 'pdf' && parsed.content && !parsed[field]) {
+        return ''
+      }
       return parsed[field] || ''
     }
   } catch { /* ignore */ }
   return ''
 }
 
-/** 解析 section 的 original_text JSON 返回指定数组字段 */
+/** 解析 original_text JSON，返回指定数组字段 */
 function parseSectionJson(section, field) {
   try {
     if (section.original_text?.startsWith('{')) {
@@ -834,7 +1237,79 @@ function buildStarText(section) {
   return parts.join('；') || section.original_text || ''
 }
 
-// ── 草稿列表 ──
+// ── 草稿卡片辅助 ──
+function getCompleteness(draft) {
+  const sections = draft.sections || []
+  if (!sections.length) return 0
+  let filledCount = 0
+  for (const s of sections) {
+    const hasContent = s.optimized_text || s.original_text || s.star_s || s.star_t || s.star_a || s.star_r
+    if (hasContent) filledCount++
+  }
+  return Math.round((filledCount / sections.length) * 100)
+}
+function getCompletenessColor(draft) {
+  const c = getCompleteness(draft)
+  if (c >= 80) return 'text-secondary-600'
+  if (c >= 40) return 'text-accent-600'
+  return 'text-surface-500'
+}
+function getCompletenessBarColor(draft) {
+  const c = getCompleteness(draft)
+  if (c >= 80) return 'bg-secondary-500'
+  if (c >= 40) return 'bg-accent-500'
+  return 'bg-surface-300'
+}
+function getDraftSource(draft) {
+  const sections = draft.sections || []
+  if (!sections.length) return ''
+  const allOther = sections.every(s => s.section_type === 'other')
+  if (allOther && sections.length === 1 && (sections[0].original_text || '').length > 500) return 'PDF 导入'
+  const hasStar = sections.some(s => s.section_type === 'project' || s.section_type === 'internship')
+  if (hasStar && sections.length >= 4) return '模板生成'
+  if (sections.length <= 2 && !allOther) return '手动创建'
+  return sections.length >= 4 ? '模板生成' : '手动创建'
+}
+function getDraftIcon(draft) {
+  const source = getDraftSource(draft)
+  if (source === 'PDF 导入') return 'mdi:file-pdf-box'
+  if (source === '模板生成') return 'mdi:file-document-multiple-outline'
+  return 'mdi:file-document-edit-outline'
+}
+function getDraftIconBg(draft) {
+  const source = getDraftSource(draft)
+  if (source === 'PDF 导入') return 'bg-rose-50'
+  if (source === '模板生成') return 'bg-secondary-50'
+  return 'bg-primary-50'
+}
+function getDraftIconColor(draft) {
+  const source = getDraftSource(draft)
+  if (source === 'PDF 导入') return 'text-rose-600'
+  if (source === '模板生成') return 'text-secondary-600'
+  return 'text-primary-600'
+}
+function getDraftStatusBadge(draft) {
+  const sections = draft.sections || []
+  const hasRisk = sections.some(s => {
+    try { const flags = JSON.parse(s.risk_flags || '[]'); return flags.length > 0 } catch { return false }
+  })
+  if (hasRisk) return { text: '有风险项', class: 'rounded-full bg-rose-50 text-rose-700 px-2.5 py-0.5 text-[11px] font-medium' }
+  if (draft.status === 'finalized') return { text: '已定稿', class: 'rounded-full bg-secondary-50 text-secondary-700 px-2.5 py-0.5 text-[11px] font-medium' }
+  const completeness = getCompleteness(draft)
+  if (completeness >= 80) return { text: '已优化', class: 'rounded-full bg-secondary-50 text-secondary-700 px-2.5 py-0.5 text-[11px] font-medium' }
+  if (completeness > 0) return { text: '编辑中', class: 'rounded-full bg-surface-100 text-surface-600 px-2.5 py-0.5 text-[11px] font-medium' }
+  return { text: '待完善', class: 'rounded-full bg-amber-50 text-amber-700 px-2.5 py-0.5 text-[11px] font-medium' }
+}
+function getModuleSummary(draft) {
+  const sections = draft.sections || []
+  if (!sections.length) return ''
+  const names = sections.slice(0, 4).map(s => getSectionMeta(s.section_type).displayName)
+  const text = names.join(' · ')
+  if (sections.length > 4) return text + ` 等${sections.length}个模块`
+  return text
+}
+
+// ── 草稿列表操作 ──
 async function loadDrafts() {
   loadingDrafts.value = true
   try {
@@ -844,7 +1319,16 @@ async function loadDrafts() {
   finally { loadingDrafts.value = false }
 }
 
-async function handleCreateDraft() {
+function startCreateDraft() {
+  if (parsedText.value && parseStatus.value === 'done') {
+    createBlankDraft()
+  } else {
+    showTemplateSelect.value = true
+  }
+}
+
+async function createBlankDraft() {
+  showTemplateSelect.value = false
   creating.value = true
   try {
     const res = await resumeApi.createDraft()
@@ -858,6 +1342,70 @@ async function handleCreateDraft() {
       }
     }
   } catch (err) { console.error('创建草稿失败', err) }
+  finally { creating.value = false }
+}
+
+async function createDraftWithTemplate(templateKey) {
+  showTemplateSelect.value = false
+  creating.value = true
+  try {
+    const template = resumeTemplates.find(t => t.key === templateKey)
+    const version = template ? template.name : 'V1.0'
+    const res = await resumeApi.createDraft(version)
+    if (res.code === 0 && res.data) {
+      const draft = res.data
+      // 按模板创建模块
+      if (template && template.sections.length > 0) {
+        for (const secTmpl of template.sections) {
+          try {
+            const secRes = await resumeApi.updateSection(draft.id, 0, {
+              section_type: secTmpl.section_type,
+              order_index: secTmpl.order_index,
+            })
+            if (secRes.code === 0 && secRes.data) {
+              draft.sections = draft.sections || []
+              draft.sections.push(secRes.data)
+            }
+          } catch (err) { console.error(`创建模块 ${secTmpl.section_type} 失败`, err) }
+        }
+        // 重新加载完整草稿
+        const detailRes = await resumeApi.getDraft(draft.id)
+        if (detailRes.code === 0 && detailRes.data) {
+          openDraft(detailRes.data)
+          return
+        }
+      }
+      openDraft(draft)
+    }
+  } catch (err) { console.error('从模板创建草稿失败', err) }
+  finally { creating.value = false }
+}
+
+// ── 复制草稿 ──
+async function handleCopyDraft(draft) {
+  creating.value = true
+  try {
+    // 创建新草稿
+    const newRes = await resumeApi.createDraft((draft.version || 'V1.0') + ' 副本')
+    if (newRes.code !== 0 || !newRes.data) { console.error('创建副本失败'); return }
+    const newDraft = newRes.data
+    // 复制所有模块
+    const sections = (draft.sections || []).sort((a, b) => (a.order_index || 0) - (b.order_index || 0))
+    for (const sec of sections) {
+      try {
+        await resumeApi.updateSection(newDraft.id, 0, {
+          section_type: sec.section_type,
+          order_index: sec.order_index,
+          original_text: sec.original_text,
+          star_s: sec.star_s,
+          star_t: sec.star_t,
+          star_a: sec.star_a,
+          star_r: sec.star_r,
+        })
+      } catch (err) { console.error('复制模块失败', err) }
+    }
+    await loadDrafts()
+  } catch (err) { console.error('复制草稿失败', err) }
   finally { creating.value = false }
 }
 
@@ -922,42 +1470,364 @@ async function handleCreateDraftFromPdf() {
   finally { creating.value = false }
 }
 
+// ── PDF 文本 → 模块拆分 ──
+// Header keywords: only terms that reliably appear as section titles (short, unambiguous)
+const MODULE_KEYWORDS = {
+  'personal_info': ['个人信息', '基本信息', '联系方式', '个人简介'],
+  'job_intention': ['求职意向', '应聘岗位', '目标岗位', '期望岗位', '意向岗位'],
+  'education': ['教育经历', '教育背景', '毕业院校', '学习经历'],
+  'work_experience': ['实习经历', '工作经历', '任职经历', '职业经历', '工作经验', '实习经验'],
+  'project_experience': ['项目经历', '项目经验', '项目介绍', '项目描述'],
+  'skills': ['专业技能', '技能清单', '技术栈', '技能特长', '个人技能', '技术能力'],
+  'awards': ['荣誉奖项', '获奖经历', '获奖情况', '荣誉证书', '竞赛获奖', '所获荣誉'],
+  'self_evaluation': ['自我评价', '个人评价', '个人总结', '自我介绍', '个人优势'],
+}
+
+const CONTENT_FEATURES = {
+  'personal_info': /(?:1[3-9]\d{9})|(?:[\w.-]+@[\w.-]+\.\w+)|(?:github\.com|gitee\.com)/i,
+  'education': /(?:大学|学院|本科|硕士|博士|GPA|专业|学历|毕业|\d{4}[.年]\d{1,2}[-~至]\d{4}[.年]\d{1,2})/,
+  'skills': /(?:Java|Python|Spring|MySQL|Redis|Vue|React|Docker|Linux|Kubernetes|Go|Node|TypeScript|C\+\+|Git|AWS|Nginx|SQL|MongoDB|Kafka|Elasticsearch)/i,
+  'awards': /(?:奖学金|竞赛|证书|一等奖|二等奖|三等奖|优秀学生|荣誉称号|CET-[46]|托福|雅思|软考)/,
+  'project_experience': /(?:技术栈|项目职责|个人贡献|项目成果|项目描述)/,
+}
+
+function parseResumeTextToModules(rawText) {
+  if (!rawText || !rawText.trim()) return []
+
+  const lines = rawText.split(/\r?\n/)
+  const modules = []
+  let currentType = null
+  let currentContent = []
+  let currentTitle = ''
+  let orderIndex = 0
+
+  // Phase 1: 基于标题关键词拆分
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (!trimmed) { currentContent.push(''); continue }
+
+    // Check if this line looks like a section header (short, no heavy punctuation)
+    const isHeaderLike = trimmed.length <= 40 && !/[。；！？]/.test(trimmed)
+
+    let matchedType = null
+    if (isHeaderLike) {
+      for (const [type, keywords] of Object.entries(MODULE_KEYWORDS)) {
+        if (keywords.some(kw => trimmed.includes(kw))) {
+          matchedType = type
+          break
+        }
+      }
+    }
+
+    if (matchedType) {
+      // Save previous module
+      if (currentType && currentContent.length > 0) {
+        const content = currentContent.join('\n').trim()
+        if (content) {
+          modules.push({
+            section_type: currentType,
+            order_index: orderIndex++,
+            title: currentTitle || getSectionMetaFromMap(currentType).displayName,
+            content,
+            confidence: 0.9,
+          })
+        }
+      }
+      currentType = matchedType
+      currentContent = []
+      currentTitle = trimmed
+    } else {
+      if (!currentType) {
+        // No section header found yet — collect in preamble
+        currentType = '_preamble'
+        currentTitle = ''
+      }
+      currentContent.push(trimmed)
+    }
+  }
+
+  // Save last module
+  if (currentType && currentContent.length > 0) {
+    const content = currentContent.join('\n').trim()
+    if (content) {
+      modules.push({
+        section_type: currentType === '_preamble' ? 'basic_info' : currentType,
+        order_index: orderIndex++,
+        title: currentTitle || (currentType === '_preamble' ? '个人信息' : getSectionMetaFromMap(currentType).displayName),
+        content,
+        confidence: currentType === '_preamble' ? 0.5 : 0.9,
+      })
+    }
+  }
+
+  // Phase 2: 如果只识别出很少模块（如只有 1 个），根据内容特征二次拆分
+  if (modules.length <= 1 && rawText.length > 300) {
+    return fallbackParseByFeatures(rawText, orderIndex)
+  }
+
+  // Phase 3: 将内部类型映射为应用实际使用的 section_type
+  const TYPE_NORMALIZE = {
+    '_preamble': 'basic_info',
+    'personal_info': 'basic_info',
+    'project_experience': 'project',
+    'work_experience': 'internship',
+    'skills': 'skill',
+    'awards': 'certificate',
+  }
+  for (const m of modules) {
+    if (TYPE_NORMALIZE[m.section_type]) {
+      m.section_type = TYPE_NORMALIZE[m.section_type]
+      m.title = getSectionMetaFromMap(m.section_type).displayName
+    }
+  }
+
+  // Phase 4: 去重合并同类型模块
+  const merged = []
+  const seen = new Set()
+  for (const m of modules) {
+    if (seen.has(m.section_type)) {
+      const existing = merged.find(x => x.section_type === m.section_type)
+      if (existing) {
+        existing.content += '\n' + m.content
+        existing.confidence = Math.max(existing.confidence, m.confidence)
+      }
+    } else {
+      seen.add(m.section_type)
+      merged.push(m)
+    }
+  }
+
+  // Renumber order_index
+  merged.forEach((m, i) => { m.order_index = i })
+
+  return merged
+}
+
+function fallbackParseByFeatures(rawText, startOrder) {
+  // Split by blank lines into paragraphs
+  const paragraphs = rawText.split(/\n\s*\n/).filter(p => p.trim())
+  const modules = []
+  let orderIndex = startOrder || 0
+
+  for (const para of paragraphs) {
+    const trimmed = para.trim()
+    if (!trimmed || trimmed.length < 5) continue
+
+    // Score each paragraph against features
+    const scores = {}
+    for (const [type, regex] of Object.entries(CONTENT_FEATURES)) {
+      scores[type] = (trimmed.match(regex) || []).length
+    }
+
+    // Check for education keywords
+    if (trimmed.match(/(?:大学|学院|本科|硕士|博士|GPA|专业|学历)/)) {
+      scores['education'] = (scores['education'] || 0) + 2
+    }
+    // Check for project keywords
+    if (trimmed.match(/(?:技术栈|项目|职责|成果|开发|实现|设计|优化|搭建)/)) {
+      scores['project_experience'] = (scores['project_experience'] || 0) + 1
+    }
+    // Check for work experience
+    if (trimmed.match(/(?:实习|公司|岗位|部门|负责|参与)/)) {
+      scores['work_experience'] = (scores['work_experience'] || 0) + 1
+    }
+
+    // Find best match
+    let bestType = 'other'
+    let bestScore = 0
+    for (const [type, score] of Object.entries(scores)) {
+      if (score > bestScore) { bestScore = score; bestType = type }
+    }
+
+    // Map type names
+    const typeMap = {
+      'personal_info': 'basic_info',
+      'education': 'education',
+      'skills': 'skill',
+      'awards': 'certificate',
+      'project_experience': 'project',
+      'work_experience': 'internship',
+      'other': 'other',
+    }
+
+    const sectionType = typeMap[bestType] || 'other'
+    const confidence = Math.min(0.8, bestScore / 5)
+
+    modules.push({
+      section_type: sectionType,
+      order_index: orderIndex++,
+      title: getSectionMetaFromMap(sectionType).displayName,
+      content: trimmed,
+      confidence,
+    })
+  }
+
+  return modules
+}
+
+function getSectionMetaFromMap(type) {
+  const map = {
+    'basic_info': { displayName: '个人信息' },
+    'personal_info': { displayName: '个人信息' },
+    'job_intention': { displayName: '求职意向' },
+    'education': { displayName: '教育经历' },
+    'project': { displayName: '项目经历' },
+    'project_experience': { displayName: '项目经历' },
+    'internship': { displayName: '实习经历' },
+    'work_experience': { displayName: '工作经历' },
+    'skill': { displayName: '专业技能' },
+    'skills': { displayName: '专业技能' },
+    'certificate': { displayName: '荣誉奖项' },
+    'awards': { displayName: '荣誉奖项' },
+    'self_evaluation': { displayName: '自我评价' },
+    'other': { displayName: '其他信息' },
+  }
+  return map[type] || { displayName: '其他信息' }
+}
+
+// Store raw PDF text for re-parsing
+const rawPdfText = ref('')
+
 async function populateDraftFromParsedText(draft, text) {
   if (!text) return
+  rawPdfText.value = text
+  const modules = parseResumeTextToModules(text)
+
+  if (!modules.length) {
+    // Fallback: create a single "other" section
+    try {
+      await resumeApi.updateSection(draft.id, 0, { section_type: 'other', order_index: 0, original_text: text })
+    } catch (err) { console.error('填充解析文本失败', err) }
+    return
+  }
+
+  // Create sections for each module
+  for (const mod of modules) {
+    try {
+      const payload = {
+        section_type: mod.section_type,
+        order_index: mod.order_index,
+        original_text: JSON.stringify({
+          content: mod.content,
+          title: mod.title,
+          confidence: mod.confidence,
+          source: 'pdf',
+        }),
+      }
+      await resumeApi.updateSection(draft.id, 0, payload)
+    } catch (err) { console.error(`创建模块 ${mod.section_type} 失败`, err) }
+  }
+}
+
+// 重新识别模块（基于 rawText）
+async function handleReparseModules() {
+  if (!currentDraft.value || !rawPdfText.value) return
+  saving.value = true
   try {
-    await resumeApi.updateSection(draft.id, 0, { section_type: 'other', order_index: 0, original_text: text })
-  } catch (err) { console.error('填充解析文本失败', err) }
+    // Delete all existing sections (local removal)
+    currentDraft.value.sections = []
+    // Re-parse
+    const modules = parseResumeTextToModules(rawPdfText.value)
+    for (const mod of modules) {
+      try {
+        const payload = {
+          section_type: mod.section_type,
+          order_index: mod.order_index,
+          original_text: JSON.stringify({
+            content: mod.content,
+            title: mod.title,
+            confidence: mod.confidence,
+            source: 'pdf',
+          }),
+        }
+        const res = await resumeApi.updateSection(currentDraft.value.id, 0, payload)
+        if (res.code === 0 && res.data) {
+          currentDraft.value.sections.push(res.data)
+        }
+      } catch (err) { console.error(`重新创建模块 ${mod.section_type} 失败`, err) }
+    }
+    currentSection.value = currentDraft.value.sections?.[0] || null
+    loadSectionToForm()
+  } catch (err) { console.error('重新识别模块失败', err) }
+  finally { saving.value = false }
+}
+
+// 修改模块类型
+async function handleChangeSectionType(newType) {
+  if (!currentSection.value || !currentDraft.value) return
+  saving.value = true
+  try {
+    const sec = currentSection.value
+    const res = await resumeApi.updateSection(currentDraft.value.id, sec.id, {
+      section_type: newType,
+    })
+    if (res.code === 0 && res.data) {
+      const idx = currentDraft.value.sections.findIndex(s => s.id === sec.id)
+      if (idx !== -1) {
+        currentDraft.value.sections[idx] = { ...currentDraft.value.sections[idx], section_type: newType }
+        currentSection.value = currentDraft.value.sections[idx]
+      }
+      loadSectionToForm()
+    }
+  } catch (err) { console.error('修改模块类型失败', err) }
+  finally { saving.value = false }
 }
 
 // ── 导航 ──
-function openDraft(draft) {
-  currentDraft.value = draft; currentSection.value = draft.sections?.[0] || null
-  loadSectionToForm(); clearAriResults(); phase.value = 'edit'
+async function openDraft(draft) {
+  selectedDraftId.value = draft.id
+  clearAriResults()
+  allOptimizeResults.value = []
+  // Always fetch full draft details to ensure sections data is complete
+  try {
+    const res = await resumeApi.getDraft(draft.id)
+    if (res.code === 0 && res.data) {
+      currentDraft.value = res.data
+    } else {
+      currentDraft.value = draft
+    }
+  } catch {
+    currentDraft.value = draft
+  }
+  currentSection.value = currentDraft.value.sections?.[0] || null
+  loadSectionToForm()
+  phase.value = 'edit'
 }
 
-function backToList() { phase.value = 'list'; currentDraft.value = null; currentSection.value = null; clearAriResults(); loadDrafts() }
+function backToList() { phase.value = 'list'; currentDraft.value = null; currentSection.value = null; clearAriResults(); allOptimizeResults.value = []; loadDrafts() }
 function backToEdit() { phase.value = 'edit' }
 function openPreview() {
-  // 自动保存当前模块
   if (currentSection.value && isFormDirty()) handleSaveSection()
   phase.value = 'preview'
 }
 
-// ── 模块选择 ──
+// ── 模块选择（修复：保存旧模块后再切换，避免状态污染） ──
 function selectSection(section) {
   if (currentSection.value?.id === section.id) return
-  if (currentSection.value && isFormDirty()) handleSaveSection()
-  currentSection.value = section; loadSectionToForm(); clearAriResults()
+  if (currentSection.value && isFormDirty()) {
+    // Capture payload before switching — buildSectionPayload reads currentSection
+    const prevSectionId = currentSection.value.id
+    const prevPayload = buildSectionPayload()
+    const draftId = currentDraft.value?.id
+    if (draftId && prevSectionId) {
+      resumeApi.updateSection(draftId, prevSectionId, prevPayload).then(res => {
+        if (res.code === 0 && res.data) {
+          const idx = currentDraft.value?.sections?.findIndex(s => s.id === prevSectionId)
+          if (idx !== -1) currentDraft.value.sections[idx] = { ...currentDraft.value.sections[idx], ...res.data }
+        }
+      }).catch(() => {})
+    }
+  }
+  currentSection.value = section
+  showPlainTextEditor.value = false // loadSectionToForm will set true if PDF section
+  loadSectionToForm()
+  clearAriResults()
 }
 
 // ── 删除单个模块 ──
 async function deleteSection(section) {
-  if (!currentDraft.value || !confirm(`确认删除模块"${getSectionMeta(section.section_type).name}"？此操作不可撤销。`)) return
+  if (!currentDraft.value || !confirm(`确认删除模块"${getSectionMeta(section.section_type).displayName}"？此操作不可撤销。`)) return
   try {
-    // 通过清空内容+删除段落的约定来处理（后端目前用 update_section 没有 delete_section）
-    // 实际上我们直接调后端...但没有 delete section API，所以我们通过更新为空来"删除"
-    // 更好的做法：往后端加个单独删 section 的 API。这里我们用简易方式：刷新 draft 并本地移除
-    // 注意：后端暂无单独删段落的 API，此处先做本地移除，保存时后端不做校验
     currentDraft.value.sections = currentDraft.value.sections.filter((s) => s.id !== section.id)
     if (currentSection.value?.id === section.id) {
       currentSection.value = currentDraft.value.sections?.[0] || null
@@ -967,42 +1837,201 @@ async function deleteSection(section) {
   } catch (err) { console.error('删除模块失败', err) }
 }
 
-// ── 表单 ↔ 模块数据 ──
+// ── 纯文本模式切换 ──
+function togglePlainTextMode() {
+  showPlainTextEditor.value = !showPlainTextEditor.value
+  if (showPlainTextEditor.value && !editForm.original_text) {
+    // Generate readable text from structured form fields
+    const sec = currentSection.value
+    if (!sec) return
+    const st = sec.section_type
+    if (st === 'basic_info') {
+      const parts = []
+      if (editForm.name) parts.push(`姓名：${editForm.name}`)
+      if (editForm.phone) parts.push(`电话：${editForm.phone}`)
+      if (editForm.email) parts.push(`邮箱：${editForm.email}`)
+      if (editForm.position) parts.push(`求职意向：${editForm.position}`)
+      if (editForm.city) parts.push(`城市：${editForm.city}`)
+      if (editForm.portfolio) parts.push(`作品集：${editForm.portfolio}`)
+      editForm.original_text = parts.join('\n')
+    } else if (st === 'education') {
+      const parts = []
+      if (editForm.school) parts.push(editForm.school)
+      if (editForm.major) parts.push(`专业：${editForm.major}`)
+      if (editForm.degree) parts.push(`学位：${editForm.degree}`)
+      if (editForm.period) parts.push(`时间：${editForm.period}`)
+      if (editForm.gpa) parts.push(`GPA：${editForm.gpa}`)
+      editForm.original_text = parts.join('\n')
+    } else if (st === 'project' || st === 'internship' || st === 'work_experience') {
+      const parts = []
+      if (editForm.title) parts.push(editForm.title)
+      if (editForm.period) parts.push(`时间：${editForm.period}`)
+      if (editForm.role) parts.push(`角色：${editForm.role}`)
+      if (editForm.tech_stack) parts.push(`技术栈：${editForm.tech_stack}`)
+      if (editForm.situation) parts.push(`背景：${editForm.situation}`)
+      if (editForm.task) parts.push(`任务：${editForm.task}`)
+      if (editForm.action) parts.push(`行动：${editForm.action}`)
+      if (editForm.result) parts.push(`成果：${editForm.result}`)
+      editForm.original_text = parts.join('\n')
+    } else if (st === 'skill') {
+      editForm.original_text = editForm.skills.join('、')
+    }
+  }
+}
+
+// ── 表单 ↔ 模块数据（修复：严格按 section_type 分流） ──
+function resetEditForm() {
+  Object.assign(editForm, { ...EMPTY_FORM, certificates: [], skills: [] })
+}
+
+/** 从 PDF 原文中尝试提取个人信息字段 */
+function extractBasicInfoFromText(text) {
+  const result = {}
+  const phoneMatch = text.match(/1[3-9]\d{9}/)
+  if (phoneMatch) result.phone = phoneMatch[0]
+  const emailMatch = text.match(/[\w.-]+@[\w.-]+\.\w+/)
+  if (emailMatch) result.email = emailMatch[0]
+  const githubMatch = text.match(/github\.com\/[\w-]+/i)
+  if (githubMatch) result.portfolio = 'https://' + githubMatch[0]
+  // Try to find name: first short line (2-4 chars, no digits/punctuation)
+  const lines = text.split(/\n/).map(l => l.trim()).filter(Boolean)
+  for (const line of lines.slice(0, 5)) {
+    if (line.length >= 2 && line.length <= 5 && /^[一-龥]+$/.test(line)) {
+      result.name = line; break
+    }
+  }
+  return result
+}
+
+/** 从 PDF 原文中尝试提取教育信息字段 */
+function extractEducationFromText(text) {
+  const result = {}
+  const schoolMatch = text.match(/([一-龥]+(?:大学|学院|University))/i)
+  if (schoolMatch) result.school = schoolMatch[1]
+  const majorMatch = text.match(/(?:专业[：:]?\s*)([一-龥\w]+)/i)
+  if (majorMatch) result.major = majorMatch[1]
+  const degreeMatch = text.match(/(本科|硕士|博士|学士|研究生|MBA)/)
+  if (degreeMatch) result.degree = degreeMatch[1]
+  const periodMatch = text.match(/(\d{4}[\.\-\/年]\d{1,2}[\s\S]{0,5}[-~至—]\s*\d{4}[\.\-\/年]\d{1,2})/)
+  if (periodMatch) result.period = periodMatch[1]
+  const gpaMatch = text.match(/(?:GPA|绩点)[：:\s]*([0-9.\/]+)/i)
+  if (gpaMatch) result.gpa = gpaMatch[1]
+  return result
+}
+
+/** 从 PDF 原文中尝试提取项目/实习信息字段 */
+function extractProjectFromText(text) {
+  const result = {}
+  const lines = text.split(/\n/).map(l => l.trim()).filter(Boolean)
+  // First non-empty line might be project/company name
+  if (lines[0] && lines[0].length <= 40) result.title = lines[0]
+  const periodMatch = text.match(/(\d{4}[\.\-\/年]\d{1,2}[\s\S]{0,5}[-~至—]\s*(?:\d{4}[\.\-\/年]\d{1,2}|至今|present))/i)
+  if (periodMatch) result.period = periodMatch[1]
+  const techMatch = text.match(/(?:技术栈|技术|Tech)[：:\s]*([\s\S]{5,80}?)(?:\n|$)/i)
+  if (techMatch) result.tech_stack = techMatch[1].trim()
+  return result
+}
+
 function loadSectionToForm() {
   const sec = currentSection.value
+  resetEditForm()
   if (!sec) return
+
   let parsed = {}
   try { if (sec.original_text?.startsWith('{')) parsed = JSON.parse(sec.original_text) } catch { /* ignore */ }
 
-  if (sec.section_type === 'basic_info' || sec.section_type === 'education') {
-    editForm.name = parsed.name || ''; editForm.position = parsed.position || ''
-    editForm.phone = parsed.phone || ''; editForm.email = parsed.email || ''
-    editForm.school = parsed.school || ''; editForm.degree = parsed.degree || ''
-    editForm.major = parsed.major || ''; editForm.gpa = parsed.gpa || ''; editForm.period = parsed.period || ''
+  // 检测 PDF 导入的 JSON 包装格式
+  const isPdfWrapped = parsed.content && typeof parsed.content === 'string' && parsed.source === 'pdf'
+  const rawContent = isPdfWrapped ? parsed.content : null
+
+  if (isPdfWrapped) {
+    showPlainTextEditor.value = true
+    editForm.original_text = rawContent
   }
 
-  if (sec.section_type === 'project' || sec.section_type === 'internship') {
-    editForm.title = parsed.title || ''; editForm.period = parsed.period || ''
+  const st = sec.section_type
+
+  if (st === 'basic_info') {
+    if (isPdfWrapped) {
+      const extracted = extractBasicInfoFromText(rawContent)
+      editForm.name = extracted.name || ''
+      editForm.phone = extracted.phone || ''
+      editForm.email = extracted.email || ''
+      editForm.portfolio = extracted.portfolio || ''
+    } else {
+      editForm.name = parsed.name || ''
+      editForm.position = parsed.position || ''
+      editForm.phone = parsed.phone || ''
+      editForm.email = parsed.email || ''
+      editForm.city = parsed.city || ''
+      editForm.portfolio = parsed.portfolio || ''
+    }
+  } else if (st === 'job_intention') {
+    editForm.intention_position = parsed.intention_position || ''
+    editForm.intention_city = parsed.intention_city || ''
+    editForm.intention_salary = parsed.intention_salary || ''
+    editForm.intention_type = parsed.intention_type || ''
+  } else if (st === 'education') {
+    if (isPdfWrapped) {
+      const extracted = extractEducationFromText(rawContent)
+      editForm.school = extracted.school || ''
+      editForm.degree = extracted.degree || ''
+      editForm.major = extracted.major || ''
+      editForm.gpa = extracted.gpa || ''
+      editForm.period = extracted.period || ''
+    } else {
+      editForm.school = parsed.school || ''
+      editForm.degree = parsed.degree || ''
+      editForm.major = parsed.major || ''
+      editForm.gpa = parsed.gpa || ''
+      editForm.period = parsed.period || ''
+      editForm.courses = parsed.courses || ''
+    }
+  } else if (st === 'project' || st === 'internship' || st === 'work_experience') {
+    if (isPdfWrapped) {
+      const extracted = extractProjectFromText(rawContent)
+      editForm.title = extracted.title || ''
+      editForm.period = extracted.period || ''
+      editForm.tech_stack = extracted.tech_stack || ''
+    } else {
+      editForm.title = parsed.title || ''
+      editForm.period = parsed.period || ''
+      editForm.role = parsed.role || ''
+      editForm.tech_stack = parsed.tech_stack || ''
+    }
     editForm.situation = sec.star_s || parsed.situation || ''
     editForm.task = sec.star_t || parsed.task || ''
     editForm.action = sec.star_a || parsed.action || ''
     editForm.result = sec.star_r || parsed.result || ''
-    editForm.original_text = (!parsed.title && sec.original_text?.startsWith?.('{')) ? '' : (sec.original_text || '')
+    if (!isPdfWrapped && sec.original_text && !sec.original_text.startsWith('{')) {
+      editForm.original_text = sec.original_text
+    }
+  } else if (st === 'skill') {
+    if (isPdfWrapped) {
+      // Try to extract skill keywords from content
+      editForm.original_text = rawContent
+    } else {
+      editForm.skills = Array.isArray(parsed.skills) ? [...parsed.skills] : (sec.original_text && !sec.original_text.startsWith('{') ? sec.original_text.split(',').map((s) => s.trim()).filter(Boolean) : [])
+      editForm.skill_category = parsed.skill_category || ''
+      editForm.skill_level = parsed.skill_level || ''
+    }
+  } else if (st === 'certificate') {
+    editForm.certificates = Array.isArray(parsed.certificates) ? [...parsed.certificates] : []
+    if (isPdfWrapped) editForm.original_text = rawContent
+  } else if (st === 'self_evaluation') {
+    editForm.self_eval_text = isPdfWrapped ? rawContent : (parsed.self_eval_text || sec.original_text || '')
+  } else {
+    // 'other' 或未知类型 — 纯文本
+    if (isPdfWrapped) {
+      editForm.original_text = rawContent
+    } else if (parsed.content && typeof parsed.content === 'string') {
+      editForm.original_text = parsed.content
+    } else {
+      editForm.original_text = sec.original_text || ''
+    }
   }
 
-  if (sec.section_type === 'skill') {
-    editForm.skills = parsed.skills || (sec.original_text && !sec.original_text.startsWith('{') ? sec.original_text.split(',').map((s) => s.trim()) : [])
-    editForm.original_text = ''
-  }
-
-  if (sec.section_type === 'certificate') {
-    editForm.certificates = parsed.certificates || (sec.original_text && !sec.original_text.startsWith('{') ? JSON.parse(sec.original_text) : [])
-    editForm.original_text = ''
-  }
-
-  if (!['basic_info', 'education', 'project', 'internship', 'skill', 'certificate'].includes(sec.section_type)) {
-    editForm.original_text = sec.original_text || ''
-  }
+  snapshotForm()
 }
 
 function buildSectionPayload() {
@@ -1011,44 +2040,115 @@ function buildSectionPayload() {
   const st = sec.section_type
   const payload = { section_type: st, order_index: sec.order_index || 0 }
 
-  if (st === 'basic_info') {
-    payload.original_text = JSON.stringify({ name: editForm.name, position: editForm.position, phone: editForm.phone, email: editForm.email })
-  } else if (st === 'education') {
-    payload.original_text = JSON.stringify({ school: editForm.school, degree: editForm.degree, major: editForm.major, gpa: editForm.gpa, period: editForm.period })
-  } else if (st === 'project' || st === 'internship') {
-    payload.star_s = editForm.situation; payload.star_t = editForm.task; payload.star_a = editForm.action; payload.star_r = editForm.result
-    payload.original_text = JSON.stringify({ title: editForm.title, period: editForm.period, situation: editForm.situation, task: editForm.task, action: editForm.action, result: editForm.result })
-  } else if (st === 'skill') {
-    payload.original_text = JSON.stringify({ skills: editForm.skills })
-  } else if (st === 'certificate') {
-    payload.original_text = JSON.stringify({ certificates: editForm.certificates })
-  } else {
+  // If in plain-text mode and there's content, save as-is (no JSON wrapping)
+  if (showPlainTextEditor.value && editForm.original_text) {
     payload.original_text = editForm.original_text
+    return payload
+  }
+
+  if (st === 'basic_info') {
+    const data = {
+      name: editForm.name, position: editForm.position, phone: editForm.phone,
+      email: editForm.email, city: editForm.city, portfolio: editForm.portfolio,
+    }
+    // Only serialize as JSON if at least one field has content
+    const hasData = Object.values(data).some(v => !!v)
+    if (hasData) {
+      payload.original_text = JSON.stringify(data)
+    } else {
+      payload.original_text = editForm.original_text || sec.original_text || ''
+    }
+  } else if (st === 'job_intention') {
+    const data = {
+      intention_position: editForm.intention_position, intention_city: editForm.intention_city,
+      intention_salary: editForm.intention_salary, intention_type: editForm.intention_type,
+    }
+    const hasData = Object.values(data).some(v => !!v)
+    if (hasData) {
+      payload.original_text = JSON.stringify(data)
+    } else {
+      payload.original_text = editForm.original_text || sec.original_text || ''
+    }
+  } else if (st === 'education') {
+    const data = {
+      school: editForm.school, degree: editForm.degree, major: editForm.major,
+      gpa: editForm.gpa, period: editForm.period, courses: editForm.courses,
+    }
+    const hasData = Object.values(data).some(v => !!v)
+    if (hasData) {
+      payload.original_text = JSON.stringify(data)
+    } else {
+      payload.original_text = editForm.original_text || sec.original_text || ''
+    }
+  } else if (st === 'project' || st === 'internship' || st === 'work_experience') {
+    payload.star_s = editForm.situation; payload.star_t = editForm.task
+    payload.star_a = editForm.action; payload.star_r = editForm.result
+    const data = {
+      title: editForm.title, period: editForm.period, role: editForm.role, tech_stack: editForm.tech_stack,
+      situation: editForm.situation, task: editForm.task, action: editForm.action, result: editForm.result,
+    }
+    const hasData = Object.values(data).some(v => !!v)
+    if (hasData) {
+      payload.original_text = JSON.stringify(data)
+    } else {
+      payload.original_text = editForm.original_text || sec.original_text || ''
+    }
+  } else if (st === 'skill') {
+    const hasData = editForm.skills.length > 0 || editForm.skill_category || editForm.skill_level
+    if (hasData) {
+      payload.original_text = JSON.stringify({
+        skills: editForm.skills, skill_category: editForm.skill_category, skill_level: editForm.skill_level,
+      })
+    } else {
+      payload.original_text = editForm.original_text || sec.original_text || ''
+    }
+  } else if (st === 'certificate') {
+    if (editForm.certificates.length > 0) {
+      payload.original_text = JSON.stringify({ certificates: editForm.certificates })
+    } else {
+      payload.original_text = editForm.original_text || sec.original_text || ''
+    }
+  } else if (st === 'self_evaluation') {
+    if (editForm.self_eval_text) {
+      payload.original_text = JSON.stringify({ self_eval_text: editForm.self_eval_text })
+    } else {
+      payload.original_text = editForm.original_text || sec.original_text || ''
+    }
+  } else {
+    payload.original_text = editForm.original_text || ''
   }
   return payload
 }
 
+// Snapshot of form state when loaded, used to detect actual changes
+let formSnapshot = ''
+
+function snapshotForm() {
+  formSnapshot = JSON.stringify(editForm)
+}
+
 function isFormDirty() {
-  return Object.values(editForm).some((v) => {
-    if (Array.isArray(v)) return v.length > 0
-    return !!v
-  })
+  return JSON.stringify(editForm) !== formSnapshot
 }
 
 // ── 保存 ──
 async function handleSaveSection() {
   if (!currentSection.value || !currentDraft.value) return
   saving.value = true
+  const savingSection = currentSection.value
+  const draftId = currentDraft.value.id
   try {
     const payload = buildSectionPayload()
-    const sectionId = currentSection.value.id || 0
-    const res = await resumeApi.updateSection(currentDraft.value.id, sectionId, payload)
+    const sectionId = savingSection.id || 0
+    const res = await resumeApi.updateSection(draftId, sectionId, payload)
     if (res.code === 0 && res.data) {
-      const idx = currentDraft.value.sections.findIndex((s) => s.id === currentSection.value.id)
+      const idx = currentDraft.value.sections.findIndex((s) => s.id === savingSection.id)
       if (idx !== -1) currentDraft.value.sections[idx] = { ...currentDraft.value.sections[idx], ...res.data }
       else if (sectionId === 0) currentDraft.value.sections.push(res.data)
-      const updated = currentDraft.value.sections.find((s) => s.id === (res.data.id || currentSection.value.id))
-      if (updated) currentSection.value = updated
+      if (currentSection.value?.id === savingSection.id) {
+        const updated = currentDraft.value.sections.find((s) => s.id === (res.data.id || savingSection.id))
+        if (updated) currentSection.value = updated
+      }
     }
   } catch (err) { console.error('保存模块失败', err) }
   finally { saving.value = false }
@@ -1060,15 +2160,21 @@ async function addSection(sectionType) {
   if (!currentDraft.value) return
   saving.value = true
   try {
-    const res = await resumeApi.updateSection(currentDraft.value.id, 0, { section_type: sectionType, order_index: (currentDraft.value.sections?.length || 0) })
+    const res = await resumeApi.updateSection(currentDraft.value.id, 0, {
+      section_type: sectionType,
+      order_index: (currentDraft.value.sections?.length || 0),
+    })
     if (res.code === 0 && res.data) {
-      currentDraft.value.sections.push(res.data); currentSection.value = res.data; loadSectionToForm(); clearAriResults()
+      currentDraft.value.sections.push(res.data)
+      currentSection.value = res.data
+      loadSectionToForm()
+      clearAriResults()
     }
   } catch (err) { console.error('添加模块失败', err) }
   finally { saving.value = false }
 }
 
-// ── AI 润色 ──
+// ── AI 润色（单模块） ──
 async function handleOptimize() {
   if (!currentSection.value || !currentDraft.value) return
   optimizing.value = true; optimizedText.value = ''; optimizeSuggestions.value = []
@@ -1081,26 +2187,125 @@ async function handleOptimize() {
       star_a: editForm.action || sec.star_a || null,
       star_r: editForm.result || sec.star_r || null,
     }
-    if (!payload.original_text.trim() && ['basic_info', 'education', 'skill', 'certificate'].includes(sec.section_type)) {
+    // 确保有内容可优化
+    if (!payload.original_text.trim()) {
       payload.original_text = buildSectionPayload().original_text || ''
     }
     const res = await resumeApi.optimizeSection(currentDraft.value.id, sec.id, payload)
-    if (res.code === 0 && res.data) { optimizedText.value = res.data.optimized_text || ''; optimizeSuggestions.value = res.data.suggestions || [] }
+    if (res.code === 0 && res.data) {
+      optimizedText.value = res.data.optimized_text || ''
+      optimizeSuggestions.value = res.data.suggestions || []
+    }
   } catch (err) { console.error('AI 润色失败', err); optimizedText.value = 'AI 润色失败，请稍后重试。' }
   finally { optimizing.value = false }
+}
+
+// ── AI 润色（全量 — 逐模块调用） ──
+async function handleOptimizeAll() {
+  if (!currentDraft.value || optimizingAll.value) return
+  const sections = currentDraft.value.sections || []
+  if (!sections.length) return
+
+  // 先保存当前编辑内容
+  if (currentSection.value && isFormDirty()) {
+    await handleSaveSection()
+    // 重新获取最新数据
+    try {
+      const refreshed = await resumeApi.getDraft(currentDraft.value.id)
+      if (refreshed.code === 0 && refreshed.data) {
+        currentDraft.value = refreshed.data
+      }
+    } catch {}
+  }
+
+  const targetSections = currentDraft.value.sections || []
+  if (!targetSections.length) return
+
+  optimizingAll.value = true
+  allOptimizeResults.value = []
+  allOptimizePartial.value = false
+  optimizeProgress.total = targetSections.length
+  optimizeProgress.current = 0
+  optimizeProgress.label = '准备中...'
+
+  let successCount = 0
+
+  for (const sec of targetSections) {
+    optimizeProgress.current++
+    optimizeProgress.label = `正在优化 ${getSectionMeta(sec.section_type).displayName}...`
+
+    try {
+      // 构建该模块的优化请求
+      let originalText = sec.original_text || ''
+      // 对于结构化模块，构建文本描述
+      if (sec.section_type === 'basic_info') {
+        try {
+          const parsed = JSON.parse(sec.original_text || '{}')
+          originalText = [parsed.name, parsed.position, parsed.phone, parsed.email].filter(Boolean).join(' | ')
+        } catch { originalText = sec.original_text || '' }
+      }
+      if (!originalText.trim()) {
+        // 对空模块标记为跳过
+        allOptimizeResults.value.push({
+          section_type: sec.section_type,
+          section_id: sec.id,
+          optimized_text: '',
+          suggestions: ['该模块暂无内容，跳过优化'],
+        })
+        continue
+      }
+
+      const payload = {
+        original_text: originalText,
+        star_s: sec.star_s || null,
+        star_t: sec.star_t || null,
+        star_a: sec.star_a || null,
+        star_r: sec.star_r || null,
+      }
+
+      const res = await resumeApi.optimizeSection(currentDraft.value.id, sec.id, payload)
+      if (res.code === 0 && res.data) {
+        const result = {
+          section_type: sec.section_type,
+          section_id: sec.id,
+          optimized_text: res.data.optimized_text || '',
+          suggestions: res.data.suggestions || [],
+        }
+        allOptimizeResults.value.push(result)
+        if (result.optimized_text) successCount++
+      } else {
+        allOptimizeResults.value.push({
+          section_type: sec.section_type,
+          section_id: sec.id,
+          optimized_text: '',
+          suggestions: ['优化失败：' + (res.message || '未知错误')],
+        })
+      }
+    } catch (err) {
+      allOptimizeResults.value.push({
+        section_type: sec.section_type,
+        section_id: sec.id,
+        optimized_text: '',
+        suggestions: ['优化异常：' + (err.message || '网络错误')],
+      })
+    }
+  }
+
+  if (successCount < targetSections.length) {
+    allOptimizePartial.value = true
+  }
+
+  optimizingAll.value = false
 }
 
 function adoptOptimizedText() {
   if (!currentSection.value) return
   const sec = currentSection.value
-  const isStar = sec.section_type === 'project' || sec.section_type === 'internship'
+  const isStar = sec.section_type === 'project' || sec.section_type === 'internship' || sec.section_type === 'work_experience'
 
-  // 更新 section 数据
   currentSection.value = { ...sec, optimized_text: optimizedText.value }
 
   if (isStar) {
-    // STAR 类型：将优化结果填入 Action 字段（最核心的内容区），
-    // 同时填入 original_text 以便 AI 下次润色时有上下文
     editForm.action = optimizedText.value
     editForm.original_text = optimizedText.value
   } else {
@@ -1109,6 +2314,50 @@ function adoptOptimizedText() {
 
   clearAriResults()
   handleSaveSection()
+}
+
+function adoptOneOptimization(result) {
+  // 在整个 sections 中找到对应模块并更新
+  const section = (currentDraft.value?.sections || []).find(s => s.id === result.section_id)
+  if (section) {
+    section.optimized_text = result.optimized_text
+    // 如果正好是当前选中的模块，更新 editForm
+    if (currentSection.value?.id === section.id) {
+      const isStar = section.section_type === 'project' || section.section_type === 'internship' || section.section_type === 'work_experience'
+      if (isStar) {
+        editForm.action = result.optimized_text
+        editForm.original_text = result.optimized_text
+      } else {
+        editForm.original_text = result.optimized_text
+      }
+      handleSaveSection()
+    } else {
+      // 后台保存 optimized_text
+      resumeApi.updateSection(currentDraft.value.id, section.id, {
+        section_type: section.section_type,
+        original_text: section.original_text,
+        star_s: section.star_s, star_t: section.star_t, star_a: section.star_a, star_r: section.star_r,
+      }).catch(() => {})
+    }
+  }
+  // 从结果列表移除
+  allOptimizeResults.value = allOptimizeResults.value.filter(r => r.section_id !== result.section_id)
+}
+
+async function adoptAllOptimizations() {
+  for (const result of allOptimizeResults.value) {
+    adoptOneOptimization(result)
+  }
+  // 重新加载草稿
+  if (currentDraft.value) {
+    try {
+      const refreshed = await resumeApi.getDraft(currentDraft.value.id)
+      if (refreshed.code === 0 && refreshed.data) {
+        currentDraft.value = refreshed.data
+      }
+    } catch {}
+  }
+  allOptimizeResults.value = []
 }
 
 // ── 风险检测 ──
@@ -1126,11 +2375,9 @@ async function handleRiskCheck() {
 
 // ── PDF 导出 ──
 function handlePrintPdf() {
-  // 先调用后端标记为 finalized
   if (currentDraft.value) {
     resumeApi.exportDraft(currentDraft.value.id).catch(() => {})
   }
-  // 使用浏览器打印，用户选择"另存为 PDF"
   window.print()
 }
 
@@ -1140,7 +2387,7 @@ function addSkillConfirm() { if (newSkill.value.trim()) { editForm.skills.push(n
 function removeSkill(index) { editForm.skills.splice(index, 1) }
 
 // ── 证书管理 ──
-function addCertificate() { editForm.certificates.push({ name: '', time: '' }) }
+function addCertificate() { editForm.certificates.push({ name: '', level: '', time: '' }) }
 function removeCertificate(index) { editForm.certificates.splice(index, 1) }
 
 // ── 清空 AI 结果 ──
@@ -1151,18 +2398,14 @@ loadDrafts()
 </script>
 
 <style scoped>
-/* ── 打印样式：强制单页、隐藏 UI ── */
+/* ── 打印样式 ── */
 @media print {
-  /* 隐藏所有非预览内容 */
   .app-shell > :not(main) { display: none !important; }
   header { display: none !important; }
   .page-shell { max-width: none !important; padding: 0 !important; }
-  /* 隐藏操作按钮 */
   button, .btn-primary, .btn-secondary { display: none !important; }
-  /* 隐藏提示卡片 */
   .rounded-\[24px\].border-amber-200,
   .rounded-\[24px\].border-secondary-200 { display: none !important; }
-  /* 只保留预览区 */
   #resume-preview {
     max-width: none !important;
     box-shadow: none !important;
@@ -1171,11 +2414,9 @@ loadDrafts()
     font-size: 13px !important;
     line-height: 1.6 !important;
   }
-  /* 隐藏页面头部导航 */
   .flex.flex-col.gap-4.sm\:flex-row.sm\:items-end.sm\:justify-between { display: none !important; }
 }
 
-/* ── A4 预览纸样式 ── */
 .resume-a4 {
   border: 1px solid rgba(221, 227, 236, 0.6);
   border-radius: 8px;
