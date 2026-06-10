@@ -1,252 +1,475 @@
 <template>
-  <div class="app-shell relative overflow-hidden">
-    <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(ellipse at 70% 30%, rgba(49, 95, 214, 0.04) 0%, transparent 50%), radial-gradient(ellipse at 20% 80%, rgba(23, 128, 107, 0.03) 0%, transparent 40%);"></div>
+  <div class="login-page">
+    <!-- 动态背景层 -->
+    <div class="bg-layer">
+      <div class="orb orb-a"></div>
+      <div class="orb orb-b"></div>
+      <div class="orb orb-c"></div>
+      <div class="orb orb-d"></div>
+      <div class="grid"></div>
+    </div>
 
-    <div class="page-shell relative flex min-h-screen items-center py-10">
-      <div class="grid w-full gap-12 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center">
-        <section class="max-w-2xl animate-fade-up opacity-0">
-          <span class="eyebrow">欢迎回来</span>
-          <h1 class="mt-6 text-4xl font-bold leading-tight text-surface-900 md:text-5xl" style="letter-spacing: -0.03em;">继续你的求职准备，而不是重新进入混乱。</h1>
-          <p class="mt-5 text-base leading-8 text-surface-600 text-pretty">
-            登录后你可以继续查看诊断结果、AI 面试记录和学习路径。这里延续产品的同一套视觉语言，不再是一个孤立的小白框。
-          </p>
-
-          <div class="mt-10 grid gap-5 sm:grid-cols-2">
-            <div class="surface-subtle px-5 py-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-soft">
-              <p class="text-sm font-semibold text-surface-900">继续诊断</p>
-              <p class="mt-2 text-sm leading-6 text-surface-500">延续上一次的岗位对照和能力画像。</p>
-            </div>
-            <div class="surface-subtle px-5 py-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-soft">
-              <p class="text-sm font-semibold text-surface-900">查看复盘</p>
-              <p class="mt-2 text-sm leading-6 text-surface-500">回看模拟面试表现和改进建议。</p>
-            </div>
-          </div>
-        </section>
-
-        <section class="surface-panel px-6 py-7 md:px-8 md:py-8 animate-scale-in opacity-0 stagger-2">
-          <div>
-            <p class="text-2xl font-bold text-surface-900" style="letter-spacing: -0.02em;">登录</p>
-            <p class="mt-2 text-sm leading-6 text-surface-500">进入 Offer 指南针，继续你的求职工作台。</p>
-          </div>
-
-          <div class="mt-6 flex rounded-2xl p-1" style="background: linear-gradient(145deg, #F3F5FA, #EEF1F6);">
-            <button
-              v-for="role in roles"
-              :key="role.key"
-              class="flex-1 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-300"
-              :class="userRole === role.key ? 'bg-white text-primary-700' : 'text-surface-500 hover:text-surface-800'"
-              :style="userRole === role.key ? 'box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);' : ''"
-              @click="switchRole(role.key)"
-            >
-              {{ role.label }}
-            </button>
-          </div>
-
-          <template v-if="userRole === 'user'">
-            <div class="mt-6 flex rounded-2xl p-1" style="background: linear-gradient(145deg, #F3F5FA, #EEF1F6);">
-              <button
-                v-for="tab in tabs"
-                :key="tab.key"
-                class="flex-1 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-300"
-                :class="loginMode === tab.key ? 'bg-white text-primary-700' : 'text-surface-500 hover:text-surface-800'"
-                :style="loginMode === tab.key ? 'box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);' : ''"
-                @click="loginMode = tab.key"
-              >
-                {{ tab.label }}
-              </button>
-            </div>
-          </template>
-
-          <form class="mt-6 space-y-4" @submit.prevent="handleSubmit">
-            <div>
-              <label class="mb-2 block text-sm font-medium text-surface-700">{{ userRole === 'admin' ? '管理员用户名' : '账号' }}</label>
-              <input
-                v-model="form.account"
-                type="text"
-                :placeholder="userRole === 'admin' ? '请输入管理员用户名' : '手机号或邮箱'"
-                class="input-field"
-                required
-              />
-            </div>
-
-            <div v-if="userRole === 'admin'">
-              <label class="mb-2 block text-sm font-medium text-surface-700">密码</label>
-              <input
-                v-model="form.password"
-                type="password"
-                placeholder="请输入管理员密码"
-                class="input-field"
-                required
-              />
-            </div>
-
-            <template v-else>
-              <div v-if="loginMode === 'password'">
-                <label class="mb-2 block text-sm font-medium text-surface-700">密码</label>
-                <input
-                  v-model="form.password"
-                  type="password"
-                  placeholder="请输入密码"
-                  class="input-field"
-                  required
-                />
-              </div>
-
-              <div v-else>
-                <label class="mb-2 block text-sm font-medium text-surface-700">验证码</label>
-                <div class="flex gap-3">
-                  <input
-                    v-model="form.code"
-                    type="text"
-                    placeholder="请输入验证码"
-                    class="input-field flex-1"
-                    required
-                  />
-                  <button
-                    type="button"
-                    :disabled="sendingCode || countdown > 0"
-                    class="btn-tonal shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
-                    @click="handleSendCode"
-                  >
-                    {{ countdown > 0 ? `${countdown}s` : '发送验证码' }}
-                  </button>
-                </div>
-              </div>
-            </template>
-
-            <p v-if="errorMsg" class="rounded-2xl px-4 py-3 text-sm text-rose-600" style="background: linear-gradient(135deg, rgba(194, 65, 93, 0.06), rgba(194, 65, 93, 0.03)); border: 1px solid rgba(194, 65, 93, 0.1);">{{ errorMsg }}</p>
-
-            <button
-              type="submit"
-              :disabled="loading"
-              class="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {{ loading ? '登录中...' : '登录' }}
-            </button>
-          </form>
-
-          <div v-if="userRole !== 'admin'" class="mt-6 pt-6 text-sm text-surface-500" style="border-top: 1px solid rgba(221, 227, 236, 0.5);">
-            还没有账号？
-            <router-link to="/register" class="font-semibold text-primary-700 transition-colors hover:text-primary-600">立即注册</router-link>
-          </div>
-          <router-link to="/" class="mt-4 inline-flex text-sm text-surface-500 transition-colors hover:text-primary-700">返回首页</router-link>
-        </section>
+    <!-- 内容 -->
+    <div class="center">
+      <!-- Logo -->
+      <div class="brand">
+        <div class="logo">
+          <Icon icon="mdi:shield-account" />
+        </div>
+        <span>管理后台</span>
       </div>
+
+      <!-- 卡片 -->
+      <div class="card">
+        <h1>欢迎回来</h1>
+        <p>登录以继续管理系统</p>
+
+        <form @submit.prevent="handleSubmit">
+          <!-- 账号 -->
+          <div class="field" :class="{ focused: f === 'u' }">
+            <label>账号</label>
+            <span class="wrap">
+              <Icon icon="mdi:account-outline" class="ico" />
+              <input v-model="form.username" type="text" placeholder="管理员用户名" required autocomplete="username"
+                @focus="f = 'u'" @blur="f = null" />
+            </span>
+          </div>
+
+          <!-- 密码 -->
+          <div class="field" :class="{ focused: f === 'p' }">
+            <label>密码</label>
+            <span class="wrap">
+              <Icon icon="mdi:lock-outline" class="ico" />
+              <input v-model="form.password" :type="show ? 'text' : 'password'" placeholder="管理员密码" required
+                autocomplete="current-password" @focus="f = 'p'" @blur="f = null" />
+              <button type="button" class="eye" @click="show = !show" tabindex="-1">
+                <Icon :icon="show ? 'mdi:eye-off-outline' : 'mdi:eye-outline'" />
+              </button>
+            </span>
+          </div>
+
+          <!-- 错误 -->
+          <Transition name="err">
+            <div v-if="error" class="err">
+              <Icon icon="mdi:alert-circle" />
+              {{ error }}
+            </div>
+          </Transition>
+
+          <!-- 按钮 -->
+          <button type="submit" class="btn" :disabled="loading">
+            <span v-if="loading" class="spinner"></span>
+            <Icon v-else icon="mdi:arrow-right" />
+            {{ loading ? '验证中...' : '登录' }}
+          </button>
+        </form>
+      </div>
+
+      <p class="foot">需要权限？请联系系统管理员获取账号。</p>
     </div>
   </div>
 </template>
 
 <script setup>
 import { reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { login, loginByCode, sendCode } from '@/api/auth'
 import { adminLogin } from '@/api/admin'
 
 const router = useRouter()
-const route = useRoute()
 const auth = useAuthStore()
 
-const loginMode = ref('password')
-const userRole = ref('user')
 const loading = ref(false)
-const sendingCode = ref(false)
-const countdown = ref(0)
-const errorMsg = ref('')
+const error = ref('')
+const show = ref(false)
+const f = ref(null)
 
-const tabs = [
-  { key: 'password', label: '密码登录' },
-  { key: 'code', label: '验证码登录' },
-]
+const form = reactive({ username: '', password: '' })
 
-const roles = [
-  { key: 'user', label: '普通用户' },
-  { key: 'admin', label: '管理员' },
-]
-
-const form = reactive({
-  account: '',
-  password: '',
-  code: '',
-})
-
-let countdownTimer = null
-
-const switchRole = (role) => {
-  userRole.value = role
-  errorMsg.value = ''
-  form.password = ''
-  form.code = ''
-  if (role === 'admin') {
-    loginMode.value = 'password'
-  }
-}
-
-const handleAdminLogin = async () => {
-  const res = await adminLogin({ username: form.account, password: form.password })
-  if (res.code === 0 && res.data) {
-    auth.setAdminToken(res.data.access_token)
-    router.push('/admin')
-    return true
-  }
-  errorMsg.value = res.message || '管理员登录失败'
-  return false
-}
-
-const handleSubmit = async () => {
+async function handleSubmit() {
   loading.value = true
+  error.value = ''
   try {
-    if (userRole.value === 'admin') {
-      await handleAdminLogin()
+    const res = await adminLogin({ username: form.username, password: form.password })
+    if (res.code === 0 && res.data) {
+      auth.setAdminToken(res.data.access_token)
+      router.push('/admin')
     } else {
-      await handleLogin()
+      error.value = '登录失败'
     }
+  } catch (err) {
+    error.value = '登录失败'
   } finally {
     loading.value = false
   }
 }
-
-const handleSendCode = async () => {
-  if (!form.account) {
-    errorMsg.value = '请先输入账号'
-    return
-  }
-  sendingCode.value = true
-  errorMsg.value = ''
-  try {
-    await sendCode({ account: form.account, code_type: 'login' })
-    countdown.value = 60
-    countdownTimer = setInterval(() => {
-      countdown.value -= 1
-      if (countdown.value <= 0) {
-        clearInterval(countdownTimer)
-        countdownTimer = null
-      }
-    }, 1000)
-  } catch (error) {
-    errorMsg.value = error.response?.data?.message || '发送验证码失败'
-  } finally {
-    sendingCode.value = false
-  }
-}
-
-const handleLogin = async () => {
-  errorMsg.value = ''
-  try {
-    const response = loginMode.value === 'password'
-      ? await login({ account: form.account, password: form.password })
-      : await loginByCode({ account: form.account, code: form.code })
-
-    if (response.code === 0 && response.data) {
-      auth.login(response.data.access_token)
-      await auth.fetchUser()
-      router.push(route.query.redirect || '/')
-      return
-    }
-
-    errorMsg.value = response.message || '登录失败'
-  } catch (error) {
-    errorMsg.value = error.response?.data?.message || '登录失败，请检查网络连接'
-  }
-}
 </script>
+
+<style scoped>
+/* ═══════════ 页面 ═══════════ */
+.login-page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3f5f9;
+  overflow: hidden;
+}
+
+/* ═══════════ 动态背景 ═══════════ */
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  will-change: transform;
+}
+
+.orb-a {
+  width: 600px;
+  height: 600px;
+  background: #d4e0ff;
+  opacity: 0.55;
+  top: -20%;
+  right: -10%;
+  animation: drift-a 14s ease-in-out infinite;
+}
+
+.orb-b {
+  width: 500px;
+  height: 500px;
+  background: #d0f0e6;
+  opacity: 0.45;
+  bottom: -22%;
+  left: -12%;
+  animation: drift-b 18s ease-in-out infinite;
+}
+
+.orb-c {
+  width: 350px;
+  height: 350px;
+  background: #e8ecf6;
+  opacity: 0.4;
+  top: 40%;
+  left: 55%;
+  animation: drift-c 12s ease-in-out infinite;
+}
+
+.orb-d {
+  width: 250px;
+  height: 250px;
+  background: #fef0d0;
+  opacity: 0.35;
+  top: 15%;
+  left: 20%;
+  animation: drift-d 16s ease-in-out infinite;
+}
+
+@keyframes drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(-60px, 40px) scale(1.08); }
+  50% { transform: translate(20px, -30px) scale(0.94); }
+  75% { transform: translate(50px, 20px) scale(1.04); }
+}
+
+@keyframes drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(50px, -30px) scale(1.06); }
+  50% { transform: translate(-30px, 20px) scale(0.92); }
+  75% { transform: translate(-40px, -20px) scale(1.05); }
+}
+
+@keyframes drift-c {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(-20px, -40px) scale(1.1); }
+  66% { transform: translate(30px, 15px) scale(0.93); }
+}
+
+@keyframes drift-d {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(40px, -20px) scale(1.12); }
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(49, 95, 214, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 95, 214, 0.03) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* ═══════════ 内容 ═══════════ */
+.center {
+  position: relative;
+  z-index: 1;
+  width: 400px;
+  max-width: calc(100vw - 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ═══════════ 品牌 ═══════════ */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 36px;
+  animation: enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.logo {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #3867e8, #2348c8);
+  color: #fff;
+  font-size: 24px;
+  box-shadow: 0 4px 16px rgba(49, 95, 214, 0.35);
+}
+
+.brand span {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+/* ═══════════ 卡片 ═══════════ */
+.card {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 28px;
+  padding: 44px 36px 40px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 28px rgba(15, 23, 42, 0.07),
+    0 32px 64px rgba(15, 23, 42, 0.07);
+  animation: enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+.card h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.03em;
+  margin: 0 0 6px;
+}
+
+.card p {
+  font-size: 14px;
+  color: #94a3b8;
+  margin: 0 0 36px;
+}
+
+/* ═══════════ 表单 ═══════════ */
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 8px;
+}
+
+.wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ico {
+  position: absolute;
+  left: 15px;
+  font-size: 19px;
+  color: #c5ced9;
+  pointer-events: none;
+  transition: color 0.25s;
+  z-index: 1;
+}
+
+.field.focused .ico {
+  color: #5e90f2;
+}
+
+.wrap input {
+  width: 100%;
+  height: 50px;
+  padding: 0 15px 0 44px;
+  font-size: 14px;
+  color: #0f172a;
+  background: #f8fafc;
+  border: 1.5px solid #e8ecf2;
+  border-radius: 16px;
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+}
+
+.wrap input::placeholder {
+  color: #c5ced9;
+}
+
+.wrap input:focus {
+  background: #fff;
+  border-color: #93b7ff;
+  box-shadow: 0 0 0 4px rgba(49, 95, 214, 0.07), 0 0 0 1px rgba(49, 95, 214, 0.06);
+}
+
+.eye {
+  position: absolute;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #c5ced9;
+  cursor: pointer;
+  border-radius: 10px;
+  font-size: 19px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.eye:hover {
+  color: #64748b;
+  background: rgba(0, 0, 0, 0.03);
+}
+
+/* ═══════════ 错误 ═══════════ */
+.err {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #dc2626;
+  background: #fef2f2;
+  border-radius: 14px;
+  border: 1px solid #fecaca;
+  line-height: 1.4;
+}
+
+.err-enter-active { transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.err-leave-active { transition: all 0.2s ease-in; }
+.err-enter-from { opacity: 0; transform: translateY(-10px); max-height: 0; margin-bottom: -22px; }
+.err-leave-to   { opacity: 0; transform: translateY(-4px); }
+
+/* ═══════════ 按钮 ═══════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 50px;
+  margin-top: 6px;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #3867e8, #1e40d0);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 2px 4px rgba(49, 95, 214, 0.26),
+    0 6px 16px rgba(49, 95, 214, 0.16);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+/* 按钮光泽扫过 */
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.12) 50%,
+      transparent 100%);
+  transform: translateX(-100%);
+  transition: transform 0.55s ease;
+}
+
+.btn:hover::after {
+  transform: translateX(100%);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 4px 8px rgba(49, 95, 214, 0.3),
+    0 12px 28px rgba(49, 95, 214, 0.22);
+}
+
+.btn:active {
+  transform: scale(0.975);
+  transition: transform 0.1s;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn:disabled:hover {
+  transform: none;
+  box-shadow: 0 2px 4px rgba(49, 95, 214, 0.26), 0 6px 16px rgba(49, 95, 214, 0.16);
+}
+
+.btn:disabled::after {
+  display: none;
+}
+
+/* ═══════════ 旋转器 ═══════════ */
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+/* ═══════════ 底部 ═══════════ */
+.foot {
+  margin-top: 28px;
+  font-size: 12px;
+  color: #c5ced9;
+  animation: enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+/* ═══════════ 关键帧 ═══════════ */
+@keyframes enter {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>

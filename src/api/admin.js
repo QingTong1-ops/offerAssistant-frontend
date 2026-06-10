@@ -71,6 +71,11 @@ export function deleteQuestion(id) {
 
 // ─── 社区管理 ───
 
+/** 获取分类列表 */
+export function getCategories() {
+  return adminClient.get('/community/categories')
+}
+
 /** 创建帖子分类 */
 export function createCategory(data) {
   return adminClient.post('/admin/community/categories', data)
