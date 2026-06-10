@@ -157,7 +157,7 @@ const prepareItems = [
   { path: '/diagnose', name: '求职诊断', desc: '评估求职竞争力', icon: 'mdi:stethoscope' },
   { path: '/job-requirements', name: '岗位门槛', desc: '了解目标岗位要求', icon: 'mdi:briefcase-search-outline' },
   { path: '/roadmap', name: '学习路径', desc: '个性化学习计划', icon: 'mdi:map-marker-path' },
-  { path: '/skills', name: '技能库', desc: '技术栈知识图谱', icon: 'mdi:lightbulb-on-outline' },
+  // { path: '/skills', name: '技能库', desc: '技术栈知识图谱', icon: 'mdi:lightbulb-on-outline' },
 ]
 
 const interviewItems = [
@@ -177,7 +177,7 @@ const mobileNavItems = [
   { path: '/resume', name: '简历优化' },
   { path: '/questions', name: '题库' },
   { path: '/mock-answer', name: '答题训练' },
-  { path: '/skills', name: '技能库' },
+  // { path: '/skills', name: '技能库' },
 ]
 
 const dropdowns = reactive({ prepare: false, interview: false })
