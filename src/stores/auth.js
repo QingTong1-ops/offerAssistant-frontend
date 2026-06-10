@@ -1,9 +1,10 @@
-/** 用户认证 & 个人信息状态管理 */
+/** 用户认证 & 管理员认证状态管理 */
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { getProfile } from '@/api/auth'
 
 export const useAuthStore = defineStore('auth', () => {
+  // ── 用户认证 ──
   const token = ref(localStorage.getItem('access_token') || '')
   const user = ref(null)
 
@@ -50,5 +51,25 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { token, user, isLoggedIn, displayName, setToken, setUser, login, fetchUser, logout }
+  // ── 管理员认证 ──
+  const adminToken = ref(localStorage.getItem('admin_token') || '')
+  const isAdmin = computed(() => !!adminToken.value)
+
+  function setAdminToken(newToken) {
+    adminToken.value = newToken
+    if (newToken) {
+      localStorage.setItem('admin_token', newToken)
+    } else {
+      localStorage.removeItem('admin_token')
+    }
+  }
+
+  function adminLogout() {
+    setAdminToken('')
+  }
+
+  return {
+    token, user, isLoggedIn, displayName, setToken, setUser, login, fetchUser, logout,
+    adminToken, isAdmin, setAdminToken, adminLogout,
+  }
 })

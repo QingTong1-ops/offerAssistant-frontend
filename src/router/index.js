@@ -9,12 +9,23 @@ const routes = [
   {
     path: '/login',
     name: 'login',
-    component: () => import('@/views/LoginView.vue'),
+    component: () => import('@/views/UserLoginView.vue'),
   },
   {
     path: '/register',
     name: 'register',
     component: () => import('@/views/RegisterView.vue'),
+  },
+  {
+    path: '/admin/login',
+    name: 'admin-login',
+    component: () => import('@/views/AdminLoginView.vue'),
+  },
+  {
+    path: '/admin',
+    name: 'admin',
+    component: () => import('@/views/AdminView.vue'),
+    meta: { requiresAdmin: true },
   },
   {
     path: '/diagnose',
@@ -114,6 +125,10 @@ const routes = [
     name: 'job-requirements',
     component: () => import('@/views/JobRequirementsView.vue'),
   },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/',
+  },
 ]
 
 const router = createRouter({
@@ -121,14 +136,23 @@ const router = createRouter({
   routes,
 })
 
-// 导航守卫：需要登录的页面自动跳转登录
+// 导航守卫
 router.beforeEach((to, from, next) => {
+  // 管理员权限检查
+  const adminToken = localStorage.getItem('admin_token')
+  if (to.meta.requiresAdmin && !adminToken) {
+    next({ name: 'admin-login' })
+    return
+  }
+
+  // 用户登录权限检查
   const token = localStorage.getItem('access_token')
   if (to.meta.requiresAuth && !token) {
     next({ name: 'login', query: { redirect: to.fullPath } })
-  } else {
-    next()
+    return
   }
+
+  next()
 })
 
 export default router

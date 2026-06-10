@@ -102,7 +102,10 @@
             还没有账号？
             <router-link to="/register" class="font-semibold text-primary-700 transition-colors hover:text-primary-600">立即注册</router-link>
           </div>
-          <router-link to="/" class="mt-4 inline-flex text-sm text-surface-500 transition-colors hover:text-primary-700">返回首页</router-link>
+          <div class="mt-4 flex items-center justify-between">
+            <router-link to="/" class="text-sm text-surface-500 transition-colors hover:text-primary-700">返回首页</router-link>
+            <router-link to="/admin/login" class="text-sm font-medium text-surface-400 transition-colors hover:text-primary-600">管理员登录</router-link>
+          </div>
         </section>
       </div>
     </div>
