@@ -105,10 +105,13 @@
             </div>
             <div v-if="userList.length" class="pager">
               <span>共 {{ userTotal }} 条</span>
-              <div class="flex items-center gap-0.5">
+              <div class="flex items-center gap-1">
+                <button class="pager-edge" :disabled="userPage <= 1" @click="userPage = 1; loadUsers()"><Icon icon="mdi:page-first" /></button>
                 <button :disabled="userPage <= 1" @click="userPage--; loadUsers()"><Icon icon="mdi:chevron-left" /></button>
                 <span class="px-2 text-xs">{{ userPage }}/{{ Math.ceil(userTotal / userSize) || 1 }}</span>
                 <button :disabled="userPage >= Math.ceil(userTotal / userSize)" @click="userPage++; loadUsers()"><Icon icon="mdi:chevron-right" /></button>
+                <button class="pager-edge" :disabled="userPage >= Math.ceil(userTotal / userSize)" @click="userPage = Math.ceil(userTotal / userSize); loadUsers()"><Icon icon="mdi:page-last" /></button>
+                <input v-model="pageJumpInput.user" class="pager-jump" placeholder="页码" @keydown.enter="handlePageJump('user', userPage, Math.ceil(userTotal / userSize) || 1, loadUsers)" />
               </div>
             </div>
           </div>
@@ -210,10 +213,13 @@
 
         <div v-if="questionTotal" class="pager">
           <span>共 {{ questionTotal }} 条</span>
-          <div class="flex items-center gap-0.5">
-            <button :disabled="questionPage <= 1" @click="questionPage--"><Icon icon="mdi:chevron-left" /></button>
+          <div class="flex items-center gap-1">
+            <button class="pager-edge" :disabled="questionPage <= 1" @click="questionPage = 1; loadQuestions()"><Icon icon="mdi:page-first" /></button>
+            <button :disabled="questionPage <= 1" @click="questionPage--; loadQuestions()"><Icon icon="mdi:chevron-left" /></button>
             <span class="px-2 text-xs">{{ questionPage }}/{{ totalQuestionPages || 1 }}</span>
-            <button :disabled="questionPage >= totalQuestionPages" @click="questionPage++"><Icon icon="mdi:chevron-right" /></button>
+            <button :disabled="questionPage >= totalQuestionPages" @click="questionPage++; loadQuestions()"><Icon icon="mdi:chevron-right" /></button>
+            <button class="pager-edge" :disabled="questionPage >= totalQuestionPages" @click="questionPage = totalQuestionPages; loadQuestions()"><Icon icon="mdi:page-last" /></button>
+            <input v-model="pageJumpInput.question" class="pager-jump" placeholder="页码" @keydown.enter="handlePageJump('question', questionPage, totalQuestionPages || 1, loadQuestions)" />
           </div>
         </div>
       </section>
@@ -269,10 +275,13 @@
 
         <div v-if="totalRequirements" class="pager">
           <span>共 {{ totalRequirements }} 条</span>
-          <div class="flex items-center gap-0.5">
-            <button :disabled="requirementPage <= 1" @click="requirementPage--"><Icon icon="mdi:chevron-left" /></button>
+          <div class="flex items-center gap-1">
+            <button class="pager-edge" :disabled="requirementPage <= 1" @click="requirementPage = 1; refreshRequirements()"><Icon icon="mdi:page-first" /></button>
+            <button :disabled="requirementPage <= 1" @click="requirementPage--; refreshRequirements()"><Icon icon="mdi:chevron-left" /></button>
             <span class="px-2 text-xs">{{ requirementPage }}/{{ totalRequirementPages || 1 }}</span>
-            <button :disabled="requirementPage >= totalRequirementPages" @click="requirementPage++"><Icon icon="mdi:chevron-right" /></button>
+            <button :disabled="requirementPage >= totalRequirementPages" @click="requirementPage++; refreshRequirements()"><Icon icon="mdi:chevron-right" /></button>
+            <button class="pager-edge" :disabled="requirementPage >= totalRequirementPages" @click="requirementPage = totalRequirementPages; refreshRequirements()"><Icon icon="mdi:page-last" /></button>
+            <input v-model="pageJumpInput.requirement" class="pager-jump" placeholder="页码" @keydown.enter="handlePageJump('requirement', requirementPage, totalRequirementPages || 1, refreshRequirements)" />
           </div>
         </div>
       </section>
@@ -412,9 +421,12 @@
           <div v-if="communityPostTotal" class="pager">
             <span>{{ communityPostTotal }} 条帖子</span>
             <div class="flex items-center gap-1">
-              <button :disabled="communityPostPage <= 1" @click="communityPostPage--"><Icon icon="mdi:chevron-left" /></button>
+              <button class="pager-edge" :disabled="communityPostPage <= 1" @click="communityPostPage = 1; loadCommunityPosts()"><Icon icon="mdi:page-first" /></button>
+              <button :disabled="communityPostPage <= 1" @click="communityPostPage--; loadCommunityPosts()"><Icon icon="mdi:chevron-left" /></button>
               <span class="page-indicator">{{ communityPostPage }} / {{ communityPostTotalPages || 1 }}</span>
-              <button :disabled="communityPostPage >= communityPostTotalPages" @click="communityPostPage++"><Icon icon="mdi:chevron-right" /></button>
+              <button :disabled="communityPostPage >= communityPostTotalPages" @click="communityPostPage++; loadCommunityPosts()"><Icon icon="mdi:chevron-right" /></button>
+              <button class="pager-edge" :disabled="communityPostPage >= communityPostTotalPages" @click="communityPostPage = communityPostTotalPages; loadCommunityPosts()"><Icon icon="mdi:page-last" /></button>
+              <input v-model="pageJumpInput.communityPost" class="pager-jump" placeholder="页码" @keydown.enter="handlePageJump('communityPost', communityPostPage, communityPostTotalPages || 1, loadCommunityPosts)" />
             </div>
           </div>
         </div>
@@ -469,11 +481,14 @@
         <div v-else-if="feedbackList.length" class="tbl-wrap">
           <table class="tbl enhanced">
             <thead>
-              <tr><th style="width:50px">ID</th><th style="width:90px">类型</th><th>标题</th><th style="width:80px">状态</th><th style="width:120px">时间</th><th style="width:50px"></th></tr>
+              <tr><th style="width:50px">ID</th><th style="width:80px">用户</th><th style="width:90px">类型</th><th>标题</th><th style="width:80px">状态</th><th style="width:120px">时间</th><th style="width:50px"></th></tr>
             </thead>
             <tbody>
               <tr v-for="fb in feedbackList" :key="fb.id" class="fb-row" @click="openFeedbackDetail(fb)">
                 <td><code>{{ fb.id }}</code></td>
+                <td>
+                  <span class="text-xs fw">{{ fb.user?.name || fb.user?.phone || fb.user?.email || fb.user_id || '-' }}</span>
+                </td>
                 <td>
                   <span class="fb-type-tag" :class="'t-' + (fb.type || 'other')">
                     <Icon :icon="feedbackTypeIcon(fb.type)" class="text-xs" />
@@ -505,9 +520,12 @@
         <div v-if="feedbackTotal" class="pager">
           <span>{{ feedbackTotal }} 条反馈</span>
           <div class="flex items-center gap-1">
+            <button class="pager-edge" :disabled="feedbackPage <= 1" @click="feedbackPage = 1; loadFeedbackList()"><Icon icon="mdi:page-first" /></button>
             <button :disabled="feedbackPage <= 1" @click="feedbackPage--; loadFeedbackList()"><Icon icon="mdi:chevron-left" /></button>
             <span class="page-indicator">{{ feedbackPage }} / {{ feedbackTotalPages || 1 }}</span>
             <button :disabled="feedbackPage >= feedbackTotalPages" @click="feedbackPage++; loadFeedbackList()"><Icon icon="mdi:chevron-right" /></button>
+            <button class="pager-edge" :disabled="feedbackPage >= feedbackTotalPages" @click="feedbackPage = feedbackTotalPages; loadFeedbackList()"><Icon icon="mdi:page-last" /></button>
+            <input v-model="pageJumpInput.feedback" class="pager-jump" placeholder="页码" @keydown.enter="handlePageJump('feedback', feedbackPage, feedbackTotalPages || 1, loadFeedbackList)" />
           </div>
         </div>
       </section>
@@ -582,7 +600,7 @@
             </div>
             <div class="modal-ft">
               <button class="btn-sec" @click="showQuestionDialog = false">取消</button>
-              <button class="btn-pri" @click="handleSaveQuestion">
+              <button class="btn-pri" @click="handleSaveQuestion" :disabled="savingQuestion">
                 <Icon icon="mdi:content-save-outline" />{{ editingQuestion ? '保存修改' : '创建题目' }}
               </button>
             </div>
@@ -621,7 +639,7 @@
             </div>
             <div class="modal-ft">
               <button class="btn-sec" @click="showRequirementDialog = false">取消</button>
-              <button class="btn-pri" @click="handleSaveRequirement">
+              <button class="btn-pri" @click="handleSaveRequirement" :disabled="savingRequirement">
                 <Icon icon="mdi:content-save-outline" />{{ editingRequirement ? '保存修改' : '创建门槛' }}
               </button>
             </div>
@@ -673,6 +691,9 @@
                   <h2>{{ feedbackDetail?.title || '反馈详情' }}</h2>
                   <p>
                     <code>#{{ feedbackDetail?.id }}</code>
+                    <span class="dot-sep"></span>
+                    <Icon icon="mdi:account-outline" class="text-xs" style="color:#94a3b8" />
+                    <span class="text-xs fw">{{ feedbackDetail?.user?.name || feedbackDetail?.user?.phone || feedbackDetail?.user?.email || feedbackDetail?.user_id || '-' }}</span>
                     <span class="dot-sep"></span>
                     <span class="fb-status-badge sm" :class="'s-' + (feedbackDetail?.status || 'pending')">{{ feedbackStatusText(feedbackDetail?.status) }}</span>
                     <span class="dot-sep"></span>
@@ -822,13 +843,14 @@ const adminTabs = [
   { key: 'community', label: '社区管理', icon: 'mdi:forum-outline' },
   { key: 'feedback', label: '反馈管理', icon: 'mdi:message-alert-outline' },
 ]
+const loadedTabs = reactive({ questions: false, requirements: false, community: false, feedback: false })
 const switchTab = (key) => {
   currentTab.value = key
   if (key === 'dashboard') { loadDashboard(); loadUsers() }
-  if (key === 'questions') loadQuestions()
-  if (key === 'requirements') loadRequirements()
-  if (key === 'community') { loadCategories(); loadCommunityPosts() }
-  if (key === 'feedback') { loadFeedbackStats(); loadFeedbackList() }
+  if (key === 'questions' && !loadedTabs.questions) { loadedTabs.questions = true; loadQuestions() }
+  if (key === 'requirements' && !loadedTabs.requirements) { loadedTabs.requirements = true; loadRequirements() }
+  if (key === 'community' && !loadedTabs.community) { loadedTabs.community = true; loadCategories(); loadCommunityPosts() }
+  if (key === 'feedback' && !loadedTabs.feedback) { loadedTabs.feedback = true; loadFeedbackStats(); loadFeedbackList() }
 }
 
 // ── Toast ──
@@ -1001,7 +1023,11 @@ const openQuestionDialog = (q) => {
   showQuestionDialog.value = true
 }
 
+const savingQuestion = ref(false)
+
 const handleSaveQuestion = async () => {
+  if (savingQuestion.value) return
+  savingQuestion.value = true
   try {
     const data = { ...questionForm }
     if (questionForm.question_type === 'choice') {
@@ -1010,10 +1036,22 @@ const handleSaveQuestion = async () => {
       data.options = has ? JSON.stringify(opts) : null
     } else { data.options = data.options || null }
     data.dimension = data.dimension || null
-    if (editingQuestion.value) { await updateQuestion(editingQuestion.value.id, data); showToast('题目更新成功') }
-    else { await createQuestion(data); showToast('题目创建成功') }
-    showQuestionDialog.value = false; loadQuestions()
+    if (editingQuestion.value) {
+      const updated = await updateQuestion(editingQuestion.value.id, data)
+      const fresh = (updated.data || updated)
+      const idx = allQuestions.value.findIndex(q => q.id === editingQuestion.value.id)
+      if (idx >= 0) allQuestions.value[idx] = { ...allQuestions.value[idx], ...data, ...(fresh || {}) }
+      showToast('题目更新成功')
+    } else {
+      const created = await createQuestion(data)
+      const fresh = (created.data || created)
+      if (fresh?.id) { allQuestions.value.unshift(fresh) }
+      else { loadQuestions() }
+      showToast('题目创建成功')
+    }
+    showQuestionDialog.value = false
   } catch { showToast('保存失败', 'error') }
+  finally { savingQuestion.value = false }
 }
 
 // ── 删除 ──
@@ -1033,7 +1071,7 @@ const confirmDeleteQuestion = (q) => {
   deleteTargetDirection.value = q.direction || ''; deleteTargetCategory.value = q.category || ''; deleteTargetDifficulty.value = q.difficulty || ''; deleteTargetTier.value = ''
   pendingDelete = () => handleDeleteQuestion(q.id); showDeleteDialog.value = true
 }
-const handleDeleteQuestion = async (id) => { try { await deleteQuestion(id); showToast('题目已删除'); loadQuestions() } catch { showToast('删除失败', 'error') } }
+const handleDeleteQuestion = async (id) => { try { await deleteQuestion(id); allQuestions.value = allQuestions.value.filter(q => q.id !== id); showToast('题目已删除') } catch { showToast('删除失败', 'error') } }
 
 const confirmDeleteRequirement = (r) => {
   deleteTargetType.value = 'requirement'; deleteTargetId.value = r.id; deleteTargetTitle.value = r.position_name || r.title || '未知门槛'
@@ -1087,14 +1125,30 @@ const openRequirementDialog = (r) => {
   else { editingRequirement.value = null; Object.assign(requirementForm, { direction: '', position_name: '', company_tier: '' }) }
   showRequirementDialog.value = true
 }
+const savingRequirement = ref(false)
+
 const handleSaveRequirement = async () => {
+  if (savingRequirement.value) return
+  savingRequirement.value = true
   try {
-    if (editingRequirement.value) { await updateJobRequirement(editingRequirement.value.id, { ...requirementForm }); showToast('门槛更新成功') }
-    else { await createJobRequirement({ ...requirementForm }); showToast('门槛创建成功') }
-    showRequirementDialog.value = false; refreshRequirements()
+    if (editingRequirement.value) {
+      const updated = await updateJobRequirement(editingRequirement.value.id, { ...requirementForm })
+      const fresh = (updated.data || updated)
+      const idx = allRequirements.value.findIndex(r => r.id === editingRequirement.value.id)
+      if (idx >= 0) allRequirements.value[idx] = { ...allRequirements.value[idx], ...requirementForm, ...(fresh || {}) }
+      showToast('门槛更新成功')
+    } else {
+      const created = await createJobRequirement({ ...requirementForm })
+      const fresh = (created.data || created)
+      if (fresh?.id) { allRequirements.value.unshift(fresh) }
+      else { refreshRequirements() }
+      showToast('门槛创建成功')
+    }
+    showRequirementDialog.value = false
   } catch { showToast('保存失败', 'error') }
+  finally { savingRequirement.value = false }
 }
-const handleDeleteRequirement = async (id) => { try { await deleteJobRequirement(id); showToast('门槛已删除'); refreshRequirements() } catch { showToast('删除失败', 'error') } }
+const handleDeleteRequirement = async (id) => { try { await deleteJobRequirement(id); allRequirements.value = allRequirements.value.filter(r => r.id !== id); showToast('门槛已删除') } catch { showToast('删除失败', 'error') } }
 
 // ═══════════ Community ═══════════
 const communitySubTab = ref('categories')
@@ -1306,8 +1360,27 @@ const loadFeedbackList = async () => {
     const data = res.data || res
     feedbackList.value = data.items || data || []
     feedbackTotal.value = data.total || feedbackList.value.length
+    // 批量补全用户信息
+    enrichFeedbackUsers()
   } catch { feedbackList.value = [] }
   finally { loadingFeedbackList.value = false }
+}
+
+async function enrichFeedbackUsers() {
+  const items = feedbackList.value.filter(fb => !fb.user)
+  if (!items.length) return
+  const results = await Promise.allSettled(
+    items.map(fb => getAdminFeedbackDetail(fb.id))
+  )
+  results.forEach((r, i) => {
+    if (r.status === 'fulfilled') {
+      const detail = r.value.data || r.value
+      if (detail?.user) {
+        const fb = feedbackList.value.find(f => f.id === items[i].id)
+        if (fb) fb.user = detail.user
+      }
+    }
+  })
 }
 
 const openFeedbackDetail = async (fb) => {
@@ -1317,8 +1390,14 @@ const openFeedbackDetail = async (fb) => {
   loadingFeedbackDetail.value = true
   try {
     const res = await getAdminFeedbackDetail(fb.id)
-    feedbackDetail.value = res.data || res
-    if (feedbackDetail.value?.reply) feedbackReplyText.value = feedbackDetail.value.reply
+    const detail = res.data || res
+    feedbackDetail.value = detail
+    if (detail?.reply) feedbackReplyText.value = detail.reply
+    // 把详情中的用户信息回写到列表项
+    if (detail?.user) {
+      const idx = feedbackList.value.findIndex(f => f.id === fb.id)
+      if (idx >= 0) feedbackList.value[idx] = { ...feedbackList.value[idx], user: detail.user }
+    }
   } catch { /* use the list item data */ }
   finally { loadingFeedbackDetail.value = false }
 }
@@ -1376,10 +1455,21 @@ const statusDone = (status) => {
   return order[status] < order[current]
 }
 
-// ── Auth ──
-const handleLogout = () => { auth.adminLogout(); router.push('/login') }
+// ── 跳页 ──
+const pageJumpInput = reactive({ user: '', question: '', requirement: '', communityPost: '', feedback: '' })
 
-onMounted(() => { loadDashboard(); loadUsers(); loadQuestions(); loadRequirements() })
+function handlePageJump(section, pageRef, totalPages, loadFn) {
+  const val = parseInt(pageJumpInput[section], 10)
+  if (isNaN(val) || val < 1 || val > totalPages) { pageJumpInput[section] = ''; return }
+  pageRef.value = val
+  pageJumpInput[section] = ''
+  if (loadFn) loadFn()
+}
+
+// ── Auth ──
+const handleLogout = () => { auth.adminLogout(); router.push('/admin/login') }
+
+onMounted(() => { loadDashboard(); loadUsers() })
 </script>
 
 <style scoped>
@@ -1511,6 +1601,10 @@ onMounted(() => { loadDashboard(); loadUsers(); loadQuestions(); loadRequirement
 .pager button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid #e8ecf2; border-radius: 6px; background: #fff; color: #64748b; cursor: pointer; font-size: 16px; transition: all 0.15s; }
 .pager button:hover:not(:disabled) { border-color: #cbd5e1; color: #334155; }
 .pager button:disabled { opacity: 0.3; cursor: default; }
+.pager-edge { font-size: 18px !important; }
+.pager-jump { width: 48px; height: 28px; padding: 0 4px; font-size: 12px; text-align: center; border: 1px solid #e8ecf2; border-radius: 6px; background: #fff; color: #334155; outline: none; box-sizing: border-box; }
+.pager-jump:focus { border-color: #93b7ff; box-shadow: 0 0 0 3px rgba(49,95,214,0.06); }
+.pager-jump::placeholder { color: #cbd5e1; font-size: 10px; }
 
 /* ═══════════ 内联表单 ═══════════ */
 .inline-form { display: flex; align-items: center; gap: 12px; }

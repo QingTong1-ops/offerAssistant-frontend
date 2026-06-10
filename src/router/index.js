@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
   {
-    path: '/login',
+    path: '/admin/login',
     name: 'login',
     component: () => import('@/views/LoginView.vue'),
   },
@@ -14,7 +14,7 @@ const routes = [
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/login',
+    redirect: '/admin/login',
   },
 ]
 
