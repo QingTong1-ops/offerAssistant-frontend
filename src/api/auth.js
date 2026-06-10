@@ -1,4 +1,4 @@
-/** 认证 API：注册、登录、验证码、Token刷新 */
+/** 认证 API：注册、登录、验证码、Token刷新、账号绑定 */
 import client from './client'
 
 export function register(data) {
@@ -37,4 +37,21 @@ export function uploadAvatar(file) {
 
 export function getMaskedProfile() {
   return client.get('/user/profile/masked')
+}
+
+// ── 账号绑定 ──
+export function sendBindCode(data) {
+  return client.post('/user/send-bind-code', data)
+}
+
+export function bindPhone(data) {
+  return client.post('/user/bind-phone', data)
+}
+
+export function bindEmail(data) {
+  return client.post('/user/bind-email', data)
+}
+
+export function rebindPhone(data) {
+  return client.post('/user/rebind-phone', data)
 }

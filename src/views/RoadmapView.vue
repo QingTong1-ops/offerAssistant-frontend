@@ -4,9 +4,8 @@
 
     <main class="page-shell py-10 md:py-12">
       <div>
-        <!-- <h1 class=”text-2xl font-bold text-surface-900 md:text-3xl” style=”letter-spacing: -0.02em;”>学习路径</h1> -->
         <h1 class="text-2xl font-bold leading-tight text-surface-900 md:text-3xl" style="letter-spacing: -0.02em;">学习路径</h1>
-        <p class=”mt-2 text-sm leading-6 text-surface-500”>根据目标岗位生成优先级明确的学习计划。</p>
+        <p class="mt-2 text-sm leading-6 text-surface-500">根据目标岗位生成优先级明确的学习计划。</p>
       </div>
 
       <section class="metric-strip mt-8">
@@ -63,6 +62,23 @@
               </div>
             </div>
           </div>
+
+          <!-- 推荐学习资源 -->
+          <div class="surface-panel px-5 py-5">
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-semibold text-surface-900">推荐资源</p>
+              <button class="text-xs text-primary-600 hover:text-primary-700" @click="loadRecommendResources">刷新</button>
+            </div>
+            <div class="section-divider mt-4 pt-4">
+              <div v-if="recommendedResources.length" class="space-y-3">
+                <div v-for="res in recommendedResources" :key="res.title" class="rounded-xl bg-surface-50 px-3 py-3">
+                  <p class="text-sm font-medium text-surface-800">{{ res.title }}</p>
+                  <p class="mt-1 text-xs text-surface-500">{{ res.direction }} · {{ res.topic }}</p>
+                </div>
+              </div>
+              <p v-else class="text-xs text-surface-400">暂无推荐，完成诊断后可获取个性化推荐。</p>
+            </div>
+          </div>
         </aside>
 
         <div class="space-y-6">
@@ -71,11 +87,13 @@
               <div>
                 <p class="metric-label">当前方向</p>
                 <h2 class="mt-2 text-2xl font-bold text-surface-900">{{ currentCategoryName }}</h2>
-                <p class="mt-2 text-sm leading-6 text-surface-500">路径本身保留独立面板，方便对比和决策；其他说明内容尽量回到连续排版。</p>
+                <p class="mt-2 text-sm leading-6 text-surface-500">AI 根据诊断报告为你生成的学习路径，点击任务可标记完成。</p>
               </div>
               <div class="flex flex-wrap gap-3">
-                <button class="btn-secondary px-4 py-2.5">我的路径</button>
-                <button class="btn-primary px-4 py-2.5">开始学习</button>
+                <button class="btn-secondary px-4 py-2.5" @click="loadResources">学习资源</button>
+                <button class="btn-primary px-4 py-2.5" :disabled="generating" @click="handleGenerate">
+                  {{ generating ? '生成中...' : '生成新路径' }}
+                </button>
               </div>
             </div>
 
@@ -96,53 +114,109 @@
                     <p class="mt-3 text-sm leading-7 text-surface-600">{{ roadmap.description }}</p>
                   </div>
                   <div class="min-w-[180px] lg:text-right">
-                    <p class="metric-label">学习信息</p>
-                    <p class="mt-2 text-2xl font-bold text-surface-900">{{ roadmap.modules }} 模块</p>
-                    <p class="mt-2 text-sm text-surface-500">{{ roadmap.enrollments }} 人加入 · {{ roadmap.rating }} 分</p>
+                    <p class="metric-label">完成进度</p>
+                    <p class="mt-2 text-2xl font-bold text-surface-900">{{ roadmap.isCompleted }}/{{ roadmap.totalTasks }}</p>
+                    <p class="mt-2 text-sm text-surface-500">{{ roadmap.modules }} 个任务</p>
                   </div>
                 </div>
 
+                <!-- 任务列表 -->
                 <div class="section-divider mt-5 pt-5">
-                  <div class="flex flex-wrap gap-2">
-                    <span v-for="module in roadmap.modulesList" :key="module" class="rounded-full bg-white px-3 py-1 text-xs font-medium text-surface-600">
-                      {{ module }}
-                    </span>
+                  <div class="space-y-2">
+                    <div
+                      v-for="task in roadmap.tasks"
+                      :key="task.id"
+                      class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors"
+                      :class="task.is_completed ? 'bg-secondary-50/60' : 'hover:bg-surface-100 cursor-pointer'"
+                      @click="!task.is_completed && handleCompleteTask(roadmap.id, task.id)"
+                    >
+                      <div
+                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors"
+                        :class="task.is_completed ? 'border-secondary-500 bg-secondary-500' : 'border-surface-300'"
+                      >
+                        <iconify-icon v-if="task.is_completed" icon="mdi:check" class="text-xs text-white"></iconify-icon>
+                      </div>
+                      <span class="text-sm" :class="task.is_completed ? 'text-surface-400 line-through' : 'text-surface-700'">
+                        {{ task.title }}
+                      </span>
+                      <span v-if="task.week" class="ml-auto text-xs text-surface-400">第{{ task.week }}周</span>
+                    </div>
                   </div>
-                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                  <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <p class="text-sm text-surface-500">
-                      <span class="font-medium text-surface-700">{{ roadmap.instructor }}</span>
+                      <span class="font-medium text-surface-700">AI 生成</span>
                       · 最近更新 {{ roadmap.updateTime }}
                     </p>
-                    <button class="btn-tonal">查看详情</button>
+                    <button class="btn-tonal" @click="handleViewDetail(roadmap.id)">查看详情</button>
                   </div>
                 </div>
               </article>
 
-              <div v-if="!filteredRoadmaps.length" class="py-8 text-center">
+              <div v-if="!filteredRoadmaps.length && !loading" class="py-8 text-center">
                 <p class="text-sm text-surface-500">当前筛选条件下没有匹配的学习路径。</p>
+                <p class="mt-2 text-xs text-surface-400">可通过「求职诊断」生成个性化学习路径。</p>
+              </div>
+
+              <div v-if="loading" class="py-8 text-center">
+                <p class="text-sm text-surface-500">加载中...</p>
               </div>
             </div>
           </section>
 
-          <section class="surface-panel px-6 py-6 md:px-8 md:py-8">
+          <!-- 学习资源面板 -->
+          <section v-if="resourceList.length" class="surface-panel px-6 py-6 md:px-8 md:py-8">
             <div>
-              <p class="metric-label">推荐阅读顺序</p>
-              <h2 class="mt-2 text-2xl font-bold text-surface-900">如果你现在就要开始，可以先按这个节奏推进</h2>
+              <p class="metric-label">学习资源</p>
+              <h2 class="mt-2 text-2xl font-bold text-surface-900">当前方向的推荐学习内容</h2>
             </div>
-
             <div class="mt-6">
-              <div v-for="(item, index) in suggestedSequence" :key="item.title" class="list-row">
-                <div class="flex gap-4">
-                  <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-sm font-semibold text-primary-700">{{ index + 1 }}</span>
-                  <div>
-                    <p class="text-sm font-semibold text-surface-900">{{ item.title }}</p>
-                    <p class="mt-1 text-sm leading-6 text-surface-500">{{ item.desc }}</p>
+              <div v-for="res in resourceList" :key="res.title" class="list-row">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="text-sm font-semibold text-surface-900">{{ res.title }}</p>
+                    <span class="info-tag">{{ res.topic || res.direction }}</span>
+                    <span v-if="res.resource_type" class="info-tag">{{ res.resource_type }}</span>
                   </div>
+                  <p v-if="res.url" class="mt-2 text-xs text-primary-600 truncate">{{ res.url }}</p>
                 </div>
-                <span class="info-tag">{{ item.weeks }}</span>
               </div>
             </div>
           </section>
+
+          <!-- 路径详情弹窗 -->
+          <section v-if="pathDetail" class="surface-panel px-6 py-6 md:px-8 md:py-8">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="metric-label">路径详情</p>
+                <h2 class="mt-2 text-2xl font-bold text-surface-900">{{ pathDetail.title }}</h2>
+              </div>
+              <button class="btn-tonal" @click="pathDetail = null">关闭</button>
+            </div>
+            <p class="mt-3 text-sm leading-6 text-surface-600">{{ pathDetail.description }}</p>
+            <div class="section-divider mt-5 pt-5">
+              <p class="text-sm font-medium text-surface-700">任务分解 ({{ pathDetail.tasks?.length || 0 }} 项)</p>
+              <div class="mt-3 space-y-2">
+                <div
+                  v-for="task in pathDetail.tasks"
+                  :key="task.id"
+                  class="flex items-center gap-3 rounded-xl bg-surface-50 px-4 py-3"
+                >
+                  <div
+                    class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2"
+                    :class="task.is_completed ? 'border-secondary-500 bg-secondary-500' : 'border-surface-300'"
+                  >
+                    <iconify-icon v-if="task.is_completed" icon="mdi:check" class="text-xs text-white"></iconify-icon>
+                  </div>
+                  <div class="flex-1">
+                    <p class="text-sm" :class="task.is_completed ? 'text-surface-400 line-through' : 'text-surface-800'">{{ task.title }}</p>
+                    <p v-if="task.description" class="mt-0.5 text-xs text-surface-400">{{ task.description }}</p>
+                  </div>
+                  <span v-if="task.week" class="text-xs text-surface-400">第{{ task.week }}周</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
         </div>
       </section>
     </main>
@@ -152,12 +226,16 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import NavBar from '@/components/NavBar.vue'
-import { listPaths, completeTask, listResources } from '@/api/learningPath'
+import { listPaths, getPath, completeTask, generatePath, listResources, recommendResources } from '@/api/learningPath'
 
 const currentCategory = ref(1)
 const selectedGoal = ref('全部目标')
 const selectedDuration = ref('全部时长')
 const loading = ref(false)
+const generating = ref(false)
+const pathDetail = ref(null)
+const resourceList = ref([])
+const recommendedResources = ref([])
 
 const categories = ref([
   { id: 1, name: '后端开发', icon: 'mdi:server-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-700', count: 0 },
@@ -166,7 +244,6 @@ const categories = ref([
   { id: 4, name: '通用', icon: 'mdi:book-open-variant', iconBg: 'bg-surface-100', iconColor: 'text-surface-700', count: 0 },
 ])
 
-// 从 API 加载的路径数据
 const apiPaths = ref([])
 
 const roadmaps = computed(() => {
@@ -180,11 +257,8 @@ const roadmaps = computed(() => {
       duration: `${p.total_weeks || 4} 周`,
       goal: p.path_type === 'main' ? '求职冲刺' : '技能提升',
       modules: p.tasks ? p.tasks.length : 0,
-      enrollments: 0,
-      rating: '—',
-      instructor: 'AI 生成',
+      tasks: p.tasks || [],
       updateTime: p.created_at ? p.created_at.slice(0, 10) : '',
-      modulesList: p.tasks ? p.tasks.map(t => t.title) : [],
       isCompleted: p.tasks ? p.tasks.filter(t => t.is_completed).length : 0,
       totalTasks: p.tasks ? p.tasks.length : 0,
     }))
@@ -217,25 +291,31 @@ const filteredRoadmaps = computed(() => {
 
 const overviewMetrics = computed(() => {
   const list = categoryRoadmaps.value
+  const completedCount = list.reduce((sum, r) => sum + r.isCompleted, 0)
+  const totalCount = list.reduce((sum, r) => sum + r.totalTasks, 0)
   return [
     { label: '当前方向路径数', value: `${list.length} 条`, desc: '基于诊断报告 AI 生成的学习路径。' },
-    { label: '推荐周期', value: '4 周起', desc: '多数路径适合以 4 周为复盘周期推进。' },
+    { label: '任务完成', value: totalCount ? `${completedCount}/${totalCount}` : '0', desc: '当前方向下已完成的学习任务。' },
     { label: '已生成路径', value: `${roadmaps.value.length} 条`, desc: '累计 AI 为你生成的学习计划。' },
   ]
 })
 
-const suggestedSequence = computed(() => [
-  { title: '先梳理当前岗位主线', desc: '把目标岗位真正看重的能力拆出来，避免漫无目的地学。', weeks: '第 1 周' },
-  { title: '围绕关键模块做集中学习', desc: '优先把最影响结果的短板拉到可用水平。', weeks: '第 2-3 周' },
-  { title: '通过项目或练习验证效果', desc: '只有输出过的知识，才更容易在面试里稳定说出来。', weeks: '第 4 周' },
-])
+// 更新分类计数
+function updateCategoryCounts() {
+  categories.value.forEach(cat => {
+    cat.count = roadmaps.value.filter(r => r.categoryId === cat.id).length
+  })
+}
 
+
+// 加载路径列表
 const loadData = async () => {
   loading.value = true
   try {
     const res = await listPaths()
     if (res.code === 0 && res.data) {
       apiPaths.value = res.data
+      updateCategoryCounts()
     }
   } catch {
     apiPaths.value = []
@@ -244,5 +324,76 @@ const loadData = async () => {
   }
 }
 
-onMounted(() => loadData())
+// 查看路径详情
+const handleViewDetail = async (pathId) => {
+  try {
+    const res = await getPath(pathId)
+    if (res.code === 0 && res.data) {
+      pathDetail.value = res.data
+    }
+  } catch {
+    // ignore
+  }
+}
+
+// 标记任务完成
+const handleCompleteTask = async (pathId, taskId) => {
+  try {
+    const res = await completeTask(pathId, taskId)
+    if (res.code === 0) {
+      // 刷新列表以更新状态
+      await loadData()
+    }
+  } catch {
+    // ignore
+  }
+}
+
+// 生成新路径（不传 ID，后端自动使用最新诊断报告）
+const handleGenerate = async () => {
+  generating.value = true
+  try {
+    const res = await generatePath()
+    if (res.code === 0) {
+      await loadData()
+    } else {
+      alert(res.message || '生成失败，请先完成求职诊断')
+    }
+  } catch {
+    alert('路径生成失败，请先完成求职诊断')
+  } finally {
+    generating.value = false
+  }
+}
+
+// 加载学习资源
+const loadResources = async () => {
+  const directionMap = { 1: '后端', 2: '前端', 3: '算法', 4: '' }
+  const direction = directionMap[currentCategory.value] || ''
+  try {
+    const res = await listResources({ direction: direction || undefined })
+    if (res.code === 0 && res.data) {
+      resourceList.value = res.data
+    }
+  } catch {
+    resourceList.value = []
+  }
+}
+
+// 加载推荐资源
+const loadRecommendResources = async () => {
+  try {
+    const res = await recommendResources()
+    if (res.code === 0 && res.data) {
+      recommendedResources.value = res.data
+    }
+  } catch {
+    recommendedResources.value = []
+  }
+}
+
+onMounted(() => {
+  loadData()
+  loadRecommendResources()
+})
 </script>

@@ -66,12 +66,12 @@
             </div>
 
             <div v-else>
-              <label class="mb-2 block text-sm font-medium text-surface-700">验证码</label>
+              <label class="mb-2 block text-sm font-medium text-surface-700">邮箱验证码</label>
               <div class="flex gap-3">
                 <input
                   v-model="form.code"
                   type="text"
-                  placeholder="请输入验证码"
+                  placeholder="请输入邮箱验证码"
                   class="input-field flex-1"
                   required
                 />
@@ -84,6 +84,7 @@
                   {{ countdown > 0 ? `${countdown}s` : '发送验证码' }}
                 </button>
               </div>
+              <p class="mt-2 text-xs text-surface-400">验证码将发送至该账号绑定的邮箱</p>
             </div>
 
             <p v-if="errorMsg" class="rounded-2xl px-4 py-3 text-sm text-rose-600" style="background: linear-gradient(135deg, rgba(194, 65, 93, 0.06), rgba(194, 65, 93, 0.03)); border: 1px solid rgba(194, 65, 93, 0.1);">{{ errorMsg }}</p>

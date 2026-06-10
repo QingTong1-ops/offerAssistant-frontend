@@ -6,7 +6,7 @@
           <span class="eyebrow">创建账号</span>
           <h1 class="mt-5 text-4xl font-bold leading-tight text-surface-900 md:text-5xl">把求职准备装进一个更清晰的工作台里。</h1>
           <p class="mt-5 text-base leading-8 text-surface-600">
-            注册后你可以保存诊断结果、面试报告和学习路径。我们把入口页也做成完整页面，而不是一个孤零零的注册弹框。
+            使用邮箱注册，验证后即可开始使用。你也可以填写手机号方便后续登录。
           </p>
 
           <div class="mt-10 space-y-4">
@@ -25,30 +25,28 @@
         <section class="surface-panel px-6 py-7 md:px-8 md:py-8">
           <div>
             <p class="text-2xl font-bold text-surface-900">注册</p>
-            <p class="mt-2 text-sm leading-6 text-surface-500">创建账号后即可开始诊断、模拟面试和记录复盘。</p>
-          </div>
-
-          <div class="mt-6 flex rounded-2xl bg-surface-100 p-1">
-            <button
-              v-for="tab in tabs"
-              :key="tab.key"
-              class="flex-1 rounded-2xl px-4 py-2.5 text-sm font-medium transition-colors"
-              :class="registerType === tab.key ? 'bg-white text-primary-700 shadow-soft' : 'text-surface-500 hover:text-surface-800'"
-              @click="registerType = tab.key"
-            >
-              {{ tab.label }}
-            </button>
+            <p class="mt-2 text-sm leading-6 text-surface-500">使用邮箱创建账号，验证后即可开始使用。</p>
           </div>
 
           <form class="mt-6 space-y-4" @submit.prevent="handleRegister">
             <div>
-              <label class="mb-2 block text-sm font-medium text-surface-700">账号</label>
+              <label class="mb-2 block text-sm font-medium text-surface-700">邮箱 *</label>
               <input
                 v-model="form.account"
-                type="text"
-                :placeholder="registerType === 'phone' ? '请输入手机号' : '请输入邮箱'"
+                type="email"
+                placeholder="请输入邮箱地址"
                 class="input-field"
                 required
+              />
+            </div>
+
+            <div>
+              <label class="mb-2 block text-sm font-medium text-surface-700">手机号（选填）</label>
+              <input
+                v-model="form.phone"
+                type="tel"
+                placeholder="选填，绑定后可用手机号登录"
+                class="input-field"
               />
             </div>
 
@@ -76,12 +74,12 @@
             </div>
 
             <div>
-              <label class="mb-2 block text-sm font-medium text-surface-700">验证码</label>
+              <label class="mb-2 block text-sm font-medium text-surface-700">邮箱验证码</label>
               <div class="flex gap-3">
                 <input
                   v-model="form.code"
                   type="text"
-                  placeholder="请输入验证码"
+                  placeholder="请输入邮箱验证码"
                   class="input-field flex-1"
                   required
                 />
@@ -127,16 +125,10 @@ import { register, sendCode } from '@/api/auth'
 const router = useRouter()
 const auth = useAuthStore()
 
-const registerType = ref('phone')
 const loading = ref(false)
 const sendingCode = ref(false)
 const countdown = ref(0)
 const errorMsg = ref('')
-
-const tabs = [
-  { key: 'phone', label: '手机号注册' },
-  { key: 'email', label: '邮箱注册' },
-]
 
 const benefits = [
   { icon: 'mdi:chart-box-outline', title: '保存诊断结果', desc: '把你的岗位对照和能力差距留在工作台里，后续可以持续迭代。' },
@@ -146,6 +138,7 @@ const benefits = [
 
 const form = reactive({
   account: '',
+  phone: '',
   password: '',
   confirmPassword: '',
   code: '',
@@ -157,7 +150,7 @@ let countdownTimer = null
 
 const handleSendCode = async () => {
   if (!form.account) {
-    errorMsg.value = '请先输入账号'
+    errorMsg.value = '请先输入邮箱'
     return
   }
   sendingCode.value = true
@@ -184,12 +177,14 @@ const handleRegister = async () => {
   loading.value = true
   errorMsg.value = ''
   try {
-    const response = await register({
-      register_type: registerType.value,
+    const payload = {
       account: form.account,
       password: form.password,
       code: form.code,
-    })
+    }
+    if (form.phone) payload.phone = form.phone
+
+    const response = await register(payload)
 
     if (response.code === 0 && response.data) {
       auth.login(response.data.access_token)

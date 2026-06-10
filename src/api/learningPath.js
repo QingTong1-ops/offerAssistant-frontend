@@ -3,11 +3,11 @@ import client from './client'
 
 // ── 路径管理 ──
 
-/** 基于诊断报告 AI 生成主路径 + 备选方案 */
+/** 基于诊断报告 AI 生成主路径 + 备选方案，不传 diagnosisId 则使用最新诊断 */
 export function generatePath(diagnosisId) {
-  return client.post('/learning-paths/generate', null, {
-    params: { diagnosis_id: diagnosisId },
-  })
+  const params = {}
+  if (diagnosisId) params.diagnosis_id = diagnosisId
+  return client.post('/learning-paths/generate', null, { params })
 }
 
 /** 获取当前用户所有路径列表 */

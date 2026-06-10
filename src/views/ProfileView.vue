@@ -104,6 +104,13 @@
             </button>
             <button
               class="rounded-full px-5 py-2.5 text-sm font-medium transition-colors"
+              :class="profileTab === 'security' ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'"
+              @click="profileTab = 'security'"
+            >
+              账号安全
+            </button>
+            <button
+              class="rounded-full px-5 py-2.5 text-sm font-medium transition-colors"
               :class="profileTab === 'feedback' ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'"
               @click="profileTab = 'feedback'"
             >
@@ -317,6 +324,121 @@
             </section>
           </template>
 
+          <!-- 账号安全 Tab -->
+          <template v-if="profileTab === 'security'">
+            <section class="rounded-[32px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-8">
+              <h2 class="text-xl font-bold text-surface-900">账号安全</h2>
+              <p class="mt-1 text-sm leading-6 text-surface-500">管理你的登录方式：邮箱和手机号。</p>
+
+              <div class="section-divider mt-6 pt-6 space-y-5">
+                <!-- 邮箱 -->
+                <div class="list-row">
+                  <div class="flex items-center gap-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-50 text-primary-700">
+                      <iconify-icon icon="mdi:email-outline" class="text-xl"></iconify-icon>
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-surface-900">绑定邮箱</p>
+                      <p class="mt-1 text-sm text-surface-500">{{ user.email || '未绑定' }}</p>
+                    </div>
+                  </div>
+                  <button
+                    class="btn-tonal shrink-0 text-sm"
+                    @click="startBindEmail"
+                  >
+                    {{ user.email ? '换绑' : '绑定' }}
+                  </button>
+                </div>
+
+                <!-- 手机号 -->
+                <div class="list-row">
+                  <div class="flex items-center gap-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary-50 text-secondary-700">
+                      <iconify-icon icon="mdi:cellphone" class="text-xl"></iconify-icon>
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-surface-900">绑定手机号</p>
+                      <p class="mt-1 text-sm text-surface-500">{{ user.phone || '未绑定' }}</p>
+                    </div>
+                  </div>
+                  <button
+                    class="btn-tonal shrink-0 text-sm"
+                    :disabled="!user.email"
+                    :title="!user.email ? '请先绑定邮箱' : ''"
+                    @click="startBindPhone"
+                  >
+                    {{ user.phone ? '换绑' : '绑定' }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- 绑定邮箱表单 -->
+              <div v-if="showBindEmail" class="section-divider mt-6 pt-6">
+                <p class="text-sm font-semibold text-surface-900 mb-4">{{ user.email ? '换绑邮箱' : '绑定邮箱' }}</p>
+                <div class="space-y-4">
+                  <div>
+                    <label class="mb-2 block text-sm font-medium text-surface-700">新邮箱地址</label>
+                    <input v-model="bindEmailForm.email" type="email" class="input-field" placeholder="请输入新邮箱">
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-sm font-medium text-surface-700">验证码</label>
+                    <div class="flex gap-3">
+                      <input v-model="bindEmailForm.code" type="text" class="input-field flex-1" placeholder="请输入验证码">
+                      <button
+                        type="button"
+                        :disabled="bindEmailSending || bindEmailCountdown > 0 || !bindEmailForm.email"
+                        class="btn-tonal shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
+                        @click="handleSendBindEmailCode"
+                      >
+                        {{ bindEmailCountdown > 0 ? `${bindEmailCountdown}s` : '发送验证码' }}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="flex gap-3">
+                    <button class="btn-primary" :disabled="bindEmailSubmitting" @click="handleBindEmail">
+                      {{ bindEmailSubmitting ? '提交中...' : '确认' }}
+                    </button>
+                    <button class="btn-secondary" @click="showBindEmail = false">取消</button>
+                  </div>
+                  <p v-if="bindEmailMsg" class="text-sm" :class="bindEmailMsg.includes('成功') ? 'text-secondary-700' : 'text-rose-600'">{{ bindEmailMsg }}</p>
+                </div>
+              </div>
+
+              <!-- 绑定/换绑手机号表单 -->
+              <div v-if="showBindPhone" class="section-divider mt-6 pt-6">
+                <p class="text-sm font-semibold text-surface-900 mb-4">{{ user.phone ? '换绑手机号' : '绑定手机号' }}</p>
+                <div class="space-y-4">
+                  <div>
+                    <label class="mb-2 block text-sm font-medium text-surface-700">手机号</label>
+                    <input v-model="bindPhoneForm.phone" type="tel" class="input-field" placeholder="请输入手机号">
+                  </div>
+                  <div>
+                    <label class="mb-2 block text-sm font-medium text-surface-700">邮箱验证码</label>
+                    <div class="flex gap-3">
+                      <input v-model="bindPhoneForm.code" type="text" class="input-field flex-1" placeholder="请输入验证码">
+                      <button
+                        type="button"
+                        :disabled="bindPhoneSending || bindPhoneCountdown > 0"
+                        class="btn-tonal shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
+                        @click="handleSendBindPhoneCode"
+                      >
+                        {{ bindPhoneCountdown > 0 ? `${bindPhoneCountdown}s` : '发送验证码' }}
+                      </button>
+                    </div>
+                    <p class="mt-1 text-xs text-surface-400">验证码将发送至当前绑定邮箱 {{ user.email }}</p>
+                  </div>
+                  <div class="flex gap-3">
+                    <button class="btn-primary" :disabled="bindPhoneSubmitting" @click="handleBindPhone">
+                      {{ bindPhoneSubmitting ? '提交中...' : '确认' }}
+                    </button>
+                    <button class="btn-secondary" @click="showBindPhone = false">取消</button>
+                  </div>
+                  <p v-if="bindPhoneMsg" class="text-sm" :class="bindPhoneMsg.includes('成功') ? 'text-secondary-700' : 'text-rose-600'">{{ bindPhoneMsg }}</p>
+                </div>
+              </div>
+            </section>
+          </template>
+
           <!-- 我的反馈 Tab -->
           <template v-if="profileTab === 'feedback'">
             <!-- 提交反馈 -->
@@ -426,13 +548,13 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
-import { getProfile, updateProfile, uploadAvatar } from '@/api/auth'
+import { getProfile, updateProfile, uploadAvatar, sendBindCode, bindPhone, bindEmail, rebindPhone } from '@/api/auth'
 import { createFeedback, listMyFeedbacks } from '@/api/feedback'
 import { getTrainingStats, getPathProgress } from '@/api/dashboard'
 import { listReports } from '@/api/diagnosis'
 import { useAuthStore } from '@/stores/auth'
 
-const BASE_URL = 'http://localhost:8000'
+const BASE_URL = '/api'
 const auth = useAuthStore()
 
 const editing = ref(false)
@@ -753,6 +875,126 @@ const loadFeedbacks = async () => {
   }
 }
 
+// ── 账号绑定 ──
+const showBindEmail = ref(false)
+const showBindPhone = ref(false)
+const bindEmailSending = ref(false)
+const bindPhoneSending = ref(false)
+const bindEmailCountdown = ref(0)
+const bindPhoneCountdown = ref(0)
+const bindEmailSubmitting = ref(false)
+const bindPhoneSubmitting = ref(false)
+const bindEmailMsg = ref('')
+const bindPhoneMsg = ref('')
+const bindEmailForm = reactive({ email: '', code: '' })
+const bindPhoneForm = reactive({ phone: '', code: '' })
+
+let bindEmailTimer = null
+let bindPhoneTimer = null
+
+const startBindEmail = () => {
+  bindEmailForm.email = ''
+  bindEmailForm.code = ''
+  bindEmailMsg.value = ''
+  showBindEmail.value = true
+  showBindPhone.value = false
+}
+
+const startBindPhone = () => {
+  bindPhoneForm.phone = ''
+  bindPhoneForm.code = ''
+  bindPhoneMsg.value = ''
+  showBindPhone.value = true
+  showBindEmail.value = false
+}
+
+const handleSendBindEmailCode = async () => {
+  if (!bindEmailForm.email) return
+  bindEmailSending.value = true
+  bindEmailMsg.value = ''
+  try {
+    await sendBindCode({ target: 'email', account: bindEmailForm.email })
+    bindEmailCountdown.value = 60
+    bindEmailTimer = setInterval(() => {
+      bindEmailCountdown.value -= 1
+      if (bindEmailCountdown.value <= 0) {
+        clearInterval(bindEmailTimer)
+        bindEmailTimer = null
+      }
+    }, 1000)
+  } catch (error) {
+    bindEmailMsg.value = error.response?.data?.message || '发送失败'
+  } finally {
+    bindEmailSending.value = false
+  }
+}
+
+const handleBindEmail = async () => {
+  if (!bindEmailForm.email || !bindEmailForm.code) return
+  bindEmailSubmitting.value = true
+  bindEmailMsg.value = ''
+  try {
+    const res = await bindEmail({ email: bindEmailForm.email, code: bindEmailForm.code })
+    if (res.code === 0 && res.data) {
+      Object.assign(user, res.data)
+      auth.setUser(res.data)
+      bindEmailMsg.value = '邮箱绑定成功'
+      setTimeout(() => { showBindEmail.value = false }, 1500)
+    } else {
+      bindEmailMsg.value = res.message || '绑定失败'
+    }
+  } catch (error) {
+    bindEmailMsg.value = error.response?.data?.message || '绑定失败'
+  } finally {
+    bindEmailSubmitting.value = false
+  }
+}
+
+const handleSendBindPhoneCode = async () => {
+  bindPhoneSending.value = true
+  bindPhoneMsg.value = ''
+  try {
+    await sendBindCode({ target: 'phone' })
+    bindPhoneCountdown.value = 60
+    bindPhoneTimer = setInterval(() => {
+      bindPhoneCountdown.value -= 1
+      if (bindPhoneCountdown.value <= 0) {
+        clearInterval(bindPhoneTimer)
+        bindPhoneTimer = null
+      }
+    }, 1000)
+  } catch (error) {
+    bindPhoneMsg.value = error.response?.data?.message || '发送失败'
+  } finally {
+    bindPhoneSending.value = false
+  }
+}
+
+const handleBindPhone = async () => {
+  if (!bindPhoneForm.phone || !bindPhoneForm.code) return
+  bindPhoneSubmitting.value = true
+  bindPhoneMsg.value = ''
+  try {
+    const apiCall = user.phone ? rebindPhone : bindPhone
+    const payload = user.phone
+      ? { new_phone: bindPhoneForm.phone, code: bindPhoneForm.code }
+      : { phone: bindPhoneForm.phone, code: bindPhoneForm.code }
+    const res = await apiCall(payload)
+    if (res.code === 0 && res.data) {
+      Object.assign(user, res.data)
+      auth.setUser(res.data)
+      bindPhoneMsg.value = user.phone ? '手机号换绑成功' : '手机号绑定成功'
+      setTimeout(() => { showBindPhone.value = false }, 1500)
+    } else {
+      bindPhoneMsg.value = res.message || '操作失败'
+    }
+  } catch (error) {
+    bindPhoneMsg.value = error.response?.data?.message || '操作失败'
+  } finally {
+    bindPhoneSubmitting.value = false
+  }
+}
+
 const statusClass = (s) => {
   switch (s) {
     case 'resolved': return 'bg-secondary-50 text-secondary-700'
@@ -872,5 +1114,7 @@ onUnmounted(() => {
   window.removeEventListener('resize', resizeCharts)
   radarChart?.dispose()
   growthChart?.dispose()
+  if (bindEmailTimer) clearInterval(bindEmailTimer)
+  if (bindPhoneTimer) clearInterval(bindPhoneTimer)
 })
 </script>
