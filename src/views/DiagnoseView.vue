@@ -146,18 +146,7 @@
             </div>
           </div>
 
-          <div class="section-divider mt-8 pt-8">
-            <h3 class="text-base font-semibold text-surface-900">当前基础自评</h3>
-            <div class="mt-5 space-y-5">
-              <div v-for="item in scoreItems" :key="item.key">
-                <div class="mb-2 flex items-center justify-between">
-                  <label class="text-sm font-medium text-surface-700">{{ item.label }}</label>
-                  <span class="text-sm font-semibold text-primary-700">{{ scores[item.key] }}%</span>
-                </div>
-                <input v-model.number="scores[item.key]" class="w-full accent-primary-600" type="range" min="0" max="100">
-              </div>
-            </div>
-          </div>
+          <!-- 自评已移至 Step3 多维评估 -->
 
           <div class="mt-8 flex justify-end gap-3">
             <button class="btn-secondary" disabled>上一步</button>
@@ -166,21 +155,10 @@
         </section>
 
         <aside class="space-y-5 lg:sticky lg:top-28">
-          <section class="surface-panel overflow-hidden">
-            <div class="border-b border-surface-200 bg-primary-50/60 px-5 py-4">
-              <p class="text-sm font-semibold text-surface-900">实时画像</p>
-              <p class="mt-1 text-sm text-surface-500">根据你的自评更新基础能力雷达。</p>
-            </div>
-            <div class="px-5 py-5">
-              <div ref="radarChart1Ref" class="h-72 w-full"></div>
-            </div>
-          </section>
-
           <section class="surface-subtle px-5 py-5">
-            <p class="metric-label">综合基线</p>
-            <p class="metric-value">{{ currentScore }}%</p>
-            <p class="mt-2 text-sm leading-6 text-surface-500">
-              当前最强项是 {{ strongestArea }}，最需要优先补齐的是 {{ weakestArea }}。
+            <p class="metric-label">诊断提示</p>
+            <p class="mt-3 text-sm leading-7 text-surface-600">
+              完成背景信息填写后，进入 Step3 进行详细的多维自评，系统将根据你的评分与目标岗位进行差距分析。
             </p>
             <div class="section-divider mt-4 pt-4">
               <div v-for="tip in profileTips" :key="tip" class="list-row">
@@ -384,7 +362,7 @@
 
           <div class="mt-8 flex justify-between gap-3">
             <button class="btn-secondary" @click="currentStep = 3">上一步</button>
-            <button class="btn-primary" @click="currentStep = 5">下一步：生成结果</button>
+            <button class="btn-primary" @click="goToStep(5)">下一步：生成结果</button>
           </div>
         </section>
 
@@ -696,7 +674,7 @@ const weakestArea = computed(() => {
 const profileTips = computed(() => [
   `你的目标岗位是 ${profile.position}，诊断结果会优先围绕这个方向生成。`,
   `${profile.companyTier} 对系统性准备要求更高，建议不要只刷题。`,
-  `当前基线 ${currentScore.value}% 说明你已经有起点，但还需要更集中地补短板。`,
+  `请在 Step3 中完成多维自评，系统将自动生成差距分析报告。`,
 ])
 
 const matchScore = computed(() => {
@@ -923,7 +901,7 @@ const goToStep = (step) => {
     currentStep.value = step
     if (step === 1) loadRecentReports()
     if (step === 2 && !jobRequirements.value.length) loadBenchmarks()
-    if (step === 5 && !reportData.value) loadLatestReport()
+    if (step === 5) handleSubmitDiagnosis()
   }
 }
 

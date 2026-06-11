@@ -735,9 +735,9 @@
             <iconify-icon icon="mdi:pencil-outline"></iconify-icon>
             返回编辑
           </button>
-          <button class="btn-primary px-4 py-2.5" @click="handlePrintPdf">
-            <iconify-icon icon="mdi:file-pdf-box"></iconify-icon>
-            导出 PDF
+          <button class="btn-primary px-4 py-2.5" :disabled="pdfExporting" @click="handlePrintPdf">
+            <iconify-icon :icon="pdfExporting ? 'mdi:loading' : 'mdi:file-pdf-box'" :class="pdfExporting ? 'animate-spin' : ''"></iconify-icon>
+            {{ pdfExporting ? '导出中...' : '下载 PDF' }}
           </button>
         </div>
       </div>
@@ -823,7 +823,7 @@
             <!-- 技能 -->
             <div v-else-if="section.section_type === 'skill'">
               <p v-if="getSectionField(section, 'skill_category')" class="text-xs text-surface-500 mb-1">{{ getSectionField(section, 'skill_category') }} · {{ getSectionField(section, 'skill_level') || '熟练' }}</p>
-              <p>{{ getSectionField(section, 'skills') || section.original_text || '' }}</p>
+              <p>{{ formatSkills(section) }}</p>
             </div>
 
             <!-- 证书 -->
@@ -837,12 +837,12 @@
 
             <!-- 自我评价 -->
             <div v-else-if="section.section_type === 'self_evaluation'">
-              <p class="whitespace-pre-wrap text-pretty">{{ section.optimized_text || getSectionField(section, 'self_eval_text') || section.original_text || '' }}</p>
+              <p class="whitespace-pre-wrap text-pretty">{{ section.optimized_text || getSectionField(section, 'self_eval_text') || extractDisplayText(section) || '' }}</p>
             </div>
 
             <!-- 其他 -->
             <div v-else>
-              <p class="whitespace-pre-wrap text-pretty">{{ section.optimized_text || section.original_text || '（无内容）' }}</p>
+              <p class="whitespace-pre-wrap text-pretty">{{ section.optimized_text || extractDisplayText(section) || '（无内容）' }}</p>
             </div>
           </div>
 
@@ -1078,15 +1078,15 @@ const editForm = reactive({ ...EMPTY_FORM })
 // ── 简历模板定义 ──
 const resumeTemplates = [
   {
-    key: 'campus', name: '校招通用简历', desc: '适合大多数应届生求职场景',
-    icon: 'mdi:school-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-700',
+    key: 'frontend', name: '前端开发简历', desc: '突出前端框架、项目作品与 UI/UX 能力',
+    icon: 'mdi:monitor-dashboard', iconBg: 'bg-accent-50', iconColor: 'text-accent-600',
     sections: [
       { section_type: 'basic_info', order_index: 0 },
       { section_type: 'job_intention', order_index: 1 },
       { section_type: 'education', order_index: 2 },
-      { section_type: 'internship', order_index: 3 },
+      { section_type: 'skill', order_index: 3 },
       { section_type: 'project', order_index: 4 },
-      { section_type: 'skill', order_index: 5 },
+      { section_type: 'internship', order_index: 5 },
       { section_type: 'certificate', order_index: 6 },
       { section_type: 'self_evaluation', order_index: 7 },
     ],
@@ -1106,8 +1106,8 @@ const resumeTemplates = [
     ],
   },
   {
-    key: 'frontend', name: '前端开发简历', desc: '突出前端框架、项目作品与 UI/UX 能力',
-    icon: 'mdi:monitor-dashboard', iconBg: 'bg-accent-50', iconColor: 'text-accent-600',
+    key: 'algorithm', name: '算法工程师简历', desc: '突出算法能力、论文成果与模型实践',
+    icon: 'mdi:brain', iconBg: 'bg-primary-50', iconColor: 'text-primary-700',
     sections: [
       { section_type: 'basic_info', order_index: 0 },
       { section_type: 'job_intention', order_index: 1 },
@@ -1120,15 +1120,15 @@ const resumeTemplates = [
     ],
   },
   {
-    key: 'pm', name: '产品经理简历', desc: '突出产品思维、数据分析与项目推动能力',
-    icon: 'mdi:lightbulb-group-outline', iconBg: 'bg-amber-50', iconColor: 'text-amber-600',
+    key: 'testing', name: '测试开发简历', desc: '突出测试框架、自动化能力与质量保障经验',
+    icon: 'mdi:bug-check-outline', iconBg: 'bg-amber-50', iconColor: 'text-amber-600',
     sections: [
       { section_type: 'basic_info', order_index: 0 },
       { section_type: 'job_intention', order_index: 1 },
       { section_type: 'education', order_index: 2 },
-      { section_type: 'internship', order_index: 3 },
+      { section_type: 'skill', order_index: 3 },
       { section_type: 'project', order_index: 4 },
-      { section_type: 'skill', order_index: 5 },
+      { section_type: 'internship', order_index: 5 },
       { section_type: 'certificate', order_index: 6 },
       { section_type: 'self_evaluation', order_index: 7 },
     ],
@@ -1201,6 +1201,39 @@ function getSectionSummary(section) {
   return '待填写'
 }
 
+/** 格式化技能展示（处理数组和 JSON） */
+function formatSkills(section) {
+  try {
+    const text = section.original_text || ''
+    if (text.startsWith('{')) {
+      const parsed = JSON.parse(text)
+      const skills = parsed.skills
+      if (Array.isArray(skills) && skills.length) return skills.join('、')
+      if (typeof skills === 'string' && skills.trim()) return skills
+      // 没有有效 skills 字段时返回空
+      return ''
+    }
+  } catch { /* not JSON */ }
+  return section.original_text || ''
+}
+
+/** 提取 section 的可读文本（处理 JSON 格式的 original_text） */
+function extractDisplayText(section) {
+  const text = section.original_text || ''
+  if (!text) return ''
+  try {
+    if (text.startsWith('{') || text.startsWith('[')) {
+      const parsed = JSON.parse(text)
+      if (parsed.content) return parsed.content
+      if (parsed.self_eval_text) return parsed.self_eval_text
+      const values = Object.values(parsed).filter(v => typeof v === 'string' && v.trim())
+      if (values.length) return values.join('\n')
+      return ''
+    }
+  } catch { /* not JSON, return as-is */ }
+  return text
+}
+
 /** 解析 original_text JSON，返回指定字段 */
 function getSectionField(section, field) {
   try {
@@ -1234,7 +1267,26 @@ function buildStarText(section) {
   if (section.star_t) parts.push(`【任务】${section.star_t}`)
   if (section.star_a) parts.push(`【行动】${section.star_a}`)
   if (section.star_r) parts.push(`【成果】${section.star_r}`)
-  return parts.join('；') || section.original_text || ''
+  if (parts.length) return parts.join('；')
+  // 尝试从 original_text JSON 中提取 STAR 字段
+  try {
+    const text = section.original_text || ''
+    if (text.startsWith('{')) {
+      const parsed = JSON.parse(text)
+      if (parsed.situation) parts.push(`【背景】${parsed.situation}`)
+      if (parsed.task) parts.push(`【任务】${parsed.task}`)
+      if (parsed.action) parts.push(`【行动】${parsed.action}`)
+      if (parsed.result) parts.push(`【成果】${parsed.result}`)
+      if (parts.length) return parts.join('；')
+      // 如果 STAR 字段全为空，返回其他非空字段
+      const meaningful = Object.entries(parsed)
+        .filter(([k, v]) => v && typeof v === 'string' && v.trim() && !['title', 'period', 'role', 'tech_stack'].includes(k))
+        .map(([, v]) => v)
+      if (meaningful.length) return meaningful.join('；')
+      return ''
+    }
+  } catch { /* not JSON */ }
+  return section.original_text || ''
 }
 
 // ── 草稿卡片辅助 ──
@@ -2374,11 +2426,25 @@ async function handleRiskCheck() {
 }
 
 // ── PDF 导出 ──
-function handlePrintPdf() {
-  if (currentDraft.value) {
-    resumeApi.exportDraft(currentDraft.value.id).catch(() => {})
+const pdfExporting = ref(false)
+async function handlePrintPdf() {
+  if (!currentDraft.value) return
+  pdfExporting.value = true
+  try {
+    const blob = await resumeApi.downloadPdf(currentDraft.value.id)
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `简历_${currentDraft.value.version || currentDraft.value.id}.pdf`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  } catch {
+    alert('PDF 导出失败，请稍后重试')
+  } finally {
+    pdfExporting.value = false
   }
-  window.print()
 }
 
 // ── 技能管理 ──
@@ -2400,21 +2466,25 @@ loadDrafts()
 <style scoped>
 /* ── 打印样式 ── */
 @media print {
+  nav, header, aside, footer { display: none !important; }
   .app-shell > :not(main) { display: none !important; }
-  header { display: none !important; }
   .page-shell { max-width: none !important; padding: 0 !important; }
   button, .btn-primary, .btn-secondary { display: none !important; }
   .rounded-\[24px\].border-amber-200,
   .rounded-\[24px\].border-secondary-200 { display: none !important; }
+  .surface-panel { border: none !important; box-shadow: none !important; }
   #resume-preview {
     max-width: none !important;
     box-shadow: none !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 20mm !important;
     font-size: 13px !important;
     line-height: 1.6 !important;
+    border: none !important;
+    border-radius: 0 !important;
   }
   .flex.flex-col.gap-4.sm\:flex-row.sm\:items-end.sm\:justify-between { display: none !important; }
+  .border-b.border-surface-200.bg-surface-50 { display: none !important; }
 }
 
 .resume-a4 {

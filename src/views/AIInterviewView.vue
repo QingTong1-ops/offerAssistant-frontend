@@ -939,13 +939,21 @@ const streamAIMessage = async (url, method, body, onMeta) => {
   messages.value.push({ isUser: false, content: '' })
   scrollToBottom()
 
-  await streamText(url, method, body, (token) => {
-    messages.value[messageIndex].content += token
-    scrollToBottom()
-  }, onMeta)
+  try {
+    await streamText(url, method, body, (token) => {
+      messages.value[messageIndex].content += token
+      scrollToBottom()
+    }, onMeta)
+  } catch (err) {
+    console.error('Stream error:', err)
+  }
 
   const fullText = messages.value[messageIndex]?.content
-  if (fullText) speakText(fullText)
+  if (!fullText) {
+    messages.value.splice(messageIndex, 1)
+  } else {
+    speakText(fullText)
+  }
 }
 
 const startTimer = () => {
