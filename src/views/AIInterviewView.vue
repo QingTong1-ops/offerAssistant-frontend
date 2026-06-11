@@ -89,7 +89,7 @@
                 <button
                   class="btn-primary"
                   :disabled="parseStatus === 'parsing' || (uploadedFile && parseStatus !== 'done')"
-                  @click="startInterview"
+                  @click="showVoiceDialog = true"
                 >
                   <Icon icon="mdi:play" />
                   开始面试
@@ -103,6 +103,80 @@
           </div>
         </section>
       </div>
+      <Teleport to="body">
+        <Transition name="voice-dialog">
+          <div v-if="showVoiceDialog" class="voice-dialog-overlay" @click.self="showVoiceDialog = false">
+            <div class="voice-dialog-card">
+              <div class="voice-dialog-icon">
+                <Icon icon="mdi:cog-outline" class="text-[48px] text-primary-600" />
+              </div>
+              <h2 class="voice-dialog-title">面试设置</h2>
+              <p class="voice-dialog-desc">
+                在开始之前，选择你想要的面试辅助功能。所有设置都可以在面试中随时调整。
+              </p>
+
+              <div class="voice-dialog-section">
+                <div class="voice-dialog-section-header">
+                  <Icon icon="mdi:volume-high" class="text-2xl text-primary-600" />
+                  <div>
+                    <p class="voice-dialog-section-title">面试官语音朗读</p>
+                    <p class="voice-dialog-section-desc">AI 面试官会朗读每一道问题，模拟真实面试场景</p>
+                  </div>
+                  <button
+                    :class="['voice-toggle', dialogTTS ? 'voice-toggle-on' : 'voice-toggle-off']"
+                    @click="dialogTTS = !dialogTTS"
+                  >
+                    <span class="voice-toggle-knob"></span>
+                  </button>
+                </div>
+                <div v-if="dialogTTS" class="voice-dialog-hints">
+                  <div class="voice-hint">
+                    <Icon icon="mdi:check-circle-outline" class="text-secondary-600" />
+                    <span>还原真实面试的听题体验</span>
+                  </div>
+                  <div class="voice-hint">
+                    <Icon icon="mdi:check-circle-outline" class="text-secondary-600" />
+                    <span>自动过滤代码块和 HTML 标签，朗读更流畅</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="voice-dialog-section">
+                <div class="voice-dialog-section-header">
+                  <Icon icon="mdi:record-rec" class="text-2xl text-rose-500" />
+                  <div>
+                    <p class="voice-dialog-section-title">面试全程录音</p>
+                    <p class="voice-dialog-section-desc">{{ dialogRecord ? '同时录制麦克风和 AI 语音，方便复盘' : '录制你的回答和面试官的提问' }}</p>
+                  </div>
+                  <button
+                    :class="['voice-toggle', dialogRecord ? 'voice-toggle-on' : 'voice-toggle-off']"
+                    @click="dialogRecord = !dialogRecord"
+                  >
+                    <span class="voice-toggle-knob"></span>
+                  </button>
+                </div>
+                <div v-if="dialogRecord" class="voice-dialog-hints">
+                  <div class="voice-hint">
+                    <Icon icon="mdi:check-circle-outline" class="text-secondary-600" />
+                    <span>完整记录面试对话，面试后可下载回听</span>
+                  </div>
+                  <div class="voice-hint">
+                    <Icon icon="mdi:check-circle-outline" class="text-secondary-600" />
+                    <span>录制范围：你的麦克风 + 面试官语音</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="voice-dialog-actions">
+                <button class="voice-btn-primary" @click="confirmStart">
+                  <Icon icon="mdi:play" />
+                  开始面试
+                </button>
+              </div>
+            </div>
+          </div>
+        </Transition>
+      </Teleport>
     </main>
 
     <main v-else-if="phase === 'interviewing'" class="page-shell py-8">
@@ -116,6 +190,23 @@
                 <p class="mt-2 text-sm leading-6 text-surface-500">{{ interviewModeLabel }}</p>
               </div>
               <div class="flex items-center gap-3">
+                <button
+                  class="btn-secondary"
+                  :class="isRecording ? 'text-rose-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600' : 'text-primary-600'"
+                  :title="isRecording ? '停止录音' : '开始录音'"
+                  @click="toggleRecording"
+                >
+                  <Icon :icon="isRecording ? 'mdi:microphone' : 'mdi:microphone-outline'" />
+                  {{ isRecording ? '录音中' : '录音' }}
+                </button>
+                <button
+                  class="btn-secondary"
+                  :class="ttsEnabled ? 'text-secondary-700 border-secondary-300 bg-secondary-50' : 'text-surface-500'"
+                  :title="ttsEnabled ? '关闭 AI 朗读' : '开启 AI 朗读提问'"
+                  @click="toggleTTS"
+                >
+                  <Icon :icon="ttsEnabled ? 'mdi:volume-high' : 'mdi:volume-off'" />
+                </button>
                 <div class="rounded-2xl bg-surface-100 px-4 py-3 text-right">
                   <p class="metric-label">已用时间</p>
                   <p class="mt-2 text-lg font-bold text-surface-900">{{ elapsedTime }}</p>
@@ -168,6 +259,14 @@
                 @keydown.ctrl.enter="sendMessage"
               ></textarea>
               <div class="absolute bottom-4 right-4 flex items-center gap-3">
+                <button
+                  :class="['btn-secondary px-3 py-2', isListening ? 'text-rose-600 border-rose-300 bg-rose-50 animate-pulse' : 'text-primary-600']"
+                  :title="isListening ? '停止语音输入' : '语音输入'"
+                  :disabled="isThinking || isSending"
+                  @click="toggleListening"
+                >
+                  <Icon :icon="isListening ? 'mdi:microphone' : 'mdi:microphone-outline'" />
+                </button>
                 <span class="text-xs text-surface-400">Ctrl + Enter</span>
                 <button
                   class="btn-primary px-4 py-2.5 disabled:cursor-not-allowed disabled:opacity-60"
@@ -376,6 +475,10 @@
             <Icon icon="mdi:file-pdf-box" />
             导出 PDF
           </button>
+          <button v-if="audioUrl" class="btn-secondary" @click="downloadAudio">
+            <Icon icon="mdi:microphone" />
+            下载面试录音
+          </button>
           <router-link to="/interview-history" class="btn-secondary">
             <Icon icon="mdi:history" />
             查看历史记录
@@ -480,6 +583,181 @@ const report = reactive({
   questionCount: 0,
 })
 
+// ── 语音录制 ──
+const isRecording = ref(false)
+const mediaRecorder = ref(null)
+const audioChunks = ref([])
+const audioBlob = ref(null)
+const audioUrl = ref(null)
+
+const ttsEnabled = ref(false)
+const isListening = ref(false)
+const showVoiceDialog = ref(false)
+const dialogTTS = ref(true)
+const dialogRecord = ref(false)
+let speechRecognition = null
+let speechSynthUtterance = null
+let displayStream = null
+let mergedStream = null
+let audioContext = null
+
+const toggleRecording = async () => {
+  if (isRecording.value) {
+    stopRecording()
+    return
+  }
+  startRecording()
+}
+
+const startRecording = async () => {
+  try {
+    const micStream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    let recordStream = micStream
+
+    if (displayStream) {
+      try {
+        const audioCtx = new AudioContext()
+        audioContext = audioCtx
+        const dest = audioCtx.createMediaStreamDestination()
+        audioCtx.createMediaStreamSource(micStream).connect(dest)
+        audioCtx.createMediaStreamSource(displayStream).connect(dest)
+        mergedStream = dest.stream
+        recordStream = mergedStream
+      } catch {
+        console.warn('无法合并音频流，仅录制麦克风')
+      }
+    }
+
+    mediaRecorder.value = new MediaRecorder(recordStream, {
+      mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : 'audio/webm',
+    })
+    audioChunks.value = []
+    mediaRecorder.value.ondataavailable = (event) => {
+      if (event.data.size > 0) audioChunks.value.push(event.data)
+    }
+    mediaRecorder.value.start(1000)
+    isRecording.value = true
+  } catch (error) {
+    console.warn('无法启动录音：', error)
+    alert('无法访问麦克风，请检查浏览器权限设置。')
+  }
+}
+
+const stopRecording = () => {
+  if (!mediaRecorder.value || mediaRecorder.value.state === 'inactive') return
+  mediaRecorder.value.stop()
+  isRecording.value = false
+
+  mediaRecorder.value.stream?.getTracks().forEach(track => track.stop())
+  if (displayStream) {
+    displayStream.getTracks().forEach(track => track.stop())
+    displayStream = null
+  }
+  if (audioContext) {
+    audioContext.close()
+    audioContext = null
+  }
+  mergedStream = null
+
+  mediaRecorder.value.onstop = () => {
+    audioBlob.value = new Blob(audioChunks.value, { type: 'audio/webm' })
+    if (audioUrl.value) URL.revokeObjectURL(audioUrl.value)
+    audioUrl.value = URL.createObjectURL(audioBlob.value)
+  }
+}
+
+const toggleTTS = () => {
+  ttsEnabled.value = !ttsEnabled.value
+  if (!ttsEnabled.value) {
+    speechSynthesis.cancel()
+  }
+}
+
+let selectedVoice = null
+
+const loadVoices = () => {
+  const voices = speechSynthesis.getVoices()
+  selectedVoice = voices.find(v => v.name.includes('Yaoyao') || v.name.includes('Kangkang'))
+    || voices.find(v => v.lang.startsWith('zh') && v.localService)
+    || voices.find(v => v.lang.startsWith('zh'))
+    || null
+}
+
+speechSynthesis.onvoiceschanged = () => loadVoices()
+loadVoices()
+
+const speakText = (text) => {
+  if (!ttsEnabled.value || !text) return
+  speechSynthesis.cancel()
+  const utterance = new SpeechSynthesisUtterance(text.replace(/<[^>]*>/g, ''))
+  utterance.lang = 'zh-CN'
+  utterance.rate = 0.95
+  utterance.pitch = 1.1
+  if (selectedVoice) utterance.voice = selectedVoice
+  speechSynthesis.speak(utterance)
+  speechSynthUtterance = utterance
+}
+
+const initSpeechRecognition = () => {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+  if (!SpeechRecognition) return null
+  const rec = new SpeechRecognition()
+  rec.lang = 'zh-CN'
+  rec.interimResults = true
+  rec.continuous = true
+  return rec
+}
+
+const toggleListening = () => {
+  if (isListening.value) {
+    stopListening()
+  } else {
+    startListening()
+  }
+}
+
+const startListening = () => {
+  if (!speechRecognition) {
+    speechRecognition = initSpeechRecognition()
+  }
+  if (!speechRecognition) {
+    alert('当前浏览器不支持语音识别，请使用 Chrome 或 Edge 浏览器。')
+    return
+  }
+  speechRecognition.onresult = (e) => {
+    const transcript = Array.from(e.results)
+      .map(r => r[0].transcript)
+      .join('')
+    userInput.value = transcript
+  }
+  speechRecognition.onerror = (e) => {
+    console.warn('语音识别错误：', e.error)
+    isListening.value = false
+  }
+  speechRecognition.onend = () => {
+    if (isListening.value) {
+      try { speechRecognition?.start() } catch { isListening.value = false }
+    }
+  }
+  try {
+    speechRecognition.start()
+    isListening.value = true
+  } catch {
+    isListening.value = false
+  }
+}
+
+const stopListening = () => {
+  try {
+    speechRecognition?.stop()
+  } catch {
+    // 忽略已停止的错误
+  }
+  isListening.value = false
+}
+
 const interviewModeLabel = computed(() => resumeText.value ? '基于简历定制追问' : '通用技术面试模式')
 const progressPercent = computed(() => Math.min((questionCount.value / 15) * 100, 100))
 const reportRatingClass = computed(() => {
@@ -529,6 +807,25 @@ const processFile = async (file) => {
   } catch (error) {
     parseStatus.value = 'error'
     parseError.value = error.response?.data?.detail || error.message || '简历解析失败，请检查后端服务是否正常。'
+  }
+}
+
+const confirmStart = async () => {
+  showVoiceDialog.value = false
+  ttsEnabled.value = dialogTTS.value
+
+  if (dialogRecord.value) {
+    try {
+      displayStream = await navigator.mediaDevices.getDisplayMedia({ audio: true, video: true })
+      displayStream.getVideoTracks().forEach(track => track.stop())
+    } catch {
+      console.warn('未捕获系统音频，仅录制麦克风')
+    }
+  }
+
+  startInterview()
+  if (dialogRecord.value) {
+    startRecording()
   }
 }
 
@@ -591,6 +888,8 @@ const endInterview = async () => {
   }
 
   stopTimer()
+  // 如果正在录音，先停止
+  if (isRecording.value) stopRecording()
   phase.value = 'generating'
 
   const history = messages.value.map((message) => ({
@@ -640,10 +939,21 @@ const streamAIMessage = async (url, method, body, onMeta) => {
   messages.value.push({ isUser: false, content: '' })
   scrollToBottom()
 
-  await streamText(url, method, body, (token) => {
-    messages.value[messageIndex].content += token
-    scrollToBottom()
-  }, onMeta)
+  try {
+    await streamText(url, method, body, (token) => {
+      messages.value[messageIndex].content += token
+      scrollToBottom()
+    }, onMeta)
+  } catch (err) {
+    console.error('Stream error:', err)
+  }
+
+  const fullText = messages.value[messageIndex]?.content
+  if (!fullText) {
+    messages.value.splice(messageIndex, 1)
+  } else {
+    speakText(fullText)
+  }
 }
 
 const startTimer = () => {
@@ -682,7 +992,7 @@ const updatePerformanceScore = () => {
 
   const hints = [
     '建议在回答里补充更具体的项目案例，避免只说概念。',
-    '可以按“原理、实践、问题、结果”的顺序组织回答，结构会更清楚。',
+    '可以按"原理、实践、问题、结果"的顺序组织回答，结构会更清楚。',
     '如果能加上指标、性能变化或业务结果，回答会更有说服力。',
     '系统设计类问题先确认规模和约束，再展开方案，会更像真实面试。',
   ]
@@ -787,11 +1097,21 @@ const restartInterview = () => {
   performance.breadth = 5
   performance.adaptability = 5
   performance.granularity = 5
+  // 清理录音
+  if (audioUrl.value) { URL.revokeObjectURL(audioUrl.value); audioUrl.value = null }
+  audioBlob.value = null
+  audioChunks.value = []
+  if (displayStream) { displayStream.getTracks().forEach(t => t.stop()); displayStream = null }
+  if (audioContext) { audioContext.close(); audioContext = null }
+  mergedStream = null
+  speechSynthesis.cancel()
+  stopListening()
   phase.value = 'prepare'
 }
 
 const exportPdfHandler = async () => {
   try {
+    // 尝试后端 PDF 导出
     const blob = await exportPdf(report)
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -802,9 +1122,67 @@ const exportPdfHandler = async () => {
     window.URL.revokeObjectURL(url)
     document.body.removeChild(link)
   } catch (error) {
-    console.error('导出 PDF 失败', error)
-    alert('导出 PDF 失败，请稍后重试。')
+    console.warn('后端 PDF 导出失败，使用浏览器打印：', error)
+    // 客户端降级方案：打开打印对话框（用户可选择"另存为 PDF"）
+    printReport()
   }
+}
+
+const printReport = () => {
+  const printWindow = window.open('', '_blank', 'width=800,height=600')
+  if (!printWindow) {
+    alert('请允许弹出窗口以导出 PDF，或使用浏览器自带打印功能（Ctrl+P）。')
+    return
+  }
+  const keywordsHtml = (report.keywords || [])
+    .map(kw => `<span style="display:inline-block;padding:4px 12px;margin:3px;border-radius:999px;font-size:12px;background:${kw.hit ? '#e6f7f0' : '#f1f5f9'};color:${kw.hit ? '#17806b' : '#64748b'}">${kw.text} ${kw.hit ? '已命中' : '未覆盖'}</span>`)
+    .join('')
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8"><title>面试报告</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; color: #1e293b; line-height: 1.8; }
+      h1 { font-size: 28px; margin-bottom: 8px; }
+      .meta { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+      .score { font-size: 48px; font-weight: bold; color: #315FD6; }
+      .rating { font-size: 24px; font-weight: bold; margin: 8px 0 16px; }
+      h2 { font-size: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin: 32px 0 16px; }
+      .item { padding: 8px 0; }
+      .item::before { content: '• '; color: #315FD6; }
+    </style></head>
+    <body>
+      <h1>AI 模拟面试报告</h1>
+      <p class="meta">生成时间：${new Date().toLocaleString('zh-CN')} · ${report.questionCount} 题 · 时长 ${elapsedTime.value}</p>
+      <div class="score">${report.overallScore || 0} 分</div>
+      <div class="rating">评级：${report.rating || '待评估'}</div>
+      <h2>综合评价</h2>
+      <p>${report.summary || '暂无总结。'}</p>
+      <h2>关键词</h2>
+      <div>${keywordsHtml || '暂无关键词数据。'}</div>
+      <h2>突出优势</h2>
+      ${(report.strengths || []).map(s => `<div class="item">${s}</div>`).join('') || '<p>暂无数据。</p>'}
+      <h2>待提升点</h2>
+      ${(report.weaknesses || []).map(w => `<div class="item">${w}</div>`).join('') || '<p>暂无数据。</p>'}
+      <h2>下一步建议</h2>
+      ${(report.suggestions || []).map(s => `<div class="item">${s}</div>`).join('') || '<p>暂无数据。</p>'}
+    </body></html>
+  `)
+  printWindow.document.close()
+  printWindow.focus()
+  setTimeout(() => printWindow.print(), 500)
+}
+
+const downloadAudio = () => {
+  if (!audioBlob.value) return
+  const url = URL.createObjectURL(audioBlob.value)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `面试录音_${new Date().toISOString().slice(0, 10)}.webm`
+  document.body.appendChild(link)
+  link.click()
+  URL.revokeObjectURL(url)
+  document.body.removeChild(link)
 }
 
 const scrollToBottom = () => {
@@ -832,15 +1210,38 @@ const resizeCharts = () => {
   reportChart?.resize()
 }
 
+// 处理页面可见性变化，防止切标签页回来 ECharts 白屏
+const handleVisibilityChange = () => {
+  if (document.visibilityState === 'visible') {
+    // 延迟一帧确保 DOM 已恢复
+    requestAnimationFrame(() => {
+      resizeCharts()
+    })
+  }
+}
+
 onMounted(() => {
   window.addEventListener('resize', resizeCharts)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onUnmounted(() => {
   stopTimer()
+  // 清理录音资源
+  if (isRecording.value && mediaRecorder.value?.state !== 'inactive') {
+    mediaRecorder.value?.stop()
+    mediaRecorder.value?.stream?.getTracks().forEach(track => track.stop())
+  }
+  if (audioUrl.value) URL.revokeObjectURL(audioUrl.value)
+  audioBlob.value = null
+  if (displayStream) { displayStream.getTracks().forEach(t => t.stop()); displayStream = null }
+  if (audioContext) { audioContext.close(); audioContext = null }
+  speechSynthesis.cancel()
+  stopListening()
   performanceChart?.dispose()
   reportChart?.dispose()
   window.removeEventListener('resize', resizeCharts)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 </script>
 
@@ -863,5 +1264,226 @@ onUnmounted(() => {
   color: #ffffff;
   border-top-right-radius: 6px;
   box-shadow: 0 2px 8px rgba(49, 95, 214, 0.2);
+}
+</style>
+
+<style>
+.voice-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(6px);
+  padding: 20px;
+}
+
+.voice-dialog-card {
+  width: 440px;
+  max-width: calc(100vw - 40px);
+  background: #fff;
+  border-radius: 28px;
+  padding: 40px 36px 36px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 16px 48px rgba(15, 23, 42, 0.14);
+  text-align: center;
+}
+
+.voice-dialog-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #EFF3FF, #DFE7FD);
+  margin-bottom: 20px;
+}
+
+.voice-dialog-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+}
+
+.voice-dialog-desc {
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.7;
+  margin: 0 0 24px;
+}
+
+.voice-dialog-hints {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  background: #f8fafc;
+  border-radius: 18px;
+  padding: 20px 22px;
+  margin-bottom: 28px;
+}
+
+.voice-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #475569;
+}
+
+.voice-hint svg {
+  flex-shrink: 0;
+  font-size: 20px;
+}
+
+.voice-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.voice-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 50px;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #3867e8, #1e40d0);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(49, 95, 214, 0.26), 0 6px 16px rgba(49, 95, 214, 0.16);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.voice-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(49, 95, 214, 0.3), 0 12px 28px rgba(49, 95, 214, 0.22);
+}
+
+.voice-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  background: #fff;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.voice-btn-secondary:hover {
+  border-color: #93b7ff;
+  color: #315FD6;
+}
+
+.voice-dialog-enter-active,
+.voice-dialog-leave-active {
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.voice-dialog-enter-active .voice-dialog-card,
+.voice-dialog-leave-active .voice-dialog-card {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.voice-dialog-enter-from,
+.voice-dialog-leave-to {
+  opacity: 0;
+}
+
+.voice-dialog-enter-from .voice-dialog-card {
+  transform: scale(0.92) translateY(20px);
+  opacity: 0;
+}
+
+.voice-dialog-leave-to .voice-dialog-card {
+  transform: scale(0.95) translateY(10px);
+  opacity: 0;
+}
+
+.voice-dialog-section {
+  border: 1.5px solid #e8ecf2;
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  transition: border-color 0.2s;
+}
+
+.voice-dialog-section:has(.voice-toggle-on) {
+  border-color: #bfd6ff;
+}
+
+.voice-dialog-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.voice-dialog-section-header > div {
+  flex: 1;
+  text-align: left;
+}
+
+.voice-dialog-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0;
+}
+
+.voice-dialog-section-desc {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 2px 0 0;
+}
+
+.voice-toggle {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  border: none;
+  cursor: pointer;
+  transition: background 0.25s;
+  flex-shrink: 0;
+}
+
+.voice-toggle-on {
+  background: #315FD6;
+}
+
+.voice-toggle-off {
+  background: #cbd5e1;
+}
+
+.voice-toggle-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.voice-toggle-on .voice-toggle-knob {
+  transform: translateX(20px);
 }
 </style>

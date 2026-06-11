@@ -103,9 +103,17 @@
                 :key="roadmap.id"
                 class="rounded-[24px] border border-surface-200 bg-surface-50/70 px-5 py-5 transition-colors hover:border-primary-200 hover:bg-white"
               >
-                <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div class="max-w-2xl">
+                <!-- 头部：可点击折叠/展开 -->
+                <div
+                  class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between cursor-pointer select-none"
+                  @click="toggleExpandRoadmap(roadmap.id)"
+                >
+                  <div class="max-w-2xl flex-1">
                     <div class="flex flex-wrap items-center gap-2">
+                      <iconify-icon
+                        :icon="expandedRoadmaps[roadmap.id] ? 'mdi:chevron-down' : 'mdi:chevron-right'"
+                        class="text-surface-400 shrink-0"
+                      />
                       <h3 class="text-lg font-semibold text-surface-900">{{ roadmap.title }}</h3>
                       <span class="info-tag">{{ roadmap.level }}</span>
                       <span class="info-tag">{{ roadmap.duration }}</span>
@@ -120,8 +128,8 @@
                   </div>
                 </div>
 
-                <!-- 任务列表 -->
-                <div class="section-divider mt-5 pt-5">
+                <!-- 可折叠内容：任务列表 + 详情 -->
+                <div v-if="expandedRoadmaps[roadmap.id]" class="section-divider mt-5 pt-5">
                   <div class="space-y-2">
                     <div
                       v-for="task in roadmap.tasks"
@@ -142,12 +150,44 @@
                       <span v-if="task.week" class="ml-auto text-xs text-surface-400">第{{ task.week }}周</span>
                     </div>
                   </div>
+
+                  <!-- 路径详情（内联） -->
+                  <div v-if="pathDetailMap[roadmap.id]" class="mt-5 rounded-[20px] bg-white border border-surface-200 px-5 py-5">
+                    <div class="flex items-center justify-between">
+                      <p class="text-sm font-semibold text-surface-900">路径详情</p>
+                      <button class="text-xs text-surface-400 hover:text-surface-600" @click.stop="pathDetailMap[roadmap.id] = null">关闭</button>
+                    </div>
+                    <p class="mt-2 text-sm leading-6 text-surface-600">{{ pathDetailMap[roadmap.id].description }}</p>
+                    <div class="mt-4">
+                      <p class="text-sm font-medium text-surface-700">任务分解 ({{ pathDetailMap[roadmap.id].tasks?.length || 0 }} 项)</p>
+                      <div class="mt-2 space-y-2">
+                        <div
+                          v-for="task in pathDetailMap[roadmap.id].tasks"
+                          :key="task.id"
+                          class="flex items-center gap-3 rounded-xl bg-surface-50 px-4 py-3"
+                        >
+                          <div
+                            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2"
+                            :class="task.is_completed ? 'border-secondary-500 bg-secondary-500' : 'border-surface-300'"
+                          >
+                            <iconify-icon v-if="task.is_completed" icon="mdi:check" class="text-xs text-white"></iconify-icon>
+                          </div>
+                          <div class="flex-1">
+                            <p class="text-sm" :class="task.is_completed ? 'text-surface-400 line-through' : 'text-surface-800'">{{ task.title }}</p>
+                            <p v-if="task.description" class="mt-0.5 text-xs text-surface-400">{{ task.description }}</p>
+                          </div>
+                          <span v-if="task.week" class="text-xs text-surface-400">第{{ task.week }}周</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                   <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <p class="text-sm text-surface-500">
                       <span class="font-medium text-surface-700">AI 生成</span>
                       · 最近更新 {{ roadmap.updateTime }}
                     </p>
-                    <button class="btn-tonal" @click="handleViewDetail(roadmap.id)">查看详情</button>
+                    <button class="btn-tonal" @click.stop="handleViewDetailInline(roadmap.id)">查看详情</button>
                   </div>
                 </div>
               </article>
@@ -183,40 +223,6 @@
             </div>
           </section>
 
-          <!-- 路径详情弹窗 -->
-          <section v-if="pathDetail" class="surface-panel px-6 py-6 md:px-8 md:py-8">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="metric-label">路径详情</p>
-                <h2 class="mt-2 text-2xl font-bold text-surface-900">{{ pathDetail.title }}</h2>
-              </div>
-              <button class="btn-tonal" @click="pathDetail = null">关闭</button>
-            </div>
-            <p class="mt-3 text-sm leading-6 text-surface-600">{{ pathDetail.description }}</p>
-            <div class="section-divider mt-5 pt-5">
-              <p class="text-sm font-medium text-surface-700">任务分解 ({{ pathDetail.tasks?.length || 0 }} 项)</p>
-              <div class="mt-3 space-y-2">
-                <div
-                  v-for="task in pathDetail.tasks"
-                  :key="task.id"
-                  class="flex items-center gap-3 rounded-xl bg-surface-50 px-4 py-3"
-                >
-                  <div
-                    class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2"
-                    :class="task.is_completed ? 'border-secondary-500 bg-secondary-500' : 'border-surface-300'"
-                  >
-                    <iconify-icon v-if="task.is_completed" icon="mdi:check" class="text-xs text-white"></iconify-icon>
-                  </div>
-                  <div class="flex-1">
-                    <p class="text-sm" :class="task.is_completed ? 'text-surface-400 line-through' : 'text-surface-800'">{{ task.title }}</p>
-                    <p v-if="task.description" class="mt-0.5 text-xs text-surface-400">{{ task.description }}</p>
-                  </div>
-                  <span v-if="task.week" class="text-xs text-surface-400">第{{ task.week }}周</span>
-                </div>
-              </div>
-            </div>
-          </section>
-
         </div>
       </section>
     </main>
@@ -224,7 +230,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import NavBar from '@/components/NavBar.vue'
 import { listPaths, getPath, completeTask, generatePath, listResources, recommendResources } from '@/api/learningPath'
 
@@ -236,6 +242,27 @@ const generating = ref(false)
 const pathDetail = ref(null)
 const resourceList = ref([])
 const recommendedResources = ref([])
+const expandedRoadmaps = reactive({})
+const pathDetailMap = reactive({})
+
+const toggleExpandRoadmap = (roadmapId) => {
+  if (expandedRoadmaps[roadmapId]) {
+    expandedRoadmaps[roadmapId] = false
+  } else {
+    expandedRoadmaps[roadmapId] = true
+  }
+}
+
+const handleViewDetailInline = async (pathId) => {
+  try {
+    const res = await getPath(pathId)
+    if (res.code === 0 && res.data) {
+      pathDetailMap[pathId] = res.data
+    }
+  } catch {
+    // ignore
+  }
+}
 
 const categories = ref([
   { id: 1, name: '后端开发', icon: 'mdi:server-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-700', count: 0 },

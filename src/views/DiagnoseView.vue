@@ -54,7 +54,7 @@
             <p class="metric-label">STEP 1</p>
             <h2 class="mt-3 text-2xl font-bold text-surface-900">校准你的背景和求职目标</h2>
             <p class="mt-3 text-sm leading-7 text-surface-600">
-              这一部分用来建立基线。不是为了“填表”，而是为了后续对照岗位门槛时能得到更贴近真实情境的判断。
+              这一部分用来建立基线。不是为了"填表"，而是为了后续对照岗位门槛时能得到更贴近真实情境的判断。
             </p>
           </div>
 
@@ -146,18 +146,7 @@
             </div>
           </div>
 
-          <div class="section-divider mt-8 pt-8">
-            <h3 class="text-base font-semibold text-surface-900">当前基础自评</h3>
-            <div class="mt-5 space-y-5">
-              <div v-for="item in scoreItems" :key="item.key">
-                <div class="mb-2 flex items-center justify-between">
-                  <label class="text-sm font-medium text-surface-700">{{ item.label }}</label>
-                  <span class="text-sm font-semibold text-primary-700">{{ scores[item.key] }}%</span>
-                </div>
-                <input v-model.number="scores[item.key]" class="w-full accent-primary-600" type="range" min="0" max="100">
-              </div>
-            </div>
-          </div>
+          <!-- 自评已移至 Step3 多维评估 -->
 
           <div class="mt-8 flex justify-end gap-3">
             <button class="btn-secondary" disabled>上一步</button>
@@ -166,21 +155,10 @@
         </section>
 
         <aside class="space-y-5 lg:sticky lg:top-28">
-          <section class="surface-panel overflow-hidden">
-            <div class="border-b border-surface-200 bg-primary-50/60 px-5 py-4">
-              <p class="text-sm font-semibold text-surface-900">实时画像</p>
-              <p class="mt-1 text-sm text-surface-500">根据你的自评更新基础能力雷达。</p>
-            </div>
-            <div class="px-5 py-5">
-              <div ref="radarChart1Ref" class="h-72 w-full"></div>
-            </div>
-          </section>
-
           <section class="surface-subtle px-5 py-5">
-            <p class="metric-label">综合基线</p>
-            <p class="metric-value">{{ currentScore }}%</p>
-            <p class="mt-2 text-sm leading-6 text-surface-500">
-              当前最强项是 {{ strongestArea }}，最需要优先补齐的是 {{ weakestArea }}。
+            <p class="metric-label">诊断提示</p>
+            <p class="mt-3 text-sm leading-7 text-surface-600">
+              完成背景信息填写后，进入 Step3 进行详细的多维自评，系统将根据你的评分与目标岗位进行差距分析。
             </p>
             <div class="section-divider mt-4 pt-4">
               <div v-for="tip in profileTips" :key="tip" class="list-row">
@@ -214,7 +192,7 @@
               <p class="metric-label">STEP 2</p>
               <h2 class="mt-3 text-2xl font-bold text-surface-900">和目标岗位门槛做一次有依据的对照</h2>
               <p class="mt-3 text-sm leading-7 text-surface-600">
-                这里展示的是岗位能力结构，不是简单列技能清单。你可以先选目标方向，再看每一类要求与你当前准备状态的关系。
+                系统根据你在 Step 1 选择的岗位方向自动匹配了最相关的岗位要求。这里展示的是岗位能力结构，帮助你快速了解目标差距，具体多维评估在 Step 3 完成。
               </p>
             </div>
             <div class="min-w-[260px]">
@@ -284,8 +262,9 @@
             <p class="metric-label">STEP 3</p>
             <h2 class="mt-3 text-2xl font-bold text-surface-900">按维度补充你的准备情况</h2>
             <p class="mt-3 text-sm leading-7 text-surface-600">
-              与其笼统地说“我算法一般、项目还行”，不如把每个维度拆开。这里保留一块连续面板，通过分割线组织内容，而不是把每个维度都包成大卡片。
+              上一步是系统给出的岗位要求，这一步是你对自己能力的细化评估。两者不同：岗位门槛是"目标"，这里是你当前的"起点"。填写越真实，差距分析越准确。
             </p>
+            <p class="mt-2 text-xs text-surface-400">如果不想逐项评估，可以跳过此步骤，系统将基于 Step 1 的自评数据直接生成报告。</p>
           </div>
 
           <div class="section-divider mt-8 pt-8">
@@ -353,7 +332,7 @@
             <p class="metric-label">STEP 4</p>
             <h2 class="mt-3 text-2xl font-bold text-surface-900">把差距排出优先级，而不是罗列一堆待学内容</h2>
             <p class="mt-3 text-sm leading-7 text-surface-600">
-              真正有用的诊断结果应该告诉你“先补什么最值”，所以这里保留图表和优先级列表两部分，其他解释回到自然排版。
+              真正有用的诊断结果应该告诉你"先补什么最值"，所以这里保留图表和优先级列表两部分，其他解释回到自然排版。
             </p>
           </div>
 
@@ -383,7 +362,7 @@
 
           <div class="mt-8 flex justify-between gap-3">
             <button class="btn-secondary" @click="currentStep = 3">上一步</button>
-            <button class="btn-primary" @click="currentStep = 5">下一步：生成结果</button>
+            <button class="btn-primary" @click="goToStep(5)">下一步：生成结果</button>
           </div>
         </section>
 
@@ -695,7 +674,7 @@ const weakestArea = computed(() => {
 const profileTips = computed(() => [
   `你的目标岗位是 ${profile.position}，诊断结果会优先围绕这个方向生成。`,
   `${profile.companyTier} 对系统性准备要求更高，建议不要只刷题。`,
-  `当前基线 ${currentScore.value}% 说明你已经有起点，但还需要更集中地补短板。`,
+  `请在 Step3 中完成多维自评，系统将自动生成差距分析报告。`,
 ])
 
 const matchScore = computed(() => {
@@ -761,25 +740,42 @@ const assessmentNotes = computed(() => [
   '如果接下来进入高频面试阶段，表达与项目复盘会直接影响面试官对技术深度的感受。',
 ])
 
-const gapItems = computed(() => {
-  const targets = {
-    '计算机基础': 8.2,
-    '编码与框架': 8.0,
-    '项目与实习': 7.6,
-    '系统与工程': 7.8,
-    '表达与软技能': 8.0,
+// 根据岗位门槛推导目标值，优先使用 activeBenchmark 数据
+const targetBySection = computed(() => {
+  const radar = activeBenchmark.value?.targetRadar
+  if (radar?.length === 5) {
+    return {
+      '计算机基础': Math.max(6, Number((radar[0] / 10).toFixed(1))),
+      '编码与框架': Math.max(6, Number((radar[1] / 10).toFixed(1))),
+      '项目与实习': Math.max(6, Number((radar[2] / 10).toFixed(1))),
+      '系统与工程': Math.max(6, Number((radar[3] / 10).toFixed(1))),
+      '表达与软技能': Math.max(6, Number((radar[4] / 10).toFixed(1))),
+    }
   }
+  // 降级默认值（基于中厂标准）
+  return {
+    '计算机基础': 7.5,
+    '编码与框架': 7.5,
+    '项目与实习': 7.0,
+    '系统与工程': 7.0,
+    '表达与软技能': 7.5,
+  }
+})
+
+const gapItems = computed(() => {
+  const targets = targetBySection.value
 
   return assessmentSections.value
     .map((section, index) => {
-      const gap = Number((targets[section.title] - section.average).toFixed(1))
+      const targetScore = targets[section.title] || 7.5
+      const gap = Number((targetScore - section.average).toFixed(1))
       const severe = gap >= 2.4
       const moderate = gap >= 1.3
       return {
         rank: index + 1,
         title: section.title,
         gap,
-        progress: Math.min(100, Math.round((section.average / targets[section.title]) * 100)),
+        progress: Math.min(100, Math.round((section.average / targetScore) * 100)),
         tip: severe
           ? '建议单独安排专题冲刺和输出练习。'
           : moderate
@@ -793,6 +789,20 @@ const gapItems = computed(() => {
     })
     .sort((a, b) => b.gap - a.gap)
     .map((item, index) => ({ ...item, rank: index + 1 }))
+})
+
+// Step 4 学习计划，从差距分析自动推导
+const studyPlan = computed(() => {
+  return gapItems.value.slice(0, 3).map((item) => ({
+    title: `优先补强：${item.title}`,
+    desc: item.tip,
+    weeks: item.gap >= 2.4 ? '2-3 周' : item.gap >= 1.3 ? '1-2 周' : '1 周',
+  }))
+})
+
+const sprintWeeks = computed(() => {
+  const totalGap = gapItems.value.reduce((sum, item) => sum + item.gap, 0)
+  return Math.max(2, Math.min(12, Math.round(totalGap * 2)))
 })
 
 // ── 报告相关 ──
@@ -891,7 +901,7 @@ const goToStep = (step) => {
     currentStep.value = step
     if (step === 1) loadRecentReports()
     if (step === 2 && !jobRequirements.value.length) loadBenchmarks()
-    if (step === 5 && !reportData.value) loadLatestReport()
+    if (step === 5) handleSubmitDiagnosis()
   }
 }
 
@@ -922,7 +932,10 @@ const createRadarOption = (series) => ({
   ],
 })
 
-const createGapOption = () => ({
+const createGapOption = () => {
+  const targets = targetBySection.value
+  const targetValues = assessmentSections.value.map((item) => Number((targets[item.title] || 7.5).toFixed(1)))
+  return {
   tooltip: { show: false },
   radar: {
     indicator: assessmentSections.value.map((item) => ({ name: item.title, max: 10 })),
@@ -944,7 +957,7 @@ const createGapOption = () => ({
           areaStyle: { color: 'rgba(49, 95, 214, 0.14)' },
         },
         {
-          value: [8.2, 8.0, 7.6, 7.8, 8.0],
+          value: targetValues,
           name: '目标要求',
           itemStyle: { color: palette.secondary },
           lineStyle: { color: palette.secondary, width: 2.2 },
@@ -952,8 +965,9 @@ const createGapOption = () => ({
         },
       ],
     },
-  ],
-})
+  ]
+  }
+}
 
 const initRadarChart = () => {
   if (!radarChart1Ref.value) return
@@ -1087,10 +1101,17 @@ watch(
   },
 )
 
+const handleVisibilityChange = () => {
+  if (document.visibilityState === 'visible') {
+    requestAnimationFrame(() => resizeCharts())
+  }
+}
+
 onMounted(() => {
   loadRecentReports()
   refreshVisibleCharts()
   window.addEventListener('resize', resizeCharts)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onUnmounted(() => {
@@ -1099,6 +1120,7 @@ onUnmounted(() => {
   gapChart?.dispose()
   reportRadarRef._chart?.dispose()
   window.removeEventListener('resize', resizeCharts)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 
 function average(values) {

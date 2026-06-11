@@ -58,6 +58,17 @@ export function exportDraft(draftId) {
   return client.post(`/resume/drafts/${draftId}/export`)
 }
 
+/** 下载简历 PDF 文件 */
+export function downloadPdf(draftId) {
+  const token = localStorage.getItem('access_token')
+  return fetch(`/api/resume/drafts/${draftId}/pdf`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).then(res => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return res.blob()
+  })
+}
+
 // ── 删除 ──
 
 /** 删除简历草稿（级联删除所有段落） */

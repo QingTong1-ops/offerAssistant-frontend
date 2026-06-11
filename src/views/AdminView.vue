@@ -377,38 +377,121 @@
           <div v-else-if="communityPostList.length" class="tbl-wrap">
             <table class="tbl enhanced">
               <thead>
-                <tr><th style="width:60px">ID</th><th>标题</th><th style="width:100px">作者</th><th style="width:90px">分类</th><th style="width:50px" class="lg">回复</th><th style="width:70px">状态</th><th style="width:130px">时间</th><th style="width:90px"></th></tr>
+                <tr><th style="width:40px"></th><th style="width:60px">ID</th><th>标题</th><th style="width:100px">作者</th><th style="width:90px">分类</th><th style="width:50px" class="lg">回复</th><th style="width:70px">状态</th><th style="width:130px">时间</th><th style="width:90px"></th></tr>
               </thead>
               <tbody>
-                <tr v-for="p in communityPostList" :key="p.id" :class="{ 'row-pinned': p.is_pinned }">
-                  <td><code>{{ p.id }}</code></td>
-                  <td class="fw">
-                    <div class="post-title-line">
-                      <span v-if="p.is_pinned" class="marker pin"><Icon icon="mdi:pin" class="text-xs" />置顶</span>
-                      <span v-if="p.is_essence" class="marker essence"><Icon icon="mdi:star" class="text-xs" />精华</span>
-                      <span class="post-title-text">{{ p.title }}</span>
-                    </div>
-                  </td>
-                  <td>
-                    <div class="user-mini">
-                      <span class="user-avatar-sm">{{ (p.author_name || p.user_id || '?').charAt(0) }}</span>
-                      <span class="muted text-xs">{{ p.author_name || p.user_id || '-' }}</span>
-                    </div>
-                  </td>
-                  <td><span class="tag soft">{{ p.category_name || '-' }}</span></td>
-                  <td class="muted lg text-center">{{ p.comment_count ?? 0 }}</td>
-                  <td>
-                    <span class="status-dot green"></span><span class="text-xs">正常</span>
-                  </td>
-                  <td class="muted text-xs">{{ formatDate(p.created_at) }}</td>
-                  <td>
-                    <div class="row-acts">
-                      <button class="act" :class="{ active: p.is_pinned }" :title="p.is_pinned ? '取消置顶' : '置顶'" @click="handleTogglePin(p)"><Icon icon="mdi:pin-outline" /></button>
-                      <button class="act" :class="{ active: p.is_essence }" :title="p.is_essence ? '取消精华' : '设为精华'" @click="handleToggleEssence(p)"><Icon icon="mdi:star-outline" /></button>
-                      <button v-if="!p.is_deleted" class="act del" title="删除帖子" @click="confirmDeleteCommunityPost(p)"><Icon icon="mdi:delete-outline" /></button>
-                    </div>
-                  </td>
-                </tr>
+                <template v-for="p in communityPostList" :key="p.id">
+                  <tr :class="{ 'row-pinned': p.is_pinned, 'row-expanded': expandedPostId === p.id }">
+                    <td>
+                      <button
+                        class="act expand-btn"
+                        :class="{ expanded: expandedPostId === p.id }"
+                        :title="expandedPostId === p.id ? '收起评论' : '展开评论'"
+                        @click="toggleExpandPost(p.id)"
+                      >
+                        <Icon :icon="expandedPostId === p.id ? 'mdi:chevron-down' : 'mdi:chevron-right'" />
+                      </button>
+                    </td>
+                    <td><code>{{ p.id }}</code></td>
+                    <td class="fw">
+                      <div class="post-title-line">
+                        <span v-if="p.is_pinned" class="marker pin"><Icon icon="mdi:pin" class="text-xs" />置顶</span>
+                        <span v-if="p.is_essence" class="marker essence"><Icon icon="mdi:star" class="text-xs" />精华</span>
+                        <span class="post-title-text">{{ p.title }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="user-mini">
+                        <span class="user-avatar-sm">{{ (p.author_name || p.user_id || '?').charAt(0) }}</span>
+                        <span class="muted text-xs">{{ p.author_name || p.user_id || '-' }}</span>
+                      </div>
+                    </td>
+                    <td><span class="tag soft">{{ p.category_name || '-' }}</span></td>
+                    <td class="muted lg text-center">{{ p.comment_count ?? 0 }}</td>
+                    <td>
+                      <span class="status-dot green"></span><span class="text-xs">正常</span>
+                    </td>
+                    <td class="muted text-xs">{{ formatDate(p.created_at) }}</td>
+                    <td>
+                      <div class="row-acts">
+                        <button class="act" :class="{ active: p.is_pinned }" :title="p.is_pinned ? '取消置顶' : '置顶'" @click="handleTogglePin(p)"><Icon icon="mdi:pin-outline" /></button>
+                        <button class="act" :class="{ active: p.is_essence }" :title="p.is_essence ? '取消精华' : '设为精华'" @click="handleToggleEssence(p)"><Icon icon="mdi:star-outline" /></button>
+                        <button v-if="!p.is_deleted" class="act del" title="删除帖子" @click="confirmDeleteCommunityPost(p)"><Icon icon="mdi:delete-outline" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                  <!-- 展开的评论区域 -->
+                  <tr v-if="expandedPostId === p.id" class="comment-expand-row">
+                    <td colspan="9">
+                      <div class="comment-expand-panel">
+                        <div v-if="loadingExpandedComments" class="loading" style="padding: 20px 0;">
+                          <Icon icon="mdi:loading" class="animate-spin" />加载评论中...
+                        </div>
+                        <template v-else>
+                          <div class="comment-expand-head">
+                            <span class="comment-expand-count">共 {{ expandedComments.length }} 条评论</span>
+                            <button class="act" title="收起" @click="expandedPostId = null; expandedComments = []; expandedCommentsError = ''">
+                              <Icon icon="mdi:close" />
+                            </button>
+                          </div>
+                          <div v-if="expandedCommentsError" class="empty" style="padding: 24px 0; color: #dc2626;">
+                            <Icon icon="mdi:alert-circle-outline" style="font-size: 24px; margin-bottom: 8px;" />
+                            <p style="color: #dc2626; font-size: 13px;">{{ expandedCommentsError }}</p>
+                          </div>
+                          <div v-else-if="!expandedCommentTree.length" class="empty" style="padding: 24px 0;">
+                            <p>暂无评论</p>
+                          </div>
+                          <div v-else class="comment-expand-list">
+                            <div v-for="c in expandedCommentTree" :key="c.id" class="comment-expand-item">
+                              <div class="comment-expand-main">
+                                <div class="user-mini mb-1">
+                                  <span class="user-avatar-sm">{{ (c.user_name || c.user_id || '?').charAt(0) }}</span>
+                                  <span class="text-xs fw">{{ c.user_name || c.user_id || '-' }}</span>
+                                  <span class="text-xs muted">{{ formatDate(c.created_at) }}</span>
+                                  <span v-if="c._isOrphan" class="text-xs muted italic ml-1">（回复已删除评论）</span>
+                                </div>
+                                <p class="comment-expand-text">{{ c.content }}</p>
+                                <button
+                                  class="act del"
+                                  title="删除评论"
+                                  style="position:absolute;top:8px;right:8px;"
+                                  :disabled="deletingCommentId === c.id"
+                                  @click="handleDeleteComment(c.id)"
+                                >
+                                  <Icon v-if="deletingCommentId === c.id" icon="mdi:loading" class="animate-spin text-xs" />
+                                  <Icon v-else icon="mdi:delete-outline" class="text-xs" />
+                                </button>
+                              </div>
+                              <!-- 嵌套回复 -->
+                              <div v-if="c.replies?.length" class="comment-expand-replies">
+                                <div v-for="r in c.replies" :key="r.id" class="comment-expand-item reply">
+                                  <div class="comment-expand-main reply">
+                                    <div class="user-mini mb-1">
+                                      <span class="user-avatar-sm" style="width:22px;height:22px;font-size:10px;">{{ (r.user_name || r.user_id || '?').charAt(0) }}</span>
+                                      <span class="text-xs fw">{{ r.user_name || r.user_id || '-' }}</span>
+                                      <span class="text-xs muted">{{ formatDate(r.created_at) }}</span>
+                                    </div>
+                                    <p class="comment-expand-text reply">{{ r.content }}</p>
+                                    <button
+                                      class="act del"
+                                      title="删除回复"
+                                      style="position:absolute;top:4px;right:6px;"
+                                      :disabled="deletingCommentId === r.id"
+                                      @click="handleDeleteComment(r.id)"
+                                    >
+                                      <Icon v-if="deletingCommentId === r.id" icon="mdi:loading" class="animate-spin text-xs" />
+                                      <Icon v-else icon="mdi:delete-outline" class="text-xs" />
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </template>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
               </tbody>
             </table>
           </div>
@@ -1173,6 +1256,87 @@ const communityPostList = computed(() => filteredCommunityPosts.value.slice((com
 const communityPostTotal = computed(() => filteredCommunityPosts.value.length)
 const communityPostTotalPages = computed(() => Math.max(1, Math.ceil(filteredCommunityPosts.value.length / communityPostPageSize)))
 
+// ── 帖子评论展开 ──
+const expandedPostId = ref(null)
+const expandedComments = ref([])
+const expandedCommentsError = ref('')
+const loadingExpandedComments = ref(false)
+const deletingCommentId = ref(null)
+
+const toggleExpandPost = async (postId) => {
+  if (expandedPostId.value === postId) {
+    expandedPostId.value = null
+    expandedComments.value = []
+    expandedCommentsError.value = ''
+    return
+  }
+  expandedPostId.value = postId
+  expandedCommentsError.value = ''
+  loadingExpandedComments.value = true
+  try {
+    // 直接用 fetch 调客户端同一个接口，带上 admin_token
+    const token = localStorage.getItem('admin_token')
+    const headers = { 'Content-Type': 'application/json' }
+    if (token) headers['Authorization'] = `Bearer ${token}`
+    const url = `/api/community/posts/${postId}/comments?page=1&size=100`
+    const response = await fetch(url, { headers })
+    if (!response.ok) {
+      const text = await response.text().catch(() => '')
+      throw new Error(`HTTP ${response.status}: ${text}`)
+    }
+    const json = await response.json()
+    // 兼容不同后端返回格式
+    if (json.code === 0 && json.data) {
+      expandedComments.value = json.data.items || json.data || []
+    } else if (Array.isArray(json)) {
+      expandedComments.value = json
+    } else if (json.items) {
+      expandedComments.value = json.items
+    } else {
+      expandedComments.value = []
+    }
+  } catch (e) {
+    expandedComments.value = []
+    expandedCommentsError.value = '评论加载失败：' + (e.message || '网络错误')
+    console.error('加载评论失败:', e)
+  } finally {
+    loadingExpandedComments.value = false
+  }
+}
+
+// 评论树（嵌套结构）
+const expandedCommentTree = computed(() => {
+  const list = expandedComments.value || []
+  const roots = list.filter(c => !c.parent_id)
+  const replies = list.filter(c => c.parent_id)
+  const result = roots.map(r => ({
+    ...r,
+    replies: replies.filter(re => re.parent_id === r.id),
+  }))
+  // 孤儿回复
+  const matchedIds = new Set()
+  result.forEach(r => r.replies.forEach(re => matchedIds.add(re.id)))
+  const orphans = replies.filter(re => !matchedIds.has(re.id))
+  for (const o of orphans) {
+    result.push({ ...o, replies: [], _isOrphan: true })
+  }
+  return result
+})
+
+const handleDeleteComment = async (commentId) => {
+  if (!confirm('确定要删除这条评论吗？')) return
+  deletingCommentId.value = commentId
+  try {
+    await adminDeleteComment(commentId)
+    expandedComments.value = expandedComments.value.filter(c => c.id !== commentId)
+    // 更新帖子的评论计数
+    const post = allCommunityPosts.value.find(p => p.id === expandedPostId.value)
+    if (post && post.comment_count > 0) post.comment_count -= 1
+    showToast('评论已删除')
+  } catch { showToast('删除失败', 'error') }
+  finally { deletingCommentId.value = null }
+}
+
 const onCommunityPostSearch = () => {
   clearTimeout(communityPostSearchTimer)
   communityPostSearchTimer = setTimeout(() => { communityPostPage.value = 1 }, 300)
@@ -1806,4 +1970,23 @@ textarea.inp { height: auto; padding: 10px 14px; resize: vertical; }
 .rounded-xl { border-radius: 12px !important; }
 @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 @keyframes pulse-dot { 0%, 100% { box-shadow: 0 0 0 3px rgba(220,38,38,0.2); } 50% { box-shadow: 0 0 0 8px rgba(220,38,38,0.05); } }
+
+/* ═══════════ 帖子展开按钮 ═══════════ */
+.expand-btn { transition: transform 0.2s; }
+.expand-btn.expanded { color: #315fd6; background: #eef4ff; }
+
+/* ═══════════ 评论展开行 ═══════════ */
+.comment-expand-row { background: #f8fafc; }
+.comment-expand-row td { padding: 0 !important; border-bottom: 2px solid #e8ecf2 !important; }
+.comment-expand-panel { padding: 16px 20px; }
+.comment-expand-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e8ecf2; }
+.comment-expand-count { font-size: 12px; font-weight: 600; color: #475569; }
+.comment-expand-list { display: flex; flex-direction: column; gap: 0; }
+.comment-expand-item { position: relative; }
+.comment-expand-main { position: relative; padding: 10px 14px; background: #fff; border: 1px solid #e8ecf2; border-radius: 10px; margin-bottom: 0; }
+.comment-expand-main.reply { background: #fafcff; border-color: #e8ecf2; }
+.comment-expand-text { font-size: 13px; color: #334155; line-height: 1.6; margin: 4px 0 0; white-space: pre-wrap; }
+.comment-expand-text.reply { font-size: 12px; color: #475569; }
+.comment-expand-replies { margin-left: 32px; padding-left: 16px; border-left: 2px solid rgba(49, 95, 214, 0.12); display: flex; flex-direction: column; gap: 6px; margin-top: 6px; margin-bottom: 6px; }
+.comment-expand-item + .comment-expand-item { margin-top: 8px; }
 </style>
