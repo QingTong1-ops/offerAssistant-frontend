@@ -66,9 +66,14 @@
                   热门
                 </button>
               </div>
-              <router-link to="/community/create" class="rounded-[14px] bg-primary-50 px-4 py-2.5 text-center text-xs font-bold text-primary-600 transition-colors hover:bg-primary-100">
-                发布帖子
-              </router-link>
+              <button
+                class="rounded-[14px] px-4 py-2.5 text-center text-xs font-bold transition-colors w-full"
+                :class="myPostsMode ? 'bg-primary-600 text-white' : 'bg-primary-50 text-primary-600 hover:bg-primary-100'"
+                @click="toggleMyPosts"
+              >
+                <iconify-icon icon="mdi:account-circle-outline" class="mr-1"></iconify-icon>
+                {{ myPostsMode ? '查看全部' : '我的帖子' }}
+              </button>
             </div>
           </div>
         </aside>
@@ -77,9 +82,9 @@
         <div class="min-w-0">
           <!-- 使命区 -->
           <section class="lead-panel">
-            <h3 class="text-xl font-bold text-surface-900">社区精选</h3>
-            <p class="mt-1 text-sm leading-6 text-surface-500">高互动、高收藏的优质内容优先展示，帮助你快速找到有价值的信息。</p>
-            <div class="mt-4 grid gap-3 md:grid-cols-2">
+            <h3 class="text-xl font-bold text-surface-900">{{ myPostsMode ? '我的帖子' : '社区精选' }}</h3>
+            <p class="mt-1 text-sm leading-6 text-surface-500">{{ myPostsMode ? `以下是 ${auth.displayName || '你'} 发布的所有帖子。` : '高互动、高收藏的优质内容优先展示，帮助你快速找到有价值的信息。' }}</p>
+            <div v-if="!myPostsMode" class="mt-4 grid gap-3 md:grid-cols-2">
               <div class="rounded-[20px] border border-surface-200 bg-white/80 px-4 py-4">
                 <h4 class="text-sm font-semibold text-surface-900">精选帖子</h4>
                 <p class="mt-1 text-xs leading-6 text-surface-500">
@@ -108,7 +113,9 @@
                 {{ c.name }}
               </button>
             </div>
-            <span class="rounded-[14px] bg-primary-50 px-3.5 py-2 text-xs font-bold text-primary-600">本周新增 {{ total }} 帖</span>
+            <span class="rounded-[14px] px-3.5 py-2 text-xs font-bold" :class="myPostsMode ? 'bg-rose-50 text-rose-600' : 'bg-primary-50 text-primary-600'">
+              {{ myPostsMode ? `我的帖子 ${total} 篇` : `本周新增 ${total} 帖` }}
+            </span>
           </div>
 
           <!-- 帖子列表 -->
@@ -120,10 +127,10 @@
 
             <div v-else-if="!posts.length" class="rounded-[28px] border border-surface-200 bg-white px-6 py-20 text-center">
               <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface-50 text-surface-400">
-                <iconify-icon icon="mdi:forum-outline" class="text-4xl"></iconify-icon>
+                <iconify-icon :icon="myPostsMode ? 'mdi:account-edit-outline' : 'mdi:forum-outline'" class="text-4xl"></iconify-icon>
               </div>
-              <h2 class="mt-5 text-xl font-bold text-surface-900">暂无帖子</h2>
-              <p class="mt-2 text-sm leading-6 text-surface-500">成为第一个发帖的人吧。</p>
+              <h2 class="mt-5 text-xl font-bold text-surface-900">{{ myPostsMode ? '暂无我的帖子' : '暂无帖子' }}</h2>
+              <p class="mt-2 text-sm leading-6 text-surface-500">{{ myPostsMode ? '你还没有发布过帖子。' : '成为第一个发帖的人吧。' }}</p>
               <router-link to="/community/create" class="btn-primary mt-5 inline-flex">去发布</router-link>
             </div>
 
@@ -232,9 +239,13 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import NavBar from '@/components/NavBar.vue'
 import { listCategories, listPosts } from '@/api/community'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
 
 const loading = ref(false)
-const posts = ref([])
+const rawPosts = ref([])       // 原始帖子列表
+const posts = ref([])          // 展示用（可能经过"我的帖子"过滤）
 const hotPosts = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -242,6 +253,24 @@ const activeCategory = ref(null)
 const sortBy = ref('latest')
 const searchKeyword = ref('')
 const categoryList = ref([])
+const myPostsMode = ref(false)
+const originalTotal = ref(0)
+
+const toggleMyPosts = () => {
+  myPostsMode.value = !myPostsMode.value
+  page.value = 1
+  applyMyPostsFilter()
+}
+
+const applyMyPostsFilter = () => {
+  if (myPostsMode.value && auth.displayName) {
+    posts.value = rawPosts.value.filter(p => p.author_name === auth.displayName)
+    total.value = posts.value.length
+  } else {
+    posts.value = rawPosts.value
+    total.value = originalTotal.value
+  }
+}
 
 const categoryNav = computed(() => {
   if (!categoryList.value.length) return [
@@ -287,10 +316,25 @@ const loadPosts = async () => {
 
     const res = await listPosts(params)
     if (res.code === 0 && res.data) {
-      posts.value = res.data.items || []
-      total.value = res.data.total || 0
+      const items = (res.data.items || []).map(p => {
+        const cached = sessionStorage.getItem(`comment_count_${p.id}`)
+        if (cached !== null) {
+          return { ...p, comment_count: parseInt(cached, 10) }
+        }
+        return p
+      })
+      rawPosts.value = items
+      originalTotal.value = res.data.total || 0
+      if (myPostsMode.value && auth.displayName) {
+        posts.value = items.filter(p => p.author_name === auth.displayName)
+        total.value = posts.value.length
+      } else {
+        posts.value = items
+        total.value = originalTotal.value
+      }
     }
   } catch {
+    rawPosts.value = []
     posts.value = []
   } finally {
     loading.value = false

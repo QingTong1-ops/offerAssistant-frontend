@@ -285,10 +285,10 @@
           <div class="rounded-[20px] border border-surface-200 bg-white px-5 py-5">
             <h4 class="text-sm font-semibold text-surface-900">训练进度</h4>
             <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-100">
-              <div class="h-full rounded-full transition-all duration-500" style="background: linear-gradient(90deg, #3569ff, #4bc3bf);" :style="{ width: progressPercent + '%' }"></div>
+              <div class="h-full rounded-full transition-all duration-500" style="background: linear-gradient(90deg, #3569ff, #4bc3bf);" :style="{ width: weeklyProgressPercent + '%' }"></div>
             </div>
             <p class="mt-2 text-xs leading-5 text-surface-500">
-              本周已完成 {{ loadedCount }} / {{ total }} 题{{ progressTip }}
+              本周已完成 {{ weeklyCompleted }} 题，题库共 {{ total }} 题{{ progressTip }}
             </p>
           </div>
 
@@ -328,11 +328,13 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import NavBar from '@/components/NavBar.vue'
 import { listQuestions, listDimensions, submitAnswer } from '@/api/question'
+import { getTrainingStats } from '@/api/dashboard'
 
 const loading = ref(false)
 const questions = ref([])
 const total = ref(0)
 const loadedCount = ref(0)
+const weeklyCompleted = ref(0)  // 本周实际完成题目数
 const dimensionOptions = ref([])
 
 const categoryOptions = [
@@ -361,9 +363,9 @@ const filters = reactive({
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / filters.size)))
 const todayTarget = computed(() => Math.min(8, total.value || 8))
 
-const progressPercent = computed(() => {
+const weeklyProgressPercent = computed(() => {
   if (!total.value) return 0
-  return Math.round((loadedCount.value / total.value) * 100)
+  return Math.min(100, Math.round((weeklyCompleted.value / Math.max(total.value, 1)) * 100))
 })
 
 const progressTip = computed(() => {
@@ -434,6 +436,17 @@ const loadDimensions = async () => {
       dimensionOptions.value = res.data
     }
   } catch { dimensionOptions.value = [] }
+}
+
+const loadStats = async () => {
+  try {
+    const res = await getTrainingStats()
+    if (res.code === 0 && res.data) {
+      weeklyCompleted.value = res.data.weekly_completed || 0
+    }
+  } catch {
+    weeklyCompleted.value = 0
+  }
 }
 
 const load = async () => {
@@ -512,8 +525,7 @@ watch(() => filters.keyword, () => {
 })
 
 onMounted(async () => {
-  await loadDimensions()
-  await load()
+  await Promise.all([loadDimensions(), load(), loadStats()])
 })
 </script>
 

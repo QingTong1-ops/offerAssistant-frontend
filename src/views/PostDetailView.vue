@@ -42,18 +42,27 @@
             </button>
             <span class="flex items-center gap-1.5 text-sm text-surface-500">
               <iconify-icon icon="mdi:comment-outline"></iconify-icon>
-              {{ comments.length }} 条评论
+              {{ totalCommentCount }} 条评论
             </span>
+            <button
+              v-if="canDelete"
+              class="flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium bg-surface-100 text-rose-600 hover:bg-rose-50 transition-colors"
+              @click="handleDeletePost"
+            >
+              <iconify-icon icon="mdi:delete-outline"></iconify-icon>
+              删除帖子
+            </button>
           </div>
         </article>
 
         <!-- 评论区 -->
         <section class="mt-12 max-w-3xl animate-fade-up opacity-0 stagger-3">
-          <h2 class="text-xl font-bold text-surface-900">评论 ({{ comments.length }})</h2>
+          <h2 class="text-xl font-bold text-surface-900">评论 ({{ totalCommentCount }})</h2>
 
           <!-- 评论输入 -->
           <div class="mt-5">
             <textarea v-model="newComment" class="textarea-field" placeholder="写下你的评论..." rows="3" :disabled="commentSubmitting"></textarea>
+            <p v-if="commentError" class="mt-2 text-sm text-rose-600">{{ commentError }}</p>
             <div class="mt-3 flex justify-end">
               <button class="btn-primary px-4 py-2 text-sm" :disabled="!newComment.trim() || commentSubmitting" @click="handleComment">
                 <iconify-icon v-if="commentSubmitting" icon="mdi:loading" class="animate-spin"></iconify-icon>
@@ -62,44 +71,48 @@
             </div>
           </div>
 
-          <!-- 评论列表 -->
+          <!-- 评论列表（扁平化 + 缩进层级） -->
           <div class="mt-8 space-y-0">
-            <div v-if="!commentTree.length" class="py-8 text-center">
+            <div v-if="!flatCommentList.length" class="py-8 text-center">
               <p class="text-sm text-surface-500">暂无评论，来说两句吧。</p>
             </div>
-            <div v-for="item in commentTree" :key="item.id" class="py-4" style="border-top: 1px solid rgba(221, 227, 236, 0.5);">
-              <div class="flex gap-3">
-                <img :src="item.avatar || defaultAvatar" class="h-8 w-8 rounded-full object-cover" alt="">
+            <div
+              v-for="item in flatCommentList"
+              :key="item.id"
+              class="py-4"
+              :style="{ borderTop: item._level === 0 ? '1px solid rgba(221, 227, 236, 0.5)' : 'none', paddingLeft: item._level * 28 + 'px' }"
+            >
+              <div class="flex gap-3" :class="item._level > 0 ? 'gap-2' : ''">
+                <img
+                  :src="item.avatar || defaultAvatar"
+                  :class="item._level === 0 ? 'h-8 w-8' : item._level === 1 ? 'h-6 w-6' : 'h-5 w-5'"
+                  class="rounded-full object-cover"
+                  alt=""
+                >
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2">
-                    <span class="text-sm font-semibold text-surface-900">{{ item.user_name }}</span>
+                    <span :class="item._level === 0 ? 'text-sm' : 'text-xs'" class="font-semibold text-surface-900">{{ item.user_name }}</span>
                     <span class="text-xs text-surface-400">{{ item.created_at?.slice(0, 10) }}</span>
+                    <span v-if="item._isOrphan" class="text-xs text-surface-400 italic">（回复已删除评论）</span>
                   </div>
-                  <p class="mt-1 text-sm leading-7 text-surface-700">{{ item.content }}</p>
-                  <button class="mt-1 text-xs text-surface-400 hover:text-primary-600 transition-colors" @click="replyTo = replyTo?.id === item.id ? null : item">
+                  <p :class="item._level === 0 ? 'text-sm leading-7' : 'text-xs leading-5'" class="mt-1 text-surface-700">{{ item.content }}</p>
+                  <!-- 只允许对根评论回复 -->
+                  <button
+                    v-if="item._level === 0"
+                    class="mt-1 text-xs text-surface-400 hover:text-primary-600 transition-colors"
+                    @click="replyTo = replyTo?.id === item.id ? null : item"
+                  >
                     回复
                   </button>
 
-                  <!-- 回复输入框 -->
+                  <!-- 回复输入框（只对根评论显示） -->
                   <div v-if="replyTo?.id === item.id" class="mt-3">
-                    <textarea v-model="replyContent" class="textarea-field !min-h-[80px]" placeholder="回复 {{ item.user_name }}..." rows="2"></textarea>
+                    <textarea v-model="replyContent" class="textarea-field !min-h-[80px]" :placeholder="`回复 ${item.user_name}...`" rows="2"></textarea>
                     <div class="mt-2 flex gap-2">
-                      <button class="btn-primary px-3 py-1.5 text-xs" :disabled="!replyContent.trim()" @click="handleReply(item.id)">发送</button>
+                      <button class="btn-primary px-3 py-1.5 text-xs" :disabled="!replyContent.trim() || replySubmitting" @click="handleReply(item.id)">
+                        {{ replySubmitting ? '发送中...' : '发送' }}
+                      </button>
                       <button class="btn-secondary px-3 py-1.5 text-xs" @click="replyTo = null; replyContent = ''">取消</button>
-                    </div>
-                  </div>
-
-                  <!-- 嵌套回复 -->
-                  <div v-if="item.replies?.length" class="mt-3 space-y-3 pl-4" style="border-left: 2px solid rgba(49, 95, 214, 0.15);">
-                    <div v-for="reply in item.replies" :key="reply.id" class="flex gap-2">
-                      <img :src="reply.avatar || defaultAvatar" class="h-6 w-6 rounded-full object-cover" alt="">
-                      <div>
-                        <div class="flex items-center gap-2">
-                          <span class="text-sm font-semibold text-surface-900">{{ reply.user_name }}</span>
-                          <span class="text-xs text-surface-400">{{ reply.created_at?.slice(0, 10) }}</span>
-                        </div>
-                        <p class="mt-1 text-sm leading-6 text-surface-700">{{ reply.content }}</p>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -118,12 +131,13 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import NavBar from '@/components/NavBar.vue'
-import { getPost, toggleLike, createComment, listComments } from '@/api/community'
+import { getPost, toggleLike, createComment, listComments, deletePost } from '@/api/community'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 
 const loading = ref(true)
@@ -136,40 +150,79 @@ const replyContent = ref('')
 
 const defaultAvatar = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect fill="%23315FD6" width="32" height="32" rx="16"/><text x="16" y="21" text-anchor="middle" fill="white" font-size="14" font-family="sans-serif">?</text></svg>`)
 
+// 评论总数
+const totalCommentCount = computed(() => (comments.value || []).length)
+
+// 构建多层嵌套评论树
+const buildReplyTree = (parentId, list) => {
+  return list
+    .filter(c => c.parent_id === parentId)
+    .map(c => ({ ...c, replies: buildReplyTree(c.id, list) }))
+}
+
+const flattenTree = (nodes, level = 0) => {
+  const result = []
+  for (const node of nodes) {
+    result.push({ ...node, _level: level })
+    if (node.replies && node.replies.length) {
+      result.push(...flattenTree(node.replies, level + 1))
+    }
+  }
+  return result
+}
+
 const commentTree = computed(() => {
   const list = comments.value || []
-  const roots = list.filter(c => !c.parent_id)
-  const replies = list.filter(c => c.parent_id)
-  return roots.map(r => ({
+  const roots = list.filter(c => !c.parent_id || !list.some(x => x.id === c.parent_id))
+  const seenIds = new Set()
+  const uniqueRoots = roots.filter(r => { if (seenIds.has(r.id)) return false; seenIds.add(r.id); return true })
+  return uniqueRoots.map(r => ({
     ...r,
-    replies: replies.filter(re => re.parent_id === r.id),
+    replies: buildReplyTree(r.id, list),
+    _isOrphan: r.parent_id && !list.some(c => c.id === r.parent_id),
   }))
 })
+
+const flatCommentList = computed(() => flattenTree(commentTree.value))
+
+const canDelete = computed(() => {
+  if (!post.value) return false
+  // 管理员始终可删
+  if (auth.user?.role === 'admin') return true
+  // 作者匹配：优先用 id，兜底用用户名
+  if (auth.user?.id && post.value.author_id == auth.user.id) return true
+  if (auth.displayName && post.value.author_name === auth.displayName) return true
+  return false
+})
+
+const handleDeletePost = async () => {
+  if (!confirm('确定要删除这个帖子吗？此操作不可撤销。')) return
+  try {
+    const res = await deletePost(post.value.id)
+    if (res.code === 0) { alert('帖子已删除。'); router.push('/community') }
+    else { alert(res.message || '删除失败') }
+  } catch { alert('删除失败') }
+}
 
 const loadPost = async () => {
   loading.value = true
   try {
-    const id = route.params.id
-    const res = await getPost(id)
-    if (res.code === 0 && res.data) {
-      post.value = res.data
-    }
-  } catch {
-    post.value = null
-  } finally {
-    loading.value = false
-  }
+    const res = await getPost(route.params.id)
+    if (res.code === 0 && res.data) post.value = res.data
+  } catch { post.value = null }
+  finally { loading.value = false }
 }
 
 const loadComments = async () => {
   try {
     const res = await listComments(route.params.id, { page: 1, size: 100 })
     if (res.code === 0 && res.data) {
-      comments.value = res.data.items || []
+      // 后端返回平铺的全部评论（顶级 + 回复），前端通过 commentTree 重建嵌套
+      comments.value = res.data.items || res.data.records || (Array.isArray(res.data) ? res.data : [])
+      if (post.value) post.value.comment_count = comments.value.length
+      try { sessionStorage.setItem(`comment_count_${route.params.id}`, comments.value.length) } catch {}
     }
-  } catch {
-    comments.value = []
-  }
+  } catch { /* 失败时保留现有数据 */ }
 }
 
 const handleLike = async () => {
@@ -183,33 +236,64 @@ const handleLike = async () => {
   } catch {}
 }
 
+const commentError = ref('')
+
 const handleComment = async () => {
   if (!newComment.value.trim()) return
-  commentSubmitting.value = true
+  commentSubmitting.value = true; commentError.value = ''
+  const text = newComment.value.trim()
   try {
-    const res = await createComment(post.value.id, { content: newComment.value })
+    const res = await createComment(post.value.id, { content: text })
     if (res.code === 0) {
+      const item = {
+        id: (res.data && res.data.id) || res.id || Date.now(),
+        user_name: auth.user?.name || auth.user?.phone || '我',
+        content: text,
+        parent_id: null,
+        created_at: new Date().toISOString(),
+      }
+      comments.value = [...comments.value, item]
+      if (post.value) post.value.comment_count = comments.value.length
       newComment.value = ''
-      await loadComments()
+      loadComments()
+    } else {
+      commentError.value = res.message || '发送失败'
     }
-  } catch {} finally {
-    commentSubmitting.value = false
-  }
+  } catch { commentError.value = '网络错误' }
+  finally { commentSubmitting.value = false }
 }
 
+const replySubmitting = ref(false)
+
 const handleReply = async (parentId) => {
-  if (!replyContent.value.trim()) return
+  if (!replyContent.value.trim() || replySubmitting.value) return
+  replySubmitting.value = true
+  const text = replyContent.value.trim()
   try {
-    const res = await createComment(post.value.id, {
-      content: replyContent.value,
-      parent_id: parentId,
-    })
+    const res = await createComment(post.value.id, { content: text, parent_id: parentId })
     if (res.code === 0) {
+      const reply = {
+        id: (res.data && res.data.id) || res.id || Date.now(),
+        user_name: auth.user?.name || auth.user?.phone || '我',
+        user_avatar: auth.user?.avatar_url || null,
+        content: text,
+        parent_id: parentId,
+        post_id: post.value.id,
+        created_at: new Date().toISOString(),
+      }
+      // 乐观更新：立刻显示
+      comments.value = [...comments.value, reply]
+      if (post.value) post.value.comment_count = comments.value.length
+      try { sessionStorage.setItem(`comment_count_${route.params.id}`, comments.value.length) } catch {}
       replyContent.value = ''
       replyTo.value = null
-      await loadComments()
+      // 后台从数据库同步最新列表
+      loadComments()
+    } else {
+      alert(res.message || '发送失败')
     }
-  } catch {}
+  } catch { alert('网络错误') }
+  finally { replySubmitting.value = false }
 }
 
 onMounted(async () => {
