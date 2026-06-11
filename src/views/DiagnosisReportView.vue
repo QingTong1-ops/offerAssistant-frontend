@@ -132,7 +132,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
-import { getReport } from '@/api/diagnosis'
+import { getReport, listReports } from '@/api/diagnosis'
 
 const route = useRoute()
 const loading = ref(true)
@@ -189,9 +189,22 @@ const loadReport = async () => {
   loading.value = true
   try {
     const id = route.params.id
-    const res = await getReport(id)
-    if (res.code === 0 && res.data) {
-      report.value = res.data
+    if (id) {
+      // 查看指定报告
+      const res = await getReport(id)
+      if (res.code === 0 && res.data) {
+        report.value = res.data
+      } else {
+        report.value = null
+      }
+    } else {
+      // 无 ID → 加载最新一份
+      const res = await listReports()
+      if (res.code === 0 && res.data?.length) {
+        report.value = res.data[0]
+      } else {
+        report.value = null
+      }
     }
   } catch { report.value = null }
   finally { loading.value = false }
@@ -205,8 +218,8 @@ watch(report, async (val) => {
   }
 }, { flush: 'post' })
 
-watch(() => route.params.id, () => {
-  if (route.params.id) loadReport()
+watch(() => route.fullPath, () => {
+  loadReport()
 })
 
 const handleVisibilityChange = () => {

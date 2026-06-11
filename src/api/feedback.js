@@ -15,3 +15,8 @@ export function listMyFeedbacks(params) {
 export function getFeedback(id) {
   return client.get(`/feedback/${id}`)
 }
+
+/** 删除反馈 */
+export function deleteFeedback(id) {
+  return client.delete(`/feedback/${id}`)
+}

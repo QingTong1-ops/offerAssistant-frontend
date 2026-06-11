@@ -98,7 +98,11 @@ export function getAdminPostList(params) {
 
 /** 强制删除帖子 */
 export function adminDeletePost(id, data) {
-  return adminClient.delete(`/admin/community/posts/${id}`, { data })
+  return adminClient.request({
+    method: 'DELETE',
+    url: `/admin/community/posts/${id}`,
+    data,
+  })
 }
 
 /** 置顶/取消置顶 */

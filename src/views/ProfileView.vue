@@ -42,20 +42,15 @@
             </div>
           </section>
 
-          <section class="surface-subtle px-5 py-5">
+          <section v-if="profileTab === 'dashboard'" class="surface-subtle px-5 py-5">
             <p class="text-sm font-semibold text-surface-900">求职竞争力</p>
             <div class="mt-4">
-              <div class="flex items-end justify-between gap-3">
-                <div>
-                  <p class="metric-label">综合指数</p>
-                  <p class="mt-2 text-4xl font-bold text-surface-900">{{ stats.competitiveness }}</p>
-                </div>
-                <span :class="stats.competitivenessChange >= 0 ? 'text-secondary-700' : 'text-rose-600'" class="text-sm font-semibold">
-                  {{ stats.competitivenessChange >= 0 ? '+' : '' }}{{ stats.competitivenessChange }}%
-                </span>
+              <div>
+                <p class="metric-label">综合指数</p>
+                <p class="mt-2 text-4xl font-bold text-surface-900">{{ animatedCompetitiveness.toFixed(0) }}</p>
               </div>
-              <div class="mt-4 h-2 rounded-full bg-surface-200">
-                <div class="h-2 rounded-full bg-primary-600" :style="{ width: `${Math.min(100, stats.competitiveness)}%` }"></div>
+              <div class="mt-4 h-2 rounded-full bg-surface-200 overflow-hidden">
+                <div class="h-2 rounded-full bg-primary-600" :style="{ width: `${Math.min(100, animatedCompetitiveness)}%` }"></div>
               </div>
             </div>
 
@@ -196,24 +191,6 @@
             </div>
           </section>
 
-          <section class="rounded-[32px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-8">
-            <div>
-              <p class="metric-label">能力分析</p>
-              <h2 class="mt-2 text-2xl font-bold text-surface-900">{{ currentTrack.label }}</h2>
-            </div>
-
-            <div class="mt-6 grid gap-8 lg:grid-cols-2">
-              <div>
-                <p class="text-sm font-semibold text-surface-900">能力雷达</p>
-                <div ref="radarChartRef" class="mt-4 h-72 w-full"></div>
-              </div>
-              <div>
-                <p class="text-sm font-semibold text-surface-900">成长趋势</p>
-                <div ref="growthChartRef" class="mt-4 h-72 w-full"></div>
-              </div>
-            </div>
-          </section>
-
           <section class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <div class="surface-panel px-6 py-6">
               <p class="metric-label">最近活动</p>
@@ -235,16 +212,45 @@
             </div>
 
             <div class="surface-panel px-6 py-6">
-              <p class="metric-label">推荐课程</p>
-              <h2 class="mt-2 text-2xl font-bold text-surface-900">围绕短板的下一步建议</h2>
+              <p class="metric-label">快速入口</p>
+              <h2 class="mt-2 text-2xl font-bold text-surface-900">常用功能直达</h2>
               <div class="mt-6">
-                <div v-for="course in courses" :key="course.title" class="list-row">
-                  <div>
-                    <p class="text-sm font-semibold text-surface-900">{{ course.title }}</p>
-                    <p class="mt-1 text-sm leading-6 text-surface-500">{{ course.desc }}</p>
+                <router-link to="/job-requirements" class="list-row">
+                  <div class="flex gap-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-50">
+                      <iconify-icon icon="mdi:target" class="text-xl text-primary-700"></iconify-icon>
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-surface-900">岗位门槛</p>
+                      <p class="mt-1 text-sm leading-6 text-surface-500">查看目标岗位的招聘要求和能力门槛</p>
+                    </div>
                   </div>
-                  <button class="btn-tonal shrink-0" @click="$router.push('/roadmap')">开始学习</button>
-                </div>
+                  <iconify-icon icon="mdi:chevron-right" class="text-surface-400"></iconify-icon>
+                </router-link>
+                <router-link to="/roadmap" class="list-row">
+                  <div class="flex gap-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary-50">
+                      <iconify-icon icon="mdi:sign-direction" class="text-xl text-secondary-700"></iconify-icon>
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-surface-900">学习路径</p>
+                      <p class="mt-1 text-sm leading-6 text-surface-500">AI 生成个性化学习计划与任务</p>
+                    </div>
+                  </div>
+                  <iconify-icon icon="mdi:chevron-right" class="text-surface-400"></iconify-icon>
+                </router-link>
+                <router-link to="/questions" class="list-row">
+                  <div class="flex gap-4">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-50">
+                      <iconify-icon icon="mdi:head-question-outline" class="text-xl text-accent-600"></iconify-icon>
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-surface-900">题库练习</p>
+                      <p class="mt-1 text-sm leading-6 text-surface-500">按方向分类刷题并自动批改</p>
+                    </div>
+                  </div>
+                  <iconify-icon icon="mdi:chevron-right" class="text-surface-400"></iconify-icon>
+                </router-link>
               </div>
             </div>
           </section>
@@ -268,11 +274,34 @@
               </div>
             </section>
 
+            <template v-if="filteredDiagnosisHistory.length">
             <section class="metric-strip mt-6">
               <div v-for="metric in dashboardMetrics" :key="metric.label" class="metric-item">
                 <p class="metric-label">{{ metric.label }}</p>
                 <p class="metric-value">{{ metric.value }}</p>
                 <p class="mt-2 text-sm text-surface-500">{{ metric.desc }}</p>
+              </div>
+            </section>
+
+            <!-- 能力分析（从个人信息移过来） -->
+            <section class="rounded-[32px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-8 mt-6">
+              <div>
+                <p class="metric-label">能力分析</p>
+                <h2 class="mt-2 text-2xl font-bold text-surface-900">{{ currentTrack.label }}</h2>
+              </div>
+              <div class="mt-6 grid gap-8 lg:grid-cols-2">
+                <div>
+                  <p class="text-sm font-semibold text-surface-900">能力雷达</p>
+                  <div ref="radarChartRef" class="mt-4 h-64 w-full"></div>
+                  <div class="flex justify-center gap-5 mt-2 text-[11px] text-surface-400">
+                    <span class="flex items-center gap-1.5"><span class="w-5 border-t-2 border-[#315FD6] inline-block align-middle"></span> 我的得分</span>
+                    <span class="flex items-center gap-1.5"><span class="w-5 border-t-2 border-dashed border-[#17806B] inline-block align-middle"></span> 目标分</span>
+                  </div>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-surface-900">成长趋势</p>
+                  <div ref="growthChartRef" class="mt-4 h-72 w-full"></div>
+                </div>
               </div>
             </section>
 
@@ -305,10 +334,11 @@
 
             <!-- 诊断历史 -->
             <section v-if="diagnosisHistory.length" class="mt-10 rounded-[32px] bg-white px-6 py-8 md:px-8" style="border: 1px solid rgba(221, 227, 236, 0.6);">
-              <h2 class="text-xl font-bold text-surface-900">诊断历史</h2>
-              <p class="mt-1 text-sm leading-6 text-surface-500">最近几次能力诊断的得分和关键结论。</p>
+              <h2 class="text-xl font-bold text-surface-900">诊断历史 · {{ currentTrack.label }}</h2>
+              <p class="mt-1 text-sm leading-6 text-surface-500">最近几次{{ currentTrack.label }}方向的能力诊断得分和关键结论。</p>
+              <template v-if="filteredDiagnosisHistory.length">
               <div class="mt-5">
-                <div v-for="r in diagnosisHistory" :key="r.id" class="list-row">
+                <div v-for="r in filteredDiagnosisHistory" :key="r.id" class="list-row">
                   <div>
                     <div class="flex flex-wrap items-center gap-2">
                       <p class="text-sm font-semibold text-surface-900">综合匹配度 {{ r.overall_score }}%</p>
@@ -326,7 +356,20 @@
                   <router-link :to="`/diagnose/report/${r.id}`" class="btn-tonal shrink-0 text-xs">查看详情</router-link>
                 </div>
               </div>
+              </template>
+              <div v-else class="py-10 text-center">
+                <p class="text-sm text-surface-500">暂无{{ currentTrack.label }}方向的诊断记录</p>
+                <router-link to="/diagnose" class="btn-primary mt-4 inline-flex">前往诊断页面</router-link>
+              </div>
             </section>
+            </template>
+            <div v-else class="mt-8 py-16 text-center surface-subtle rounded-[32px]">
+              <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface-100 text-surface-400">
+                <iconify-icon icon="mdi:magnify-close" class="text-3xl"></iconify-icon>
+              </div>
+              <p class="mt-4 text-surface-500">暂无{{ currentTrack.label }}方向的诊断记录</p>
+              <router-link to="/diagnose" class="btn-primary mt-4 inline-flex">前往诊断页面</router-link>
+            </div>
           </template>
 
           <!-- 账号安全 Tab -->
@@ -475,7 +518,7 @@
                   <textarea v-model="fbForm.content" class="textarea-field" placeholder="请详细描述你的问题或建议..." rows="5"></textarea>
                 </div>
                 <p v-if="fbValidationMsg" class="text-sm text-accent-600">{{ fbValidationMsg }}</p>
-                <button class="btn-primary" :disabled="fbSubmitting || !fbForm.title.trim() || !fbForm.content.trim()" @click="submitFeedback">
+                <button class="btn-primary" :disabled="fbSubmitting" @click="submitFeedback">
                   <iconify-icon v-if="fbSubmitting" icon="mdi:loading" class="animate-spin"></iconify-icon>
                   {{ fbSubmitting ? '提交中...' : '提交反馈' }}
                 </button>
@@ -516,8 +559,8 @@
                   <p class="text-sm text-surface-500">暂无反馈记录</p>
                 </div>
                 <div v-else>
-                  <div v-for="fb in feedbacks" :key="fb.id" class="list-row cursor-pointer" @click="fb.showDetail = !fb.showDetail">
-                    <div class="flex-1">
+                  <div v-for="fb in feedbacks" :key="fb.id" class="list-row">
+                    <div class="flex-1 cursor-pointer" @click="fb.showDetail = !fb.showDetail">
                       <div class="flex flex-wrap items-center gap-2">
                         <p class="text-sm font-semibold text-surface-900">{{ fb.title }}</p>
                         <span class="info-tag">{{ fb.type }}</span>
@@ -532,6 +575,16 @@
                         </div>
                       </div>
                     </div>
+                    <button
+                      class="shrink-0 flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-surface-400 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-3"
+                      :disabled="deletingFeedbackId === fb.id"
+                      @click.stop="handleDeleteFeedback(fb.id)"
+                      title="删除反馈"
+                    >
+                      <iconify-icon v-if="deletingFeedbackId === fb.id" icon="mdi:loading" class="animate-spin" />
+                      <iconify-icon v-else icon="mdi:delete-outline" />
+                      删除
+                    </button>
                   </div>
 
                   <!-- 分页 -->
@@ -551,13 +604,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
 import { getProfile, updateProfile, uploadAvatar, sendBindCode, bindPhone, bindEmail, rebindPhone } from '@/api/auth'
-import { createFeedback, listMyFeedbacks } from '@/api/feedback'
-import { getTrainingStats, getPathProgress } from '@/api/dashboard'
-import { listReports } from '@/api/diagnosis'
+import { createFeedback, listMyFeedbacks, deleteFeedback } from '@/api/feedback'
+import { listReports, getReport } from '@/api/diagnosis'
+import { getRecords } from '@/api/interview'
+import { listPaths } from '@/api/learningPath'
+import { listDrafts } from '@/api/resume'
 import { useAuthStore } from '@/stores/auth'
 
 const BASE_URL = '/api'
@@ -605,13 +660,32 @@ const avatarSrc = computed(() => {
 })
 
 const stats = reactive({
-  competitiveness: 82.4,
-  competitivenessChange: 2.1,
-  resumeVersion: '4.2',
-  interviews: 28,
-  aiInterviews: 12,
-  rank: 'TOP 15%',
+  competitiveness: 0,
+  resumeVersion: '—',
+  aiInterviews: 0,
+  rank: '—',
 })
+
+// ── 综合指数数字滚动动画 ──
+const animatedCompetitiveness = ref(0)
+let animFrameId = null
+
+const animateCompetitiveness = (target) => {
+  if (animFrameId) cancelAnimationFrame(animFrameId)
+  const start = animatedCompetitiveness.value
+  const diff = target - start
+  if (Math.abs(diff) < 0.3) { animatedCompetitiveness.value = target; return }
+  const duration = 800
+  const startTime = performance.now()
+  const step = (now) => {
+    const p = Math.min((now - startTime) / duration, 1)
+    const eased = 1 - Math.pow(1 - p, 3)
+    animatedCompetitiveness.value = start + diff * eased
+    if (p < 1) animFrameId = requestAnimationFrame(step)
+    else animatedCompetitiveness.value = target
+  }
+  animFrameId = requestAnimationFrame(step)
+}
 
 const tracks = [
   {
@@ -643,40 +717,57 @@ const tracks = [
 const selectedTrack = ref('backend')
 const currentTrack = computed(() => tracks.find((item) => item.key === selectedTrack.value) || tracks[0])
 
-const activities = [
-  {
-    id: 1,
-    icon: 'mdi:file-certificate-outline',
-    iconBg: 'bg-primary-50',
-    iconColor: 'text-primary-700',
-    title: '完成《分布式事务》专项测评',
-    description: '得分 92/100，超过 95% 的同学，基础已经比较稳。',
-    time: '昨天 14:20',
-  },
-  {
-    id: 2,
-    icon: 'mdi:robot-outline',
-    iconBg: 'bg-secondary-50',
-    iconColor: 'text-secondary-700',
-    title: '完成一轮 AI 模拟面试',
-    description: '当前主要短板集中在表达颗粒度和系统设计展开方式。',
-    time: '2026-04-10',
-  },
-  {
-    id: 3,
-    icon: 'mdi:file-document-edit-outline',
-    iconBg: 'bg-accent-50',
-    iconColor: 'text-accent-600',
-    title: '生成简历 V4.2',
-    description: '最近一次修改已经同步到当前求职资料。',
-    time: '2026-04-09',
-  },
-]
+// 诊断结果按岗位筛选
+const trackPositionMap = { backend: '后端', frontend: '前端', algorithm: '算法', test: '测试' }
+const filteredDiagnosisHistory = computed(() => {
+  const keyword = trackPositionMap[selectedTrack.value] || ''
+  if (!keyword) return diagnosisHistory.value
+  return diagnosisHistory.value.filter(r => (r.target_position || '').includes(keyword))
+})
 
-const courses = [
-  { title: '分布式系统设计实战', desc: '适合继续补齐后端岗高频追问中的缓存、消息队列和一致性问题。' },
-  { title: '高并发系统优化', desc: '用更接近真实系统的场景训练你的工程判断和问题定位能力。' },
-]
+// 最近活动从 API 数据动态生成
+const activities = computed(() => {
+  const result = []
+  // 诊断记录
+  if (diagnosisHistory.value.length) {
+    const latest = diagnosisHistory.value[0]
+    result.push({
+      id: 'diag',
+      icon: 'mdi:file-certificate-outline',
+      iconBg: 'bg-primary-50',
+      iconColor: 'text-primary-700',
+      title: `完成${latest.target_position || ''}能力诊断`,
+      description: `综合匹配度 ${latest.overall_score}%，${latest.gap_count_critical || 0} 项关键缺口。`,
+      time: latest.created_at?.slice(0, 10) || '',
+    })
+  }
+  // 面试记录
+  if (stats.aiInterviews > 0) {
+    result.push({
+      id: 'interview',
+      icon: 'mdi:robot-outline',
+      iconBg: 'bg-secondary-50',
+      iconColor: 'text-secondary-700',
+      title: `完成 ${stats.aiInterviews} 轮 AI 模拟面试`,
+      description: '面试是检验准备效果的最佳方式，继续加油。',
+      time: '',
+    })
+  }
+  // 简历版本
+  if (stats.resumeVersion !== '—') {
+    result.push({
+      id: 'resume',
+      icon: 'mdi:file-document-edit-outline',
+      iconBg: 'bg-accent-50',
+      iconColor: 'text-accent-600',
+      title: `简历版本 ${stats.resumeVersion}`,
+      description: '最近一次修改已同步到当前求职资料。',
+      time: '',
+    })
+  }
+  return result.slice(0, 5)
+})
+
 
 const profileFields = computed(() => [
   { label: '学校', value: user.school || '未填写' },
@@ -783,6 +874,11 @@ const dashboardMetrics = ref([
   { label: '路径完成度', value: '—', desc: '学习路径中已完成的内容比例。' },
 ])
 
+const dimLabelLocal = (key) => {
+  const map = { computer_basic: '计算机基础', coding: '编码与框架', project: '项目经历', architecture: '系统架构', soft_skill: '表达与软技能' }
+  return map[key] || key
+}
+
 const dashboardActions = ref([
   { index: 1, title: '完成一次能力诊断', desc: '先看清差距，再投入针对性练习。', tag: '高优先级' },
   { index: 2, title: '把项目经历重写成面试叙述', desc: '确保能说清背景、动作、结果和指标。', tag: '本周' },
@@ -803,20 +899,126 @@ const loadDiagnosisHistory = async () => {
 
 const loadDashboard = async () => {
   try {
-    const [statsRes, progressRes] = await Promise.all([
-      getTrainingStats(),
-      getPathProgress(),
-      loadDiagnosisHistory(),
+    const [diagRes, interviewRes, pathRes, resumeRes] = await Promise.all([
+      listReports(),
+      getRecords(),
+      listPaths(),
+      listDrafts().catch(() => ({ data: [] })),
     ])
-    if (statsRes.code === 0 && statsRes.data) {
-      const s = statsRes.data
-      dashboardMetrics.value[0].value = s.completion_rate ? `${Math.round(s.completion_rate * 100)}%` : '—'
-      dashboardMetrics.value[1].value = s.mock_interview_count ? `${s.mock_interview_count} 次` : '—'
+
+    // ── 诊断匹配度 & 竞争力 ──
+    if (diagRes.code === 0 && diagRes.data?.length) {
+      diagnosisHistory.value = diagRes.data.slice(0, 10)
+      // 按当前选中岗位筛选最新诊断
+      const keyword = trackPositionMap[selectedTrack.value] || ''
+      const trackReports = keyword
+        ? diagRes.data.filter(r => (r.target_position || '').includes(keyword))
+        : diagRes.data
+      const latest = trackReports[0]
+      if (latest?.overall_score != null) {
+        dashboardMetrics.value[0].value = `${latest.overall_score}%`
+        stats.competitiveness = latest.overall_score
+      } else {
+        dashboardMetrics.value[0].value = '—'
+        stats.competitiveness = 0
+      }
+      stats.competitivenessChange = 0
+      if (trackReports.length >= 2 && trackReports[1].overall_score != null) {
+        stats.competitivenessChange = Math.round((trackReports[0].overall_score - trackReports[1].overall_score) * 10) / 10
+      }
     }
-    if (progressRes.code === 0 && progressRes.data) {
-      const p = progressRes.data
-      dashboardMetrics.value[2].value = p.progress_pct ? `${p.progress_pct}%` : '—'
+
+    // ── 面试记录 & 评分 ──
+    let interviewRecords = []
+    if (interviewRes.code === 0 && interviewRes.data?.records) {
+      interviewRecords = interviewRes.data.records
+    } else if (Array.isArray(interviewRes)) {
+      interviewRecords = interviewRes
+    } else if (interviewRes.data && Array.isArray(interviewRes.data)) {
+      interviewRecords = interviewRes.data
     }
+    stats.aiInterviews = interviewRecords.length
+    if (interviewRecords.length) {
+      const latest = interviewRecords[0]
+      const score = latest.overall_score ?? latest.score
+      if (score != null) {
+        dashboardMetrics.value[1].value = `${score} 分`
+      }
+    }
+
+    // ── 学习路径完成度 ──
+    if (pathRes.code === 0 && pathRes.data?.length) {
+      const path = pathRes.data[0]
+      if (path.tasks?.length) {
+        const done = path.tasks.filter(t => t.is_completed).length
+        dashboardMetrics.value[2].value = `${Math.round((done / path.tasks.length) * 100)}%`
+      }
+    }
+
+    // ── 简历版本 ──
+    const drafts = resumeRes.code === 0 ? (resumeRes.data || resumeRes) : (Array.isArray(resumeRes) ? resumeRes : [])
+    if (Array.isArray(drafts) && drafts.length) {
+      stats.resumeVersion = `V${drafts.length}.0`
+    }
+
+    // ── 排名估算 ──
+    if (stats.competitiveness >= 85) stats.rank = 'TOP 10%'
+    else if (stats.competitiveness >= 75) stats.rank = 'TOP 20%'
+    else if (stats.competitiveness >= 65) stats.rank = 'TOP 35%'
+    else if (stats.competitiveness >= 50) stats.rank = 'TOP 50%'
+    else stats.rank = '待提升'
+
+    // ── 动态生成行动建议 ──
+    const actions = []
+    const hasDiagnosis = diagRes.code === 0 && diagRes.data?.length
+    const hasInterviews = interviewRecords.length > 0
+    const hasPaths = pathRes.code === 0 && pathRes.data?.length
+    const latestDiag = hasDiagnosis ? diagRes.data[0] : null
+    const highPriorityItems = latestDiag?.improvement_plan?.filter(p => p.priority === 'high') || []
+
+    if (!hasDiagnosis) {
+      actions.push({ index: 1, title: '完成一次能力诊断', desc: '先看清差距，再投入针对性练习。', tag: '高优先级' })
+    } else if (stats.competitiveness < 70 && highPriorityItems.length) {
+      const top = highPriorityItems[0]
+      actions.push({ index: 1, title: `优先补强：${dimLabelLocal(top.dimension)}`, desc: top.suggestion || '该维度差距最大，优先补齐收益最高。', tag: '高优先级' })
+      if (highPriorityItems.length > 1) {
+        const second = highPriorityItems[1]
+        actions.push({ index: 2, title: `其次补强：${dimLabelLocal(second.dimension)}`, desc: second.suggestion || '次要短板，可在主项完成后推进。', tag: '本周' })
+      }
+    } else if (stats.competitiveness >= 70) {
+      actions.push({ index: 1, title: '保持当前节奏', desc: '综合匹配度已进入良好区间，继续维持练习频率。', tag: '建议' })
+    }
+
+    if (!hasInterviews) {
+      actions.push({ index: actions.length + 1, title: '完成一轮 AI 模拟面试', desc: '检验学习成果，获得针对性反馈。', tag: '本周' })
+    } else if (stats.aiInterviews < 3) {
+      actions.push({ index: actions.length + 1, title: '再多做几轮模拟面试', desc: '面试是检验准备效果的最佳方式，建议累计 5 轮以上。', tag: '建议' })
+    }
+
+    if (!hasPaths && hasDiagnosis) {
+      actions.push({ index: actions.length + 1, title: '生成一份学习路径', desc: '基于诊断结果，AI 为你定制专属学习计划。', tag: '建议' })
+    }
+
+    // 确保至少有三条
+    if (actions.length < 3) {
+      const defaults = [
+        { title: '把项目经历重写成面试叙述', desc: '确保能说清背景、动作、结果和指标。', tag: '建议' },
+        { title: '在题库中刷 5 道薄弱方向的题', desc: '用针对性练习巩固知识盲区。', tag: '建议' },
+        { title: '更新简历并让 AI 优化表达', desc: '简历是拿到面试的第一关，值得持续打磨。', tag: '建议' },
+      ]
+      for (const d of defaults) {
+        if (actions.length >= 3) break
+        if (!actions.some(a => a.title === d.title)) {
+          actions.push({ index: actions.length + 1, ...d })
+        }
+      }
+    }
+
+    dashboardActions.value = actions.slice(0, 3)
+
+    await nextTick()
+    initRadarChart()
+    initGrowthChart()
   } catch {}
 }
 
@@ -833,6 +1035,7 @@ const fbSubmitting = ref(false)
 const fbMsg = ref('')
 const fbValidationMsg = ref('')
 const feedbacks = ref([])
+const deletingFeedbackId = ref(null)
 const fbLoading = ref(false)
 const fbPage = ref(1)
 const fbTotal = ref(0)
@@ -841,11 +1044,11 @@ const fbFilter = reactive({ type: '', status: '' })
 const submitFeedback = async () => {
   fbValidationMsg.value = ''
   if (!fbForm.title.trim()) {
-    fbValidationMsg.value = '请填写反馈标题。'
+    alert('请填写反馈标题')
     return
   }
   if (!fbForm.content.trim()) {
-    fbValidationMsg.value = '请填写反馈内容。'
+    alert('请填写反馈内容')
     return
   }
   fbSubmitting.value = true
@@ -869,6 +1072,25 @@ const submitFeedback = async () => {
     fbMsg.value = '提交失败，请稍后重试'
   } finally {
     fbSubmitting.value = false
+  }
+}
+
+const handleDeleteFeedback = async (id) => {
+  if (!confirm('确定要删除这条反馈吗？此操作不可撤销。')) return
+  deletingFeedbackId.value = id
+  try {
+    const res = await deleteFeedback(id)
+    if (res.code === 0) {
+      feedbacks.value = feedbacks.value.filter(f => f.id !== id)
+      fbTotal.value = Math.max(0, fbTotal.value - 1)
+    } else {
+      alert(res.message || '删除失败')
+    }
+  } catch (e) {
+    const msg = e?.response?.data?.detail || '删除失败，请检查网络'
+    alert(msg)
+  } finally {
+    deletingFeedbackId.value = null
   }
 }
 
@@ -1032,21 +1254,49 @@ const statusLabel = (s) => {
 
 let chartPalette = { primary: '#315FD6', border: '#DDE3EC', text: '#64748B' }
 
-const initRadarChart = () => {
+const dimNameMap = { computer_basic: '计算机基础', coding: '编码与框架', project: '项目经历', architecture: '系统架构', soft_skill: '表达与软技能' }
+
+const radarReportDetail = ref(null) // 最新诊断报告详情（含 details）
+
+const initRadarChart = async () => {
   if (!radarChartRef.value) return
+
+  // 获取当前筛选方向最新报告的详情（含 details）
+  const summary = filteredDiagnosisHistory.value[0]
+  if (summary?.id) {
+    try {
+      const res = await getReport(summary.id)
+      if (res.code === 0 && res.data) {
+        radarReportDetail.value = res.data
+      }
+    } catch { radarReportDetail.value = null }
+  } else {
+    radarReportDetail.value = null
+  }
+
+  const details = radarReportDetail.value?.details
+  const dimKeys = ['computer_basic', 'coding', 'project', 'architecture', 'soft_skill']
+  let indicators = dimKeys.map(k => ({ name: dimNameMap[k] || k, max: 10 }))
+  let userValues = dimKeys.map(() => 0)
+  let targetValues = dimKeys.map(() => 0)
+
+  if (details?.length) {
+    userValues = dimKeys.map(dim => {
+      const items = details.filter(d => d.dimension === dim)
+      return items.length ? +(items.reduce((s, i) => s + i.user_score, 0) / items.length).toFixed(1) : 0
+    })
+    targetValues = dimKeys.map(dim => {
+      const items = details.filter(d => d.dimension === dim)
+      return items.length ? +(items.reduce((s, i) => s + i.target_score, 0) / items.length).toFixed(1) : 0
+    })
+  }
+
   radarChart?.dispose()
   radarChart = echarts.init(radarChartRef.value)
   radarChart.setOption({
     radar: {
-      indicator: [
-        { name: '硬核广度', max: 100 },
-        { name: '底层深度', max: 100 },
-        { name: '工程实战', max: 100 },
-        { name: '算法能力', max: 100 },
-        { name: '逻辑表达', max: 100 },
-      ],
-      shape: 'circle',
-      splitNumber: 4,
+      indicator: indicators,
+      shape: 'circle', splitNumber: 4,
       axisName: { color: chartPalette.text, fontSize: 11 },
       splitLine: { lineStyle: { color: chartPalette.border } },
       axisLine: { lineStyle: { color: chartPalette.border } },
@@ -1054,12 +1304,10 @@ const initRadarChart = () => {
     },
     series: [{
       type: 'radar',
-      data: [{
-        value: currentTrack.value.radar,
-        itemStyle: { color: chartPalette.primary },
-        lineStyle: { color: chartPalette.primary, width: 2.2 },
-        areaStyle: { color: 'rgba(49, 95, 214, 0.12)' },
-      }],
+      data: [
+        { value: userValues, name: '我的得分', itemStyle: { color: chartPalette.primary }, lineStyle: { color: chartPalette.primary, width: 2.2 }, areaStyle: { color: 'rgba(49, 95, 214, 0.12)' } },
+        { value: targetValues, name: '目标分', itemStyle: { color: '#17806B' }, lineStyle: { color: '#17806B', width: 2, type: 'dashed' }, areaStyle: { color: 'rgba(23, 128, 107, 0.06)' } },
+      ],
     }],
   })
 }
@@ -1068,17 +1316,32 @@ const initGrowthChart = () => {
   if (!growthChartRef.value) return
   growthChart?.dispose()
   growthChart = echarts.init(growthChartRef.value)
+
+  // 数据来源：诊断历史报告的综合匹配度（按时间升序）
+  let data = []
+  let labels = []
+  if (filteredDiagnosisHistory.value.length) {
+    const reversed = [...filteredDiagnosisHistory.value].reverse()
+    data = reversed.map(r => r.overall_score || 0)
+    labels = reversed.map(r => r.created_at ? r.created_at.slice(5, 10) : '')
+  }
+  if (!data.length) {
+    data = [0]
+    labels = ['暂无数据']
+  }
+
   growthChart.setOption({
     grid: { top: 20, right: 16, bottom: 32, left: 42 },
     xAxis: {
       type: 'category',
-      data: ['03/12', '03/18', '03/24', '03/30', '04/05', '04/12'],
+      data: labels,
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: { color: chartPalette.text, fontSize: 11 },
     },
     yAxis: {
       type: 'value',
+      min: 0, max: 100,
       splitLine: { lineStyle: { color: chartPalette.border, type: 'dashed' } },
       axisLabel: { color: chartPalette.text, fontSize: 11 },
     },
@@ -1086,7 +1349,7 @@ const initGrowthChart = () => {
       type: 'line',
       smooth: true,
       symbolSize: 8,
-      data: currentTrack.value.growth,
+      data,
       itemStyle: { color: chartPalette.primary },
       lineStyle: { color: chartPalette.primary, width: 2.5 },
       areaStyle: {
@@ -1119,8 +1382,47 @@ watch(() => [fbFilter.type, fbFilter.status], () => {
   if (profileTab.value === 'feedback') loadFeedbacks()
 })
 
+// 切换岗位时重新计算综合指数
+const updateCompetitivenessForTrack = () => {
+  const keyword = trackPositionMap[selectedTrack.value] || ''
+  const trackReports = keyword
+    ? diagnosisHistory.value.filter(r => (r.target_position || '').includes(keyword))
+    : diagnosisHistory.value
+  const latest = trackReports[0]
+  if (latest?.overall_score != null) {
+    stats.competitiveness = latest.overall_score
+    stats.rank = latest.overall_score >= 85 ? 'TOP 10%' : latest.overall_score >= 75 ? 'TOP 20%' : latest.overall_score >= 65 ? 'TOP 35%' : latest.overall_score >= 50 ? 'TOP 50%' : '待提升'
+    dashboardMetrics.value[0].value = `${latest.overall_score}%`
+  } else {
+    stats.competitiveness = 0
+    stats.rank = '—'
+    dashboardMetrics.value[0].value = '—'
+  }
+}
+
+watch(selectedTrack, () => {
+  updateCompetitivenessForTrack()
+})
+
+// 当诊断数据从无到有时，等 DOM 挂载后初始化图表
+watch(() => filteredDiagnosisHistory.value.length, (len) => {
+  if (len > 0) {
+    nextTick(() => {
+      initRadarChart()
+      initGrowthChart()
+    })
+  }
+})
+
+watch(() => stats.competitiveness, (val) => {
+  animateCompetitiveness(val)
+})
+
 watch(profileTab, (tab) => {
   if (tab === 'feedback') loadFeedbacks()
+  if (tab === 'dashboard') {
+    nextTick(() => { initRadarChart(); initGrowthChart() })
+  }
 })
 
 const handleVisibilityChange = () => {
@@ -1131,8 +1433,7 @@ const handleVisibilityChange = () => {
 
 onMounted(async () => {
   await loadProfile()
-  initRadarChart()
-  initGrowthChart()
+  loadDashboard()  // 进入个人中心即拉取最新数据
   window.addEventListener('resize', resizeCharts)
   document.addEventListener('visibilitychange', handleVisibilityChange)
 })
