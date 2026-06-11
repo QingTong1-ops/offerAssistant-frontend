@@ -126,17 +126,6 @@
                 <p class="metric-label">资料信息</p>
                 <h2 class="mt-2 text-2xl font-bold text-surface-900">个人档案</h2>
               </div>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  v-for="track in tracks"
-                  :key="track.label"
-                  class="rounded-full px-4 py-2 text-sm font-medium transition-colors"
-                  :class="selectedTrack === track.key ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'"
-                  @click="selectedTrack = track.key"
-                >
-                  {{ track.label }}
-                </button>
-              </div>
             </div>
 
             <div v-if="editing" class="grid gap-4 pt-6 md:grid-cols-2">
@@ -254,7 +243,7 @@
                     <p class="text-sm font-semibold text-surface-900">{{ course.title }}</p>
                     <p class="mt-1 text-sm leading-6 text-surface-500">{{ course.desc }}</p>
                   </div>
-                  <button class="btn-tonal shrink-0">开始学习</button>
+                  <button class="btn-tonal shrink-0" @click="$router.push('/roadmap')">开始学习</button>
                 </div>
               </div>
             </div>
@@ -263,7 +252,23 @@
 
           <!-- 求职看板 Tab -->
           <template v-if="profileTab === 'dashboard'">
-            <section class="metric-strip">
+            <!-- 诊断结果分类筛选 -->
+            <section class="surface-panel px-6 py-5">
+              <p class="text-sm font-semibold text-surface-900 mb-3">诊断结果分类筛选</p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  v-for="track in tracks"
+                  :key="track.label"
+                  class="rounded-full px-4 py-2 text-sm font-medium transition-colors"
+                  :class="selectedTrack === track.key ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-600 hover:bg-surface-200'"
+                  @click="selectedTrack = track.key"
+                >
+                  {{ track.label }}
+                </button>
+              </div>
+            </section>
+
+            <section class="metric-strip mt-6">
               <div v-for="metric in dashboardMetrics" :key="metric.label" class="metric-item">
                 <p class="metric-label">{{ metric.label }}</p>
                 <p class="metric-value">{{ metric.value }}</p>
@@ -469,6 +474,7 @@
                   <label class="mb-2 block text-sm font-medium text-surface-700">详细描述</label>
                   <textarea v-model="fbForm.content" class="textarea-field" placeholder="请详细描述你的问题或建议..." rows="5"></textarea>
                 </div>
+                <p v-if="fbValidationMsg" class="text-sm text-accent-600">{{ fbValidationMsg }}</p>
                 <button class="btn-primary" :disabled="fbSubmitting || !fbForm.title.trim() || !fbForm.content.trim()" @click="submitFeedback">
                   <iconify-icon v-if="fbSubmitting" icon="mdi:loading" class="animate-spin"></iconify-icon>
                   {{ fbSubmitting ? '提交中...' : '提交反馈' }}
@@ -627,10 +633,10 @@ const tracks = [
     growth: [55, 58, 63, 69, 73, 76],
   },
   {
-    key: 'product',
-    label: '产品经理',
-    radar: [70, 65, 74, 80, 88],
-    growth: [60, 63, 66, 70, 75, 78],
+    key: 'test',
+    label: '测试开发',
+    radar: [72, 68, 75, 78, 82],
+    growth: [62, 65, 68, 72, 76, 80],
   },
 ]
 
@@ -825,6 +831,7 @@ const feedbackTypes = [
 const fbForm = reactive({ type: 'bug', title: '', content: '' })
 const fbSubmitting = ref(false)
 const fbMsg = ref('')
+const fbValidationMsg = ref('')
 const feedbacks = ref([])
 const fbLoading = ref(false)
 const fbPage = ref(1)
@@ -832,7 +839,15 @@ const fbTotal = ref(0)
 const fbFilter = reactive({ type: '', status: '' })
 
 const submitFeedback = async () => {
-  if (!fbForm.title.trim() || !fbForm.content.trim()) return
+  fbValidationMsg.value = ''
+  if (!fbForm.title.trim()) {
+    fbValidationMsg.value = '请填写反馈标题。'
+    return
+  }
+  if (!fbForm.content.trim()) {
+    fbValidationMsg.value = '请填写反馈内容。'
+    return
+  }
   fbSubmitting.value = true
   fbMsg.value = ''
   try {
@@ -1094,6 +1109,11 @@ watch(selectedTrack, () => {
   initGrowthChart()
 })
 
+watch(() => [fbForm.title, fbForm.content], () => {
+  fbValidationMsg.value = ''
+  fbMsg.value = ''
+})
+
 watch(() => [fbFilter.type, fbFilter.status], () => {
   fbPage.value = 1
   if (profileTab.value === 'feedback') loadFeedbacks()
@@ -1103,15 +1123,23 @@ watch(profileTab, (tab) => {
   if (tab === 'feedback') loadFeedbacks()
 })
 
+const handleVisibilityChange = () => {
+  if (document.visibilityState === 'visible') {
+    requestAnimationFrame(() => resizeCharts())
+  }
+}
+
 onMounted(async () => {
   await loadProfile()
   initRadarChart()
   initGrowthChart()
   window.addEventListener('resize', resizeCharts)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', resizeCharts)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
   radarChart?.dispose()
   growthChart?.dispose()
   if (bindEmailTimer) clearInterval(bindEmailTimer)

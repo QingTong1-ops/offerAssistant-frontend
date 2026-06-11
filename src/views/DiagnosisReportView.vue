@@ -209,13 +209,21 @@ watch(() => route.params.id, () => {
   if (route.params.id) loadReport()
 })
 
+const handleVisibilityChange = () => {
+  if (document.visibilityState === 'visible') {
+    requestAnimationFrame(() => resizeCharts())
+  }
+}
+
 onMounted(() => {
   loadReport()
   window.addEventListener('resize', resizeCharts)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onUnmounted(() => {
   radarChart?.dispose()
   window.removeEventListener('resize', resizeCharts)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 </script>
