@@ -381,7 +381,7 @@
               </thead>
               <tbody>
                 <template v-for="p in communityPostList" :key="p.id">
-                  <tr :class="{ 'row-pinned': p.is_pinned, 'row-expanded': expandedPostId === p.id }">
+                  <tr :class="{ 'row-pinned': p.is_pinned, 'row-expanded': expandedPostId === p.id, 'row-deleted': p.is_deleted }">
                     <td>
                       <button
                         class="act expand-btn"
@@ -409,7 +409,12 @@
                     <td><span class="tag soft">{{ p.category_name || '-' }}</span></td>
                     <td class="muted lg text-center">{{ p.comment_count ?? 0 }}</td>
                     <td>
-                      <span class="status-dot green"></span><span class="text-xs">正常</span>
+                      <template v-if="p.is_deleted">
+                        <span class="status-dot red"></span><span class="text-xs" style="color:#dc2626;">已删除</span>
+                      </template>
+                      <template v-else>
+                        <span class="status-dot green"></span><span class="text-xs">正常</span>
+                      </template>
                     </td>
                     <td class="muted text-xs">{{ formatDate(p.created_at) }}</td>
                     <td>
@@ -1164,8 +1169,16 @@ const confirmDeleteRequirement = (r) => {
 }
 const executeDelete = async () => {
   deleting.value = true
-  try { if (pendingDelete) await pendingDelete() } catch {}
-  finally { deleting.value = false; showDeleteDialog.value = false; pendingDelete = null }
+  try {
+    if (pendingDelete) await pendingDelete()
+  } catch (e) {
+    console.error('删除失败:', e)
+    showToast('删除失败，请检查网络或权限', 'error')
+  } finally {
+    deleting.value = false
+    showDeleteDialog.value = false
+    pendingDelete = null
+  }
 }
 
 // ── Requirements ──
@@ -1403,10 +1416,21 @@ const handleDeleteCategory = async (id) => {
   catch { showToast('删除失败', 'error') }
 }
 
+// ── 管理员删除帖子追踪（sessionStorage，不改后端）──
+const getDeletedPostIds = () => {
+  try { return new Set(JSON.parse(sessionStorage.getItem('admin_deleted_posts') || '[]')) }
+  catch { return new Set() }
+}
+const markPostDeleted = (id) => {
+  const ids = getDeletedPostIds()
+  ids.add(id)
+  try { sessionStorage.setItem('admin_deleted_posts', JSON.stringify([...ids])) } catch {}
+}
+
 const loadCommunityPosts = async () => {
   loadingCommunityPosts.value = true
   try {
-    // 后端 size 上限 100，分批次拉取全部帖子
+    const deletedIds = getDeletedPostIds()
     let allItems = []
     let page = 1
     const pageSize = 100
@@ -1415,12 +1439,13 @@ const loadCommunityPosts = async () => {
       const payload = res.data || res
       const batch = Array.isArray(payload) ? payload : (payload?.items || payload?.records || [])
       if (!batch.length) break
-      allItems.push(...batch)
+      // 过滤掉 admin 已手动删除的帖子
+      const filtered = batch.filter(p => !deletedIds.has(p.id))
+      allItems.push(...filtered)
       if (batch.length < pageSize) break
       page++
     }
     allCommunityPosts.value = allItems
-    console.log('社区帖子加载完成:', allItems.length, '条')
   } catch (e) { console.error('加载帖子失败', e); allCommunityPosts.value = [] }
   finally { loadingCommunityPosts.value = false }
 }
@@ -1454,8 +1479,20 @@ const confirmDeleteCommunityPost = (p) => {
 }
 
 const handleDeleteCommunityPost = async (id) => {
-  try { await adminDeletePost(id, { reason: '管理员删除' }); showToast('帖子已删除'); allCommunityPosts.value = allCommunityPosts.value.filter(p => p.id !== id) }
-  catch { showToast('删除失败', 'error') }
+  try {
+    const res = await adminDeletePost(id, { reason: '管理员删除' })
+    if (res && res.code === 0) {
+      showToast('帖子已删除')
+      // 记录到 sessionStorage + 从列表中移除
+      markPostDeleted(id)
+      allCommunityPosts.value = allCommunityPosts.value.filter(p => p.id !== id)
+    } else {
+      throw new Error(res?.message || '未知错误')
+    }
+  } catch (e) {
+    console.error('管理员删帖失败:', e)
+    throw e
+  }
 }
 
 // ═══════════ Feedback ═══════════

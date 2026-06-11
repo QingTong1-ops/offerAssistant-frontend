@@ -63,23 +63,7 @@
             </div>
           </div>
 
-          <!-- 推荐学习资源 -->
-          <div class="surface-panel px-5 py-5">
-            <div class="flex items-center justify-between">
-              <p class="text-sm font-semibold text-surface-900">推荐资源</p>
-              <button class="text-xs text-primary-600 hover:text-primary-700" @click="loadRecommendResources">刷新</button>
-            </div>
-            <div class="section-divider mt-4 pt-4">
-              <div v-if="recommendedResources.length" class="space-y-3">
-                <div v-for="res in recommendedResources" :key="res.title" class="rounded-xl bg-surface-50 px-3 py-3">
-                  <p class="text-sm font-medium text-surface-800">{{ res.title }}</p>
-                  <p class="mt-1 text-xs text-surface-500">{{ res.direction }} · {{ res.topic }}</p>
-                </div>
-              </div>
-              <p v-else class="text-xs text-surface-400">暂无推荐，完成诊断后可获取个性化推荐。</p>
-            </div>
-          </div>
-        </aside>
+          </aside>
 
         <div class="space-y-6">
           <section class="rounded-[32px] border border-surface-200 bg-white px-6 py-6 md:px-8 md:py-8">
@@ -268,7 +252,7 @@ const categories = ref([
   { id: 1, name: '后端开发', icon: 'mdi:server-outline', iconBg: 'bg-primary-50', iconColor: 'text-primary-700', count: 0 },
   { id: 2, name: '前端开发', icon: 'mdi:code-braces', iconBg: 'bg-secondary-50', iconColor: 'text-secondary-700', count: 0 },
   { id: 3, name: '算法工程', icon: 'mdi:brain', iconBg: 'bg-accent-50', iconColor: 'text-accent-600', count: 0 },
-  { id: 4, name: '通用', icon: 'mdi:book-open-variant', iconBg: 'bg-surface-100', iconColor: 'text-surface-700', count: 0 },
+  { id: 4, name: '运维测试', icon: 'mdi:test-tube', iconBg: 'bg-rose-50', iconColor: 'text-rose-600', count: 0 },
 ])
 
 const apiPaths = ref([])
@@ -297,6 +281,7 @@ function mapDirectionToCat(dir) {
   if (dir?.includes('后端')) return 1
   if (dir?.includes('前端')) return 2
   if (dir?.includes('算法')) return 3
+  if (dir?.includes('运维') || dir?.includes('测试')) return 4
   return 4
 }
 
@@ -395,7 +380,7 @@ const handleGenerate = async () => {
 
 // 加载学习资源
 const loadResources = async () => {
-  const directionMap = { 1: '后端', 2: '前端', 3: '算法', 4: '' }
+  const directionMap = { 1: '后端', 2: '前端', 3: '算法', 4: '运维测试' }
   const direction = directionMap[currentCategory.value] || ''
   try {
     const res = await listResources({ direction: direction || undefined })
