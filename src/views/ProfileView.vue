@@ -549,7 +549,7 @@
                     <option value="declined">已拒绝</option>
                   </select>
                 </div>
-              </div>
+             </div>
 
               <div class="section-divider mt-6 pt-6">
                 <div v-if="fbLoading" class="py-10 text-center">
@@ -559,8 +559,8 @@
                   <p class="text-sm text-surface-500">暂无反馈记录</p>
                 </div>
                 <div v-else>
-                  <div v-for="fb in feedbacks" :key="fb.id" class="list-row">
-                    <div class="flex-1 cursor-pointer" @click="fb.showDetail = !fb.showDetail">
+                  <div v-for="fb in feedbacks" :key="fb.id" class="list-row cursor-pointer" @click="fb.showDetail = !fb.showDetail">
+                    <div class="flex-1">
                       <div class="flex flex-wrap items-center gap-2">
                         <p class="text-sm font-semibold text-surface-900">{{ fb.title }}</p>
                         <span class="info-tag">{{ fb.type }}</span>
@@ -575,7 +575,7 @@
                         </div>
                       </div>
                     </div>
-                    <button
+                     <button
                       class="shrink-0 flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-surface-400 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-3"
                       :disabled="deletingFeedbackId === fb.id"
                       @click.stop="handleDeleteFeedback(fb.id)"

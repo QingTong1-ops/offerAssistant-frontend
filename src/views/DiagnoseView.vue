@@ -499,14 +499,18 @@ const generatingPath = ref(false)
 const handleGeneratePath = async () => {
   generatingPath.value = true
   try {
-    const res = await generatePath(reportData.value?.id)
+    const res = await generatePath(reportData.value?.id, true)
     if (res.code === 0) {
       alert('学习路径已生成，可前往学习路径页面查看。')
     } else {
       alert(res.message || '生成失败，请先完成诊断')
     }
-  } catch {
-    alert('生成失败，请检查网络连接')
+  } catch (err) {
+    // 超时或网络错误 — 后端可能仍在处理
+    const isTimeout = err?.code === 'ECONNABORTED'
+    alert(isTimeout
+      ? 'AI 生成耗时较长，正在后台处理中，请稍后前往学习路径页面查看。'
+      : '生成失败，请检查网络连接')
   } finally {
     generatingPath.value = false
   }
