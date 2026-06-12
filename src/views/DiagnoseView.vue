@@ -499,7 +499,7 @@ const generatingPath = ref(false)
 const handleGeneratePath = async () => {
   generatingPath.value = true
   try {
-    const res = await generatePath(reportData.value?.id, true)
+    const res = await generatePath(reportData.value?.id)
     if (res.code === 0) {
       alert('学习路径已生成，可前往学习路径页面查看。')
     } else {

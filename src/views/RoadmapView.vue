@@ -105,9 +105,19 @@
                     <p class="mt-2 text-sm text-surface-500">{{ roadmap.modules }} 个任务</p>
                   </div>
                 </div>
-                <div class="mt-4 flex items-center gap-2 text-xs text-surface-400">
-                  <iconify-icon icon="mdi:information-outline" class="text-sm" />
-                  <span>点击查看路径详情与任务列表</span>
+                <div class="mt-4 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-xs text-surface-400">
+                    <iconify-icon icon="mdi:information-outline" class="text-sm" />
+                    <span>点击查看路径详情与任务列表</span>
+                  </div>
+                  <button
+                    class="flex items-center gap-1 rounded-[14px] px-3 py-1.5 text-xs font-medium text-surface-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                    title="删除路径"
+                    @click.stop="handleDeletePath(roadmap)"
+                  >
+                    <iconify-icon icon="mdi:delete-outline" class="text-sm" />
+                    删除
+                  </button>
                 </div>
               </article>
 
@@ -237,6 +247,12 @@
 
         <!-- 可滚动内容 -->
         <div class="overflow-y-auto flex-1">
+          <div v-if="loadingPathDetail" class="py-16 text-center">
+            <iconify-icon icon="mdi:loading" class="animate-spin text-2xl text-primary-500"></iconify-icon>
+            <p class="mt-3 text-sm text-surface-500">加载路径详情...</p>
+          </div>
+
+          <template v-if="!loadingPathDetail">
           <!-- 进度概览 -->
           <div class="mt-5 mx-6 bg-surface-50 border border-surface-200 px-5 py-4">
             <div class="flex items-center gap-6">
@@ -278,6 +294,10 @@
                     {{ task.title }}
                   </span>
                   <p v-if="task.description" class="mt-0.5 text-xs text-surface-400">{{ task.description }}</p>
+                  <p v-if="task.resource_ids" class="mt-1 text-xs text-primary-500">
+                    <iconify-icon icon="mdi:link-variant" class="text-xs mr-0.5 inline"></iconify-icon>
+                    关联资源: {{ task.resource_ids }}
+                  </p>
                 </div>
                 <span v-if="task.week" class="ml-auto text-xs text-surface-400 shrink-0">第{{ task.week }}周</span>
                 <span v-if="!task.is_completed" class="hidden items-center gap-1 text-[11px] text-primary-500 shrink-0 group-hover:flex">
@@ -298,6 +318,7 @@
               · 最近更新 {{ selectedPath.updateTime }}
             </p>
           </div>
+          </template>
         </div>
       </div>
     </div>
@@ -307,7 +328,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import NavBar from '@/components/NavBar.vue'
-import { listPaths, completeTask, generatePath, listResources, recommendResources } from '@/api/learningPath'
+import { listPaths, getPath, completeTask, deletePath, generatePath, listResources, recommendResources } from '@/api/learningPath'
 import { listReports } from '@/api/diagnosis'
 
 const currentCategory = ref(1)
@@ -323,10 +344,42 @@ const showPathDialog = ref(false)
 const selectedPath = ref(null)
 const showResourceModal = ref(false)
 const loadingResources = ref(false)
+const loadingPathDetail = ref(false)
 
-const openPathDialog = (roadmap) => {
-  selectedPath.value = roadmap
+/** 将 getPath API 返回的路径详情转为弹窗/列表使用的结构 */
+const mapPathDetail = (p) => ({
+  id: p.id,
+  title: p.title,
+  description: p.description || '',
+  level: p.path_type === 'main' ? '主路径' : '备选',
+  duration: `${p.total_weeks || 4} 周`,
+  totalWeeks: p.total_weeks || 4,
+  goal: p.path_type === 'main' ? '求职冲刺' : '技能提升',
+  modules: p.tasks ? p.tasks.length : 0,
+  tasks: (p.tasks || []).map(t => ({
+    id: t.id,
+    week: t.week_number,
+    title: t.title,
+    description: t.description,
+    is_completed: t.is_completed,
+    resource_ids: t.resource_ids || '',
+  })),
+  updateTime: p.created_at ? p.created_at.slice(0, 10) : '',
+  totalTasks: p.tasks ? p.tasks.length : 0,
+})
+
+const openPathDialog = async (roadmap) => {
   showPathDialog.value = true
+  selectedPath.value = roadmap
+  loadingPathDetail.value = true
+  try {
+    const res = await getPath(roadmap.id)
+    if (res.code === 0 && res.data) {
+      selectedPath.value = mapPathDetail(res.data)
+    }
+  } catch { /* ignore */ } finally {
+    loadingPathDetail.value = false
+  }
 }
 
 const closePathDialog = () => {
@@ -453,17 +506,36 @@ const handleCompleteTask = async (pathId, taskId) => {
   try {
     const res = await completeTask(pathId, taskId)
     if (res.code === 0) {
-      // 刷新列表以更新状态
-      await loadData()
-      // 如果当前弹窗打开中，同步更新弹窗内的路径数据
-      if (showPathDialog.value && selectedPath.value) {
-        const updated = roadmaps.value.find(r => r.id === selectedPath.value.id)
-        if (updated) selectedPath.value = updated
-      }
+      try {
+        const detail = await getPath(pathId)
+        if (detail.code === 0 && detail.data) {
+          const mapped = mapPathDetail(detail.data)
+          if (showPathDialog.value && selectedPath.value?.id === pathId) {
+            selectedPath.value = mapped
+          }
+          const idx = apiPaths.value.findIndex(p => p.id === pathId)
+          if (idx !== -1) apiPaths.value[idx] = detail.data
+        }
+      } catch { /* ignore */ }
+      updateCategoryCounts()
     }
-  } catch {
-    // ignore
-  }
+  } catch { /* ignore */ }
+}
+
+// 删除路径
+const handleDeletePath = async (roadmap) => {
+  if (!confirm('确定要删除这条学习路径吗？')) return
+  try {
+    const res = await deletePath(roadmap.id)
+    if (res.code === 0) {
+      if (showPathDialog.value && selectedPath.value?.id === roadmap.id) {
+        closePathDialog()
+      }
+      const idx = apiPaths.value.findIndex(p => p.id === roadmap.id)
+      if (idx !== -1) apiPaths.value.splice(idx, 1)
+      updateCategoryCounts()
+    }
+  } catch { /* ignore */ }
 }
 
 /** 根据侧边栏分类找到匹配的诊断报告（用于按方向生成路径） */
