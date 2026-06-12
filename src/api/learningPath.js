@@ -30,6 +30,11 @@ export function completeTask(pathId, taskId) {
   return client.put(`/learning-paths/${pathId}/tasks/${taskId}/complete`)
 }
 
+/** 软删除指定学习路径 */
+export function deletePath(pathId) {
+  return client.delete(`/learning-paths/${pathId}`)
+}
+
 // ── 学习资源 ──
 
 /** 查询学习资源列表，支持按方向和主题筛选 */
