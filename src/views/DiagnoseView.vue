@@ -24,7 +24,7 @@
           <button
             v-for="item in stepItems"
             :key="item.step"
-            class="min-w-[196px] rounded-[22px] px-4 py-4 text-left transition-all duration-300"
+            class="min-w-[176px] flex-1 rounded-[22px] px-4 py-4 text-left transition-all duration-300 h-[120px] flex flex-col"
             :class="currentStep === item.step
               ? 'text-primary-700'
               : currentStep > item.step
@@ -40,8 +40,8 @@
             <p class="text-xs font-semibold uppercase tracking-[0.14em]" :class="currentStep >= item.step ? 'text-primary-700' : 'text-surface-500'">
               Step {{ item.step }}
             </p>
-            <p class="mt-2 text-sm font-semibold text-surface-900">{{ item.title }}</p>
-            <p class="mt-2 text-sm leading-6 text-surface-500">{{ item.desc }}</p>
+            <p class="text-sm font-semibold text-surface-900">{{ item.title }}</p>
+            <p class="mt-auto text-sm leading-5 text-surface-500 line-clamp-2">{{ item.desc }}</p>
           </button>
         </div>
       </div>
@@ -400,20 +400,20 @@
             </p>
           </div>
 
-          <div class="metric-strip mt-8">
+          <div v-if="reportData" class="metric-strip mt-8">
             <div class="metric-item">
               <p class="metric-label">综合匹配度</p>
-              <p class="metric-value">{{ reportData?.overall_score ?? '—' }}%</p>
+              <p class="metric-value">{{ reportData.overall_score }}%</p>
               <p class="mt-2 text-sm text-surface-500">AI 评估你当前能力与目标岗位的综合重合度。</p>
             </div>
             <div class="metric-item">
               <p class="metric-label">关键缺口</p>
-              <p class="metric-value">{{ reportData?.gap_count_critical ?? '—' }} 项</p>
+              <p class="metric-value">{{ reportData.gap_count_critical }} 项</p>
               <p class="mt-2 text-sm text-surface-500">差距最大的维度，优先补齐收益最高。</p>
             </div>
             <div class="metric-item">
               <p class="metric-label">建议冲刺周期</p>
-              <p class="metric-value">{{ reportData?.suggested_weeks ?? '—' }} 周</p>
+              <p class="metric-value">{{ reportData.suggested_weeks }} 周</p>
               <p class="mt-2 text-sm text-surface-500">用短周期迭代更容易看到进步。</p>
             </div>
           </div>
@@ -462,6 +462,10 @@
               <iconify-icon v-if="submitting" icon="mdi:loading" class="animate-spin"></iconify-icon>
               {{ submitting ? '生成中...' : reportData ? '重新生成' : '生成诊断报告' }}
             </button>
+            <button v-if="reportData" class="btn-primary" :disabled="generatingPath" @click="handleGeneratePath" style="background:#17806B;">
+              <iconify-icon v-if="generatingPath" icon="mdi:loading" class="animate-spin"></iconify-icon>
+              {{ generatingPath ? '生成中...' : '生成学习路径' }}
+            </button>
           </div>
           <p v-if="submitMsg" class="mt-4 text-sm" :class="submitMsg.includes('成功') ? 'text-secondary-700' : 'text-rose-600'">{{ submitMsg }}</p>
         </section>
@@ -477,6 +481,7 @@ import * as echarts from 'echarts'
 import NavBar from '@/components/NavBar.vue'
 import { submitDiagnosis, listReports } from '@/api/diagnosis'
 import { listJobRequirements } from '@/api/jobRequirement'
+import { generatePath } from '@/api/learningPath'
 
 const palette = {
   primary: '#315FD6',
@@ -489,6 +494,27 @@ const palette = {
 const currentStep = ref(1)
 const submitting = ref(false)
 const submitMsg = ref('')
+const generatingPath = ref(false)
+
+const handleGeneratePath = async () => {
+  generatingPath.value = true
+  try {
+    const res = await generatePath(reportData.value?.id, true)
+    if (res.code === 0) {
+      alert('学习路径已生成，可前往学习路径页面查看。')
+    } else {
+      alert(res.message || '生成失败，请先完成诊断')
+    }
+  } catch (err) {
+    // 超时或网络错误 — 后端可能仍在处理
+    const isTimeout = err?.code === 'ECONNABORTED'
+    alert(isTimeout
+      ? 'AI 生成耗时较长，正在后台处理中，请稍后前往学习路径页面查看。'
+      : '生成失败，请检查网络连接')
+  } finally {
+    generatingPath.value = false
+  }
+}
 const reportData = ref(null)  // API 返回的诊断报告
 const recentReports = ref([]) // 历史报告列表
 const radarChart1Ref = ref(null)
@@ -531,11 +557,11 @@ const scoreItems = [
 ]
 
 const dimScores = reactive({
-  basic: [7, 6, 7, 6],
-  coding: [8, 7, 7, 6],
-  project: [5, 6, 5, 6],
-  arch: [4, 3, 5, 4],
-  soft: [8, 7, 8, 7],
+  basic: [1, 1, 1, 1],
+  coding: [1, 1, 1, 1],
+  project: [1, 1, 1, 1],
+  arch: [1, 1, 1, 1],
+  soft: [1, 1, 1, 1],
 })
 
 // ── Step 2 门槛数据（从 API 加载）──
@@ -901,7 +927,7 @@ const goToStep = (step) => {
     currentStep.value = step
     if (step === 1) loadRecentReports()
     if (step === 2 && !jobRequirements.value.length) loadBenchmarks()
-    if (step === 5) handleSubmitDiagnosis()
+    if (step === 5) { /* 不预加载，点击按钮后才生成 */ }
   }
 }
 
@@ -1077,7 +1103,7 @@ const resizeCharts = () => {
 watch(currentStep, (step) => {
   if (step === 1) loadRecentReports()
   if (step === 2 && !jobRequirements.value.length) loadBenchmarks()
-  if (step === 5 && !reportData.value) loadLatestReport()
+  if (step === 5) { /* 不预加载，点击按钮后才生成 */ }  // 每次进入都显示最新报告
   refreshVisibleCharts()
 })
 

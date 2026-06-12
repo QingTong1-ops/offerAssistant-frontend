@@ -34,6 +34,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/diagnose/report',
+    name: 'diagnosis-report-latest',
+    component: () => import('@/views/DiagnosisReportView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/diagnose/report/:id',
     name: 'diagnosis-report',
     component: () => import('@/views/DiagnosisReportView.vue'),

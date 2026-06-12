@@ -96,14 +96,25 @@
                     <span v-if="item._isOrphan" class="text-xs text-surface-400 italic">（回复已删除评论）</span>
                   </div>
                   <p :class="item._level === 0 ? 'text-sm leading-7' : 'text-xs leading-5'" class="mt-1 text-surface-700">{{ item.content }}</p>
-                  <!-- 只允许对根评论回复 -->
-                  <button
-                    v-if="item._level === 0"
-                    class="mt-1 text-xs text-surface-400 hover:text-primary-600 transition-colors"
-                    @click="replyTo = replyTo?.id === item.id ? null : item"
-                  >
-                    回复
-                  </button>
+                  <div class="mt-1 flex items-center gap-3">
+                    <!-- 只允许对根评论回复 -->
+                    <button
+                      v-if="item._level === 0"
+                      class="text-xs text-surface-400 hover:text-primary-600 transition-colors"
+                      @click="replyTo = replyTo?.id === item.id ? null : item"
+                    >
+                      回复
+                    </button>
+                    <!-- 自己的评论可删除 -->
+                    <button
+                      v-if="canDeleteComment(item)"
+                      class="rounded-full px-2.5 py-1 text-xs font-medium text-surface-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                      :disabled="deletingCommentId === item.id"
+                      @click="handleDeleteComment(item.id)"
+                    >
+                      {{ deletingCommentId === item.id ? '删除中...' : '删除' }}
+                    </button>
+                  </div>
 
                   <!-- 回复输入框（只对根评论显示） -->
                   <div v-if="replyTo?.id === item.id" class="mt-3">
@@ -133,7 +144,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NavBar from '@/components/NavBar.vue'
-import { getPost, toggleLike, createComment, listComments, deletePost } from '@/api/community'
+import { getPost, toggleLike, createComment, listComments, deletePost, deleteComment } from '@/api/community'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
@@ -264,6 +275,32 @@ const handleComment = async () => {
 }
 
 const replySubmitting = ref(false)
+const deletingCommentId = ref(null)
+
+const canDeleteComment = (item) => {
+  if (!auth.user) return false
+  return item.user_id == auth.user.id || item.user_name === auth.displayName
+}
+
+const handleDeleteComment = async (commentId) => {
+  if (!confirm('确定要删除这条评论吗？')) return
+  deletingCommentId.value = commentId
+  try {
+    const res = await deleteComment(commentId)
+    if (res.code === 0) {
+      comments.value = comments.value.filter(c => c.id !== commentId)
+      if (post.value) {
+        post.value.comment_count = Math.max(0, (post.value.comment_count || 1) - 1)
+      }
+    } else {
+      alert(res.message || '删除失败')
+    }
+  } catch {
+    alert('删除失败，请检查网络')
+  } finally {
+    deletingCommentId.value = null
+  }
+}
 
 const handleReply = async (parentId) => {
   if (!replyContent.value.trim() || replySubmitting.value) return

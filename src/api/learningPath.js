@@ -3,11 +3,16 @@ import client from './client'
 
 // ── 路径管理 ──
 
-/** 基于诊断报告 AI 生成主路径 + 备选方案，不传 diagnosisId 则使用最新诊断 */
-export function generatePath(diagnosisId) {
+/**
+ * 基于诊断报告 AI 生成主路径 + 备选方案
+ * @param {number} diagnosisId  - 诊断报告 ID，不传则使用最新诊断
+ * @param {boolean} overwrite   - 是否覆盖同方向已有路径（默认 false）
+ */
+export function generatePath(diagnosisId, overwrite = false) {
   const params = {}
   if (diagnosisId) params.diagnosis_id = diagnosisId
-  return client.post('/learning-paths/generate', null, { params })
+  if (overwrite) params.overwrite = true
+  return client.post('/learning-paths/generate', null, { params, timeout: 120000 })
 }
 
 /** 获取当前用户所有路径列表 */
@@ -23,6 +28,11 @@ export function getPath(pathId) {
 /** 标记路径中的某个任务为已完成 */
 export function completeTask(pathId, taskId) {
   return client.put(`/learning-paths/${pathId}/tasks/${taskId}/complete`)
+}
+
+/** 软删除指定学习路径 */
+export function deletePath(pathId) {
+  return client.delete(`/learning-paths/${pathId}`)
 }
 
 // ── 学习资源 ──
