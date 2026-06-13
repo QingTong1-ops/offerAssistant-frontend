@@ -1082,7 +1082,7 @@ const loadQuestions = async () => {
     const size = 100; let allItems = []; let p = 1
     while (true) {
       const res = await getAdminQuestions({ page: p, size })
-      const batch = res.data || res.items || res || []
+      const batch = res.data?.items || res.data || res.items || res || []
       if (!Array.isArray(batch) || !batch.length) break
       allItems.push(...batch); if (batch.length < size) break; p++
     }
